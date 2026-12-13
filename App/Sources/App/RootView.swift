@@ -1,0 +1,65 @@
+import DietApplication
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @State private var tab = AppTab.today
+    @State private var isImporting = false
+
+    var body: some View {
+        @Bindable var model = model
+        Group {
+            if model.diet == nil {
+                WelcomeView { isImporting = true }
+            } else {
+                screen.safeAreaInset(edge: .bottom, spacing: 0) { TabBar(selection: $tab) }
+            }
+        }
+        .background(Color.ground)
+        .tint(.leaf)
+        .foregroundStyle(.ink)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .fullScreenCover(isPresented: $isImporting) {
+            ImportView { tab = .today }
+        }
+        .alert(
+            model.notice?.title ?? "", isPresented: Binding { model.notice != nil } set: { if !$0 { model.notice = nil } },
+            presenting: model.notice
+        ) { notice in
+            if notice == .startedOver {
+                Button("Entendi") {}
+            } else {
+                // Depois de fechar este alerta, para que uma nova falha apareça.
+                Button("Tentar de novo") { Task { model.retry() } }
+            }
+        } message: {
+            Text($0.message)
+        }
+    }
+
+    @ViewBuilder private var screen: some View {
+        switch tab {
+        case .today: TodayView()
+        case .menu: MenuView { isImporting = true }
+        case .vitamins: VitaminsView()
+        }
+    }
+}
+
+extension AppModel.Notice {
+    fileprivate var title: String {
+        switch self {
+        case .cannotSave: "Não consegui salvar"
+        case .cannotOpen: "Não consegui abrir sua dieta"
+        case .startedOver: "Sua dieta precisou recomeçar"
+        }
+    }
+
+    fileprivate var message: String {
+        switch self {
+        case .cannotSave: "Verifique se há espaço livre no iPhone."
+        case .cannotOpen: "Seus dados continuam guardados. Veja se há uma atualização do app."
+        case .startedOver: "O arquivo estava danificado. Guardei uma cópia dele. Importe a dieta de novo para continuar."
+        }
+    }
+}

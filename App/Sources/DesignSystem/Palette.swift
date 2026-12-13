@@ -1,0 +1,20 @@
+import SwiftUI
+
+/// A paleta inteira: um verde, neutros e um azul claro só para a água. Quem dá cor ao app é a comida.
+extension ShapeStyle where Self == Color {
+    static var leaf: Color { Color(hex: 0x1E6B43) }
+    static var ink: Color { Color(hex: 0x17231B) }
+    static var muted: Color { Color(hex: 0x5A665D) }
+    /// No catálogo de assets porque a tela de abertura também usa.
+    static var ground: Color { Color("Ground") }
+    static var soft: Color { Color(hex: 0xE7EAE2) }
+    static var line: Color { Color(hex: 0xDCE0D6) }
+    static var water: Color { Color(hex: 0xC9E2F2) }
+}
+
+extension Color {
+    fileprivate init(hex: UInt32) {
+        self.init(
+            red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}

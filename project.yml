@@ -1,0 +1,40 @@
+name: DietaSimples
+options:
+  bundleIdPrefix: com.liferoutine
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: pt-BR
+settings:
+  base:
+    DEVELOPMENT_TEAM: 3C2HRXPU95
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  DietaCore:
+    path: Core
+targets:
+  DietaSimples:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: DietaCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Dieta Simples
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Ground }
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liferoutine.dietasimples
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

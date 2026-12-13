@@ -1,0 +1,44 @@
+# Dieta Simples
+
+Refeições, água e vitaminas do dia. iPhone, iOS 26, SwiftUI, sem conta e sem servidor.
+
+```bash
+xcodegen generate          # cria o projeto do Xcode
+cd Core && swift test      # testa tudo que não é tela, no Mac e sem simulador
+```
+
+## Camadas
+
+Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela, e o compilador garante isso.
+
+| Camada | Cuida de | Conhece |
+| --- | --- | --- |
+| `App/Sources` | Telas em SwiftUI | `DietApplication`, `DietExchange`, `DietDomain` |
+| `DietApplication` | Estado do app: `AppModel` e `PhotoLibrary` | `DietStorage`, `DietDomain` |
+| `DietStorage` | Disco e rede: diário, pasta de fotos, downloads | `DietDomain` |
+| `DietExchange` | Conversa com a IA: pedidos, importação, exportação | `DietDomain` |
+| `DietDomain` | Regras: dieta, dia, vitaminas, textos em português | nada |
+
+O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary` e grava, e a tela lê de volta um `DayOverview`.
+
+## Telas
+
+- `App/`: entrada, abas e boas-vindas.
+- `Features/`: uma pasta por tela. Uma tela não usa arquivos de outra.
+- `Dishes/`: foto do prato e ícone do cardápio, usados por várias telas.
+- `DesignSystem/`: cores, botões e layouts. Não conhece dieta.
+
+Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishCard`, que cuida da própria foto.
+
+## Onde mexer
+
+- **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro: `Diary`.
+- **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
+- **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
+- **O que é gravado:** leia o comentário de `DiaryFile`. O teste com `dieta-v1.json` protege quem já usa o app.
+
+## Dados
+
+`dieta.json` guarda a dieta e o histórico. A pasta `fotos` guarda as fotos próprias, e o nome do arquivo diz de que prato é. Um arquivo ilegível é guardado, nunca sobrescrito.
+
+A dieta entra por um JSON `liferoutine.diet`, versões 1 a 4, o mesmo do No Pique.
