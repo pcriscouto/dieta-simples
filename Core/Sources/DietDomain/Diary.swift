@@ -12,6 +12,8 @@ public struct Diary: Codable, Equatable, Sendable {
     public private(set) var logs: [String: DayLog] = [:]
     /// `nil` enquanto a pessoa não decidiu.
     public private(set) var wantsReminders: Bool?
+    /// `nil` nos arquivos de antes dos ajustes, e enquanto nada foi mudado.
+    private var reminderChoices: ReminderSettings?
 
     public init() {}
 
@@ -185,7 +187,15 @@ public struct Diary: Codable, Equatable, Sendable {
 
     // MARK: Lembretes
 
+    public var reminderSettings: ReminderSettings { reminderChoices ?? ReminderSettings() }
+
     public mutating func setReminders(_ isOn: Bool) { wantsReminders = isOn }
+
+    public mutating func adjustReminders(_ change: (inout ReminderSettings) -> Void) {
+        var settings = reminderSettings
+        change(&settings)
+        reminderChoices = settings
+    }
 
     // MARK: Dieta nova
 

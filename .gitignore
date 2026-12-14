@@ -4,3 +4,6 @@ build/
 DerivedData/
 *.xcodeproj/
 App/Info.plist
+App/App.entitlements
+Widgets/Info.plist
+Widgets/Widgets.entitlements

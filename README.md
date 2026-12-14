@@ -30,6 +30,7 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 - `App/`: entrada, abas e boas-vindas.
 - `Features/`: uma pasta por tela. Uma tela não usa arquivos de outra.
 - `Dishes/`: foto do prato, ícone do cardápio e a montagem de um prato com alimentos, usados por várias telas.
+- `Widgets/`, fora de `App/`: a extensão com os lembretes ao vivo. Recebe textos prontos e fotos pequenas pelo App Group.
 - `DesignSystem/`: cores, botões e layouts. Não conhece dieta.
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
@@ -51,7 +52,7 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
-- **Lembretes:** o que avisar e quando, em `Reminder`; a entrega ao iOS e as respostas, em `App/ReminderCenter`; a oferta e a chave, em `App/RemindersSheet`.
+- **Lembretes:** o que avisar e quando, em `Reminder`; o que a pessoa escolheu, em `ReminderSettings`; a entrega ao iOS e as respostas, em `App/ReminderCenter`; a oferta e os ajustes, em `App/RemindersSheet`. Ao vivo, `App/LiveReminders` agenda as Atividades ao Vivo, e o que o iOS não aceita (são no máximo cinco por app) vai como aviso comum. O desenho delas fica em `Widgets/`; `App/Shared` é compilado nos dois.
 - **O que é gravado:** leia o comentário de `DiaryFile`. Os testes com `dieta-v1*.json` e `dieta-v2.json` protegem quem já usa o app: antes de mudar o formato, grave um arquivo e o que cada dia mostra (`Summary.swift`) com o código antigo.
 
 ## Dados

@@ -114,10 +114,12 @@ import Testing
         #expect(wednesday.eatenCount == 1 && wednesday.takenCount == 2)
         #expect(model.today.weekday == .thursday && model.todayOverview?.eatenCount == 0)
         #expect(sent.allSatisfy { $0.day != lunch.day })
+        model.edit("") { diary, _ in diary.adjustReminders { $0.style = .live } }
         model.edit("") { diary, _ in diary.setReminders(false) }
         #expect(sent.isEmpty)
         model.flush()
         #expect(open().diary.wantsReminders == false)
+        #expect(open().diary.reminderSettings.style == .live)
     }
 
     @Test func effectsHearEveryChangeInOrder() throws {

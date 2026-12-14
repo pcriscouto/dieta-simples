@@ -21,9 +21,16 @@ targets:
   DietaSimples:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - path: App
+        excludes: ["*.entitlements"]
     dependencies:
       - package: DietaCore
+      - target: DietaSimplesWidgets
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.liferoutine.dietasimples]
     info:
       path: App/Info.plist
       properties:
@@ -34,10 +41,30 @@ targets:
         UIUserInterfaceStyle: Light
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.liferoutine.dietasimples
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # Os lembretes ao vivo, na tela bloqueada e na Dynamic Island.
+  DietaSimplesWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets/Sources, App/Shared, App/Sources/DesignSystem/Palette.swift, App/Sources/DesignSystem/PillStyle.swift]
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.liferoutine.dietasimples]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Dieta Simples
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liferoutine.dietasimples.widgets
   DietaSimplesUITests:
     type: bundle.ui-testing
     platform: iOS

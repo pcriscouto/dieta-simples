@@ -136,4 +136,24 @@ final class MainPathsTests: XCTestCase {
         expect(app.staticTexts["Ovos mexidos"])
         expect(app.buttons["Comi, 140 kcal"])
     }
+
+    @MainActor func testChoosingReminders() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Ao vivo: Fica até você marcar"])
+        XCTAssertTrue(app.buttons["Ao vivo: Fica até você marcar"].isSelected)
+        tap(app.buttons["Agora não"])
+
+        let settings = {
+            self.tap(app.buttons["Cardápio"])
+            self.tap(app.buttons["Mais opções"])
+            self.tap(app.buttons["Lembretes"])
+        }
+        settings()
+        let all = app.switches["Lembretes"]
+        expect(all)
+        XCTAssertEqual(all.value as? String, "0")
+        XCTAssertFalse(app.buttons["15 min antes"].exists)
+    }
 }

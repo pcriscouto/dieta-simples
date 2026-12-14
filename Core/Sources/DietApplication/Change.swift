@@ -24,6 +24,11 @@ public struct Change {
         diary.wantsReminders == true ? Reminder.upcoming(in: diary, days: upcoming, now: minutes) : []
     }
 
+    /// O que ainda falta hoje, mesmo o que já passou da hora: o que pode continuar na tela bloqueada.
+    public var remindersOfToday: [Reminder] {
+        diary.wantsReminders == true ? Reminder.pending(in: diary, on: today) : []
+    }
+
     /// Uma linha do histórico de atividade. Voltar ao app não muda nada, então não entra.
     var note: String? {
         let action =

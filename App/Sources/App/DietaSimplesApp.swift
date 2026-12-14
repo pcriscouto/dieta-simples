@@ -18,6 +18,8 @@ struct DietaSimplesApp: App {
                     delegate.model.refresh()
                     delegate.reminders.clearDelivered()
                 }
+                // O único endereço é o do toque numa Atividade ao Vivo.
+                .onOpenURL { _ in delegate.reminders.openToday() }
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                     delegate.model.refresh()
                 }
@@ -37,7 +39,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         super.init()
         reminders.model = model
         // Outros efeitos, como um widget, entram aqui.
-        model.observe { reminders.replace(with: $0.reminders) }
+        model.observe { reminders.follow($0) }
     }
 
     func application(

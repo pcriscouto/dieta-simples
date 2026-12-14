@@ -63,4 +63,38 @@ struct ReminderTests {
         #expect(all.count == Reminder.limit)
         #expect(Set(all.map(\.id)).count == all.count)
     }
+
+    @Test func followsWhatThePersonChose() throws {
+        var diary = started()
+        diary.adjustReminders {
+            $0.lead = 15
+            $0.muted = ["lunch"]
+            $0.eveningMinutes = 22 * 60
+        }
+        let all = Reminder.upcoming(in: diary, days: [wednesday], now: 12 * 60)
+        #expect(all.map(\.minutes) == [15 * 60 + 45, 19 * 60 + 15, 22 * 60])
+        #expect(all[0].time == 16 * 60 && all[0].body.hasPrefix("Às 16:00. "))
+        diary.adjustReminders { $0.eveningCheck = false }
+        #expect(Reminder.upcoming(in: diary, days: [wednesday], now: 20 * 60).isEmpty)
+    }
+
+    /// O que está na tela bloqueada continua valendo depois da hora, até ser marcado.
+    @Test func whatIsLateIsStillPending() {
+        var diary = started()
+        let late = { (diary: Diary) in Reminder.pending(in: diary, on: self.wednesday).contains { $0.meal == "lunch" } }
+        #expect(late(diary))
+        diary.skipMeal("lunch", on: wednesday)
+        #expect(!late(diary))
+    }
+
+    @Test func listsEachMealOfTheWeekOnce() {
+        let meal = { (minutes: Int) in
+            Meal(id: "a\(minutes)", type: .lunch, name: "Almoço", minutes: minutes, options: [MealOption(name: "Arroz", items: [])])
+        }
+        let plans = [(1, 12 * 60 + 30), (2, 12 * 60)].map { DayPlan(id: "\($0)", name: "Dia", meals: [meal($1)], vitamins: []) }
+        let diet = Diet(plans: plans, week: [.monday: "1", .tuesday: "2"], source: "")
+        #expect(diet.reminderChoices.map(\.id) == ["lunch"])
+        #expect(diet.reminderChoices.first?.times == "12:00 e 12:30")
+        #expect(!diet.hasLooseVitamins)
+    }
 }
