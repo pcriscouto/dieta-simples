@@ -16,7 +16,7 @@ enum DietExporter {
 
     /// As vitaminas adicionadas à mão têm dose em texto livre, então vão por escrito. Vazio quando não há.
     static func manualVitamins(_ diet: Diet) -> String {
-        let lines = (diet.plans.first?.vitamins ?? []).filter(\.isManual).map { vitamin in
+        let lines = diet.manualVitamins.map { vitamin in
             let moment =
                 switch vitamin.moment {
                 case .meal(let type): "junto com: \(type.title.lowercasedFirst)"
@@ -84,7 +84,7 @@ private struct Writer {
 
     /// Só os horários mudam: os de uma refeição que foi para outra hora.
     private func supplements(_ supplements: [JSON], of plan: DayPlan) -> [JSON] {
-        let kept = Set(plan.vitamins.map(\.slug))
+        let kept = Set(plan.vitamins.filter { !$0.isManual }.map(\.slug))
         return supplements.enumerated().compactMap { index, supplement in
             guard kept.contains((supplement["name"] as? String ?? "").slug) else { return nil }
             var supplement = supplement

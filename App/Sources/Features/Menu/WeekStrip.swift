@@ -16,7 +16,7 @@ struct WeekStrip: View {
 
     private func cell(_ day: CalendarDay) -> some View {
         let isOn = day.weekday == selection
-        let plan = model.diary.plan(on: day)
+        let plan = model.diary.weeklyPlan(on: day.weekday, today: model.today)
         return Button { withAnimation(.snappy) { onPick(day.weekday) } } label: {
             VStack(spacing: 4) {
                 Text(day.weekday.shortName).font(.caption.weight(.semibold))

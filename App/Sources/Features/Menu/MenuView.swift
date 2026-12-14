@@ -10,12 +10,13 @@ struct MenuView: View {
     @State private var sheet: (draft: PhotoDraft, dishes: [MealOption?])?
     @State private var isUnreadable = false
     @State private var editing: MealEditing?
+    @State private var pending: PendingSwitch?
     let onImport: () -> Void
 
     private var weekday: Weekday { picked ?? model.today.weekday }
 
     var body: some View {
-        let day = model.week[weekday.rawValue]
+        let plan = model.diary.weeklyPlan(on: weekday, today: model.today)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: "Cardápio") {
@@ -25,9 +26,9 @@ struct MenuView: View {
                     .buttonStyle(.pill(.filled, height: 44, fullWidth: false))
                 }
                 WeekStrip(selection: weekday) { picked = $0 }
-                if model.diet?.plans.count ?? 0 > 1 { planPicker(selected: model.diary.plan(on: day)) }
-                if let overview = model.diary.overview(of: day) {
-                    content(overview)
+                if model.diet?.plans.count ?? 0 > 1 { planPicker(selected: plan) }
+                if let plan {
+                    content(DayOverview(plan: plan, weekday: weekday, log: DayLog()))
                 } else {
                     Text("Nenhum cardápio para \(weekday.name.lowercased()). Escolha um acima.")
                         .foregroundStyle(.muted)
@@ -62,12 +63,23 @@ struct MenuView: View {
             FlowLayout {
                 ForEach(model.diet?.plans ?? []) { plan in
                     let isOn = plan.id == selected?.id
-                    Button(plan.name) { withAnimation(.snappy) { model.assign(plan, to: weekday) } }
+                    Button(plan.name) { pick(plan) }
                         .font(.subheadline.weight(.semibold))
                         .buttonStyle(.pill(isOn ? .filled : .soft, height: 44, fullWidth: false))
                         .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
+            .confirmSwitch($pending) { plan in withAnimation(.snappy) { model.assign(plan, to: weekday) } }
+        }
+    }
+
+    private func pick(_ plan: DayPlan) {
+        let (today, weekday) = (model.today, weekday)
+        let lost = model.diary.marksLost(on: today) { $0.assignPlan(plan.id, to: weekday, today: today) }
+        if lost.isEmpty {
+            withAnimation(.snappy) { model.assign(plan, to: weekday) }
+        } else {
+            pending = PendingSwitch(plan: plan, lost: lost)
         }
     }
 
@@ -76,7 +88,7 @@ struct MenuView: View {
         let missing = model.diet?.dishes.filter { photos.image(of: $0) == nil } ?? []
         VStack(alignment: .leading, spacing: 16) {
             Text(
-                "\(Format.number(overview.kcalGoal)) kcal, \(plan.proteinG(on: weekday)) g de proteína, \(Format.liters(plan.waterMl)) de água"
+                "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(plan.proteinG(on: weekday)) g de proteína com os pratos escolhidos. \(Format.liters(plan.waterMl)) de água."
             )
             .font(.subheadline)
             .foregroundStyle(.muted)

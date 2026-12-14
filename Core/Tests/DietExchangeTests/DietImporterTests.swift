@@ -30,6 +30,11 @@ struct DietImporterTests {
         #expect(diet.plans[0].vitamins.map(\.dose).contains("2.000 UI"))
     }
 
+    @Test func theConversationMayNameTheFormatFirst() throws {
+        #expect(try DietImporter.read("Segue no formato liferoutine.diet:\n" + sample()).plans.count == 1)
+        #expect(try DietImporter.read("Segue em \"liferoutine.diet\":\n" + sample() + "\nÉ liferoutine.diet.").plans.count == 1)
+    }
+
     @Test func acceptsCurlyQuotes() throws {
         #expect(try DietImporter.read(sample().replacing("\"", with: "”")).plans.count == 1)
     }
@@ -44,6 +49,8 @@ struct DietImporterTests {
         (sample(unit: "milliliters"), "não dá para calcular", true),
         (sample(time: "25:00"), "inválido", true),
         (sample(days: "[1,9]"), "Valor inválido", true),
+        (sample().replacing("\"kcal\":143,", with: "\"kcal\":1e300,"), "impossíveis", true),
+        (sample().replacing("\"days\":[1,2],", with: "\"days\":[1,2],\"targets\":{\"kcal\":1e300},"), "meta de calorias", true),
         (sample().replacing("\"kcal\":143,", with: ""), "Falta o campo \"kcal\"", true),
     ])
     func explainsWhatIsWrong(text: String, expected: String, isFixable: Bool) {
@@ -72,6 +79,7 @@ struct DietImporterTests {
     @Test(arguments: [
         (2.0, "1 colher de sopa", "2 colheres de sopa"), (1.5, "1 unidade média", "1,5 unidades médias"),
         (1, "1 fatia (25 g)", "1 fatia"), (2, "2 castanhas", "4 castanhas"), (2, nil, "2 porções"),
+        (1, "1.500 ml", "1.500 ml"), (2, "1.5 fatias", "3 fatias"),
         (0.5, "1 pão", "0,5 pão"), (3, "1 pão", "3 pães"),
     ])
     func writesHomeMeasures(quantity: Double, description: String?, expected: String) {

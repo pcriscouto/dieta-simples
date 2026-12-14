@@ -29,6 +29,14 @@ struct ReminderTests {
         #expect(Reminder.upcoming(in: diary, days: [wednesday], now: 0).isEmpty)
     }
 
+    @Test func aSkippedMealStillRemindsItsVitamins() throws {
+        var diary = started()
+        diary.skipMeal("lunch", on: wednesday)
+        let first = try #require(Reminder.upcoming(in: diary, days: [wednesday], now: 12 * 60).first)
+        #expect(first.minutes == 12 * 60 + 30 && first.meal == nil && first.title == "Hora da vitamina")
+        #expect(first.body == "Vitamina D3 e Ômega 3.")
+    }
+
     @Test func vitaminOutsideMealsHasItsOwnReminder() {
         let vitamin = Vitamin(id: "m", name: "Magnésio", dose: "1", moment: .time(22 * 60 + 45))
         let plan = DayPlan(id: "p", name: "Dia", meals: [], vitamins: [vitamin])
@@ -37,6 +45,16 @@ struct ReminderTests {
         let all = Reminder.upcoming(in: diary, days: [wednesday], now: 0)
         #expect(all.map(\.title) == ["Hora da vitamina", "Ainda falta hoje"])
         #expect(all.map(\.minutes) == [22 * 60 + 45, 23 * 60 + 30])
+    }
+
+    /// Dois avisos com o mesmo `id` derrubariam a entrega ao iOS.
+    @Test func aLateSkippedMealDoesNotCollideWithTheLastCheck() {
+        let meal = Meal(id: "c", type: .eveningSnack, name: "Ceia", minutes: 23 * 60 + 30, options: [MealOption(name: "Chá", items: [])])
+        let vitamin = Vitamin(id: "m", name: "Magnésio", dose: "1", moment: .time(23 * 60 + 20))
+        var diary = Diary()
+        diary.use(Diet(plans: [DayPlan(id: "p", name: "Dia", meals: [meal], vitamins: [vitamin])], week: [.wednesday: "p"], source: ""), today: wednesday)
+        diary.skipMeal("eveningSnack", on: wednesday)
+        #expect(Reminder.upcoming(in: diary, days: [wednesday], now: 0).map(\.title) == ["Hora da vitamina"])
     }
 
     @Test func fitsWhatTheSystemAccepts() {

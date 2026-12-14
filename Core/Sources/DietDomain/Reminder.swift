@@ -28,7 +28,7 @@ public struct Reminder: Equatable, Identifiable, Sendable {
     }
 
     private static func reminders(for overview: DayOverview, on day: CalendarDay) -> [Reminder] {
-        let meals = overview.meals.filter { !$0.isEaten }.map { entry in
+        let meals = overview.meals.filter { !$0.isSettled }.map { entry in
             let names = entry.pendingVitamins.map(\.vitamin.name).joinedInPortuguese
             return Reminder(
                 day: day, minutes: entry.meal.minutes, title: "\(entry.meal.name): \(entry.option.name)",
@@ -38,12 +38,17 @@ public struct Reminder: Equatable, Identifiable, Sendable {
         let alone = overview.vitaminGroups.filter(\.isOutsideMeals).compactMap {
             vitamins($0.entries, title: "Hora da vitamina", on: day, at: $0.minutes)
         }
+        // Pular a refeição não dispensa as vitaminas dela.
+        let skipped = overview.meals.filter(\.isSkipped).compactMap {
+            vitamins($0.vitamins, title: "Hora da vitamina", on: day, at: $0.meal.minutes)
+        }
         // No fim do dia, um só aviso com o que ficou para trás.
-        let last = overview.vitamins.map(\.minutes).max() ?? 0
+        // Depois de todos os outros: dois avisos de vitaminas no mesmo minuto teriam o mesmo `id`.
+        let last = (overview.vitamins.map(\.minutes) + overview.vitaminGroups.map(\.minutes)).max() ?? 0
         let check = last < latest
             ? vitamins(overview.vitamins, title: "Ainda falta hoje", on: day, at: min(max(eveningCheck, last + 60), latest))
             : nil
-        return (meals + alone + [check].compactMap { $0 }).sorted { $0.minutes < $1.minutes }
+        return (meals + alone + skipped + [check].compactMap { $0 }).sorted { $0.minutes < $1.minutes }
     }
 
     private static func vitamins(

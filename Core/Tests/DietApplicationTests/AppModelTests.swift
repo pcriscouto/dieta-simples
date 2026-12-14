@@ -29,6 +29,37 @@ import Testing
         #expect(again.notice == nil)
     }
 
+    @Test func skippingAndEatingSomethingElseAreKeptAndCanBeUndone() throws {
+        let model = open()
+        model.use(.example)
+        func lunch(_ model: AppModel) throws -> DayOverview.MealEntry {
+            try #require(model.todayOverview?.meals.first { $0.id == "lunch" })
+        }
+        let pizza = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: "1 porção", kcal: 800, proteinG: 0)])
+        let planned = try lunch(model).option
+        model.skip(try lunch(model), on: model.today)
+        #expect(try lunch(model).isSkipped)
+        model.eat(pizza, insteadOf: try lunch(model), on: model.today)
+        model.flush()
+
+        let again = open()
+        #expect(try !lunch(again).isSkipped && lunch(again).dish == pizza)
+        #expect(again.todayOverview?.kcalEaten == 800)
+        #expect(again.diary.otherDishes() == [pizza])
+        #expect(try lunch(again).option == planned)
+        again.toggle(try lunch(again), on: again.today)
+        #expect(try !lunch(again).isSettled && again.todayOverview?.kcalEaten == 0)
+
+        // Pelo aviso: pulou e depois respondeu que comeu.
+        again.skip(meal: "lunch", dayKey: again.today.key)
+        #expect(try lunch(again).isSkipped)
+        again.complete(meal: "lunch", vitamins: [], dayKey: again.today.key)
+        #expect(try lunch(again).isEaten && !lunch(again).isSkipped)
+        again.skip(try lunch(again), on: again.today)
+        again.toggle(try lunch(again), on: again.today)
+        #expect(again.diary.logs.isEmpty)
+    }
+
     /// Muitos toques seguidos viram poucas gravações, e a última é a que fica.
     @Test func quickTapsEndUpSavedInOrder() {
         let model = open()
@@ -158,5 +189,49 @@ import Testing
         await #expect(throws: PhotoLibrary.Failure.notAnImage) {
             try await library.set(Data("x".utf8), for: self.dishes[0])
         }
+    }
+
+    /// Uma marca só sai quando a própria pessoa a desmarca, seja qual for a ordem dos toques ou das reaberturas.
+    @Test(arguments: 1...20) func nothingElseRemovesAMark(seed: UInt64) throws {
+        var random = Seeded(state: seed)
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let custom = ProcessInfo.processInfo.environment["DIETA_TESTE"].flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        var model = AppModel(folder: folder)
+        model.use(try custom.map { try DietImporter.read($0) } ?? .example)
+        var taken = 0
+        for _ in 0..<150 {
+            let day = try #require(model.todayOverview)
+            let meal = try #require(day.meals.randomElement(using: &random))
+            let plan = try #require(model.diet?.plans.randomElement(using: &random))
+            var expected = taken
+            switch Int.random(in: 0..<11, using: &random) {
+            case 0, 1:
+                guard let vitamin = day.vitamins.randomElement(using: &random) else { continue }
+                expected += vitamin.isTaken ? -1 : 1
+                model.toggle(vitamin, on: model.today)
+            case 2: model.toggle(meal, on: model.today)
+            case 3: model.skip(meal, on: model.today)
+            case 4: model.eat(meal.option, insteadOf: meal, on: model.today)
+            case 5: model.swapOption(of: meal, on: model.today)
+            case 6: model.usePlan(plan, onlyOn: model.today)
+            case 7: model.assign(plan, to: model.today.weekday)
+            case 8: model.prefer(0, for: meal.meal, in: day.plan)
+            case 9: model.complete(meal: meal.id, vitamins: [], dayKey: model.today.key)
+            default:
+                model.flush()
+                model = AppModel(folder: folder)
+            }
+            taken = model.diary.logs[model.today.key]?.taken.count ?? 0
+            #expect(taken == expected)
+        }
+    }
+}
+
+private struct Seeded: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return state ^ (state >> 29)
     }
 }

@@ -7,6 +7,7 @@ struct PlanSwitcher: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let day: CalendarDay
+    @State private var pending: PendingSwitch?
 
     private var isToday: Bool { day == model.today }
 
@@ -18,16 +19,22 @@ struct PlanSwitcher: View {
                     .foregroundStyle(.muted)
                     .padding(.bottom, 8)
                 ForEach(model.diet?.plans ?? []) { plan in
-                    let meals = plan.meals(on: day.weekday).count
+                    let meals = plan.meals(on: day.weekday).count.counted("refeição", "refeições")
                     ChoiceRow(
-                        title: plan.name, detail: "\(meals) refeições, \(Format.liters(plan.waterMl)) de água",
+                        title: plan.name, detail: "\(meals), \(Format.liters(plan.waterMl)) de água",
                         symbol: plan.symbol, isOn: model.diary.plan(on: day)?.id == plan.id, background: .ground
                     ) {
-                        withAnimation(.spring(duration: 0.45)) { model.usePlan(plan, onlyOn: day) }
-                        dismiss()
+                        let lost = model.diary.marksLost(on: day) { $0.usePlan(plan.id, onlyOn: day) }
+                        if lost.isEmpty { use(plan) } else { pending = PendingSwitch(plan: plan, lost: lost) }
                     }
                 }
             }
+            .confirmSwitch($pending, onConfirm: use)
         }
+    }
+
+    private func use(_ plan: DayPlan) {
+        withAnimation(.spring(duration: 0.45)) { model.usePlan(plan, onlyOn: day) }
+        dismiss()
     }
 }

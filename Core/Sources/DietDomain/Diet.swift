@@ -26,6 +26,12 @@ public struct Diet: Codable, Equatable, Sendable {
         return plans.flatMap(\.meals).flatMap(\.options).filter { seen.insert($0.slug).inserted }
     }
 
+    /// As adicionadas à mão, uma vez cada. Um cardápio que já trazia a mesma vitamina não tem a cópia dela.
+    public var manualVitamins: [Vitamin] {
+        var seen = Set<String>()
+        return plans.flatMap(\.vitamins).filter { $0.isManual && seen.insert($0.id).inserted }
+    }
+
     /// Quantas vitaminas diferentes há, sem contar as doses.
     public var vitaminCount: Int { Set(plans.flatMap(\.vitamins).map(\.slug)).count }
 }

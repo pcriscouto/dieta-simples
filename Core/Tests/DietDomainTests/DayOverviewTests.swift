@@ -66,6 +66,25 @@ struct DayOverviewTests {
         #expect(next(eating(5), at: 20) == nil)
     }
 
+    @Test func skippingMovesOnWithoutCountingAgainstTheDay() {
+        let ids = overview().meals.map(\.id)
+        var log = DayLog()
+        log.skipped = [ids[2]]
+        #expect(overview(log).nextMeal(at: 12 * 60 + 40)?.id == ids[3])
+        // Pular o jantar ao meio-dia não tira o almoço da vez.
+        log.skipped = [ids[4]]
+        #expect(overview(log).nextMeal(at: 12 * 60 + 40)?.id == ids[2])
+
+        log = eating(4)
+        log.skipped = [ids[4]]
+        log.taken = Set(overview().vitamins.map(\.id))
+        log.waterMl = overview().plan.waterMl
+        #expect(overview(log).isComplete && overview(log).nextMeal(at: nil) == nil)
+        log.taken = []
+        #expect(!overview(log).isComplete)
+        #expect(overview(log).others(than: nil).contains { $0.isSkipped && !$0.pendingVitamins.isEmpty })
+    }
+
     /// A marca pertence à dose do jantar, exista ou não a do almoço.
     @Test func vitaminRecordBelongsToItsMeal() throws {
         var plan = Diet.example.plans[0]

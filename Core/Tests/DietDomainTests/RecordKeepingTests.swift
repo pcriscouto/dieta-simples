@@ -1,0 +1,119 @@
+import Testing
+
+@testable import DietDomain
+
+/// Uma marca feita não pode sumir porque o cardápio do dia mudou.
+struct RecordKeepingTests {
+    static let dish = MealOption(name: "Prato", items: [FoodPortion(name: "Arroz", amount: "100 g", kcal: 130, proteinG: 2)])
+    let today = day(14)
+
+    func meal(_ type: MealType, _ name: String, _ minutes: Int) -> Meal {
+        Meal(id: "\(type.rawValue)-\(minutes)", type: type, name: name, minutes: minutes, options: [Self.dish])
+    }
+    func maca(_ id: String, at minutes: Int) -> Vitamin {
+        Vitamin(id: id, name: "Maca peruana 600 mg", dose: "2 cápsulas", moment: .time(minutes))
+    }
+
+    /// A mesma rotina descrita de dois jeitos, como uma IA costuma fazer.
+    func started() -> Diary {
+        let rest = DayPlan(
+            id: "rest", name: "Descanso", meals: [meal(.breakfast, "Café da manhã", 450), meal(.lunch, "Almoço", 750)],
+            vitamins: [maca("a", at: 450), maca("b", at: 750)])
+        let training = DayPlan(
+            id: "training", name: "Treino de manhã",
+            meals: [
+                meal(.breakfast, "Pré-treino", 360), meal(.custom, "Café da manhã", 480), meal(.custom, "Almoço e sobremesa", 750),
+            ],
+            vitamins: [maca("c", at: 480), maca("d", at: 750)])
+        var diary = Diary()
+        diary.use(Diet(plans: [rest, training], week: [.monday: "rest"], source: ""), today: today)
+        return diary
+    }
+
+    func taken(_ diary: Diary) -> [Bool] { diary.overview(of: today)!.vitamins.map(\.isTaken) }
+
+    @Test func marksSurviveAnotherKindOfDay() throws {
+        var diary = started()
+        let day = try #require(diary.overview(of: today))
+        diary.toggleVitamin(day.vitamins[0], on: today)
+        diary.toggleMeal(day.meals[0], on: today)
+        #expect(taken(diary) == [true, false])
+        diary.usePlan("training", onlyOn: today)
+        #expect(taken(diary) == [true, false])
+        let other = try #require(diary.overview(of: today))
+        #expect(other.meals.map(\.isEaten) == [false, true, false])
+        #expect(other.kcalEaten == 130)
+        // Desmarcar no outro cardápio vale para os dois.
+        diary.toggleVitamin(other.vitamins[0], on: today)
+        diary.toggleMeal(other.meals[1], on: today)
+        #expect(diary.logs[today.key]?.taken == [] && diary.logs[today.key]?.eaten == [:])
+        diary.usePlan("rest", onlyOn: today)
+        #expect(taken(diary) == [false, false])
+    }
+
+    @Test func marksSurviveANewMealNearby() throws {
+        var diary = started()
+        diary.toggleVitamin(try #require(diary.overview(of: today)).vitamins[0], on: today)
+        diary.save(meal(.custom, "Pré-treino", 455), in: "rest", today: today)
+        var moved = try #require(diary.diet?.plans[0].meals[0])
+        moved.minutes = 380
+        diary.save(moved, in: "rest", today: today)
+        #expect(taken(diary) == [true, false])
+    }
+
+    @Test func theWeekShowsDosesOfOtherKindsOfDay() throws {
+        var diary = started()
+        let sunday = CalendarDay.days(-1...(-1), from: december(14), calendar: saoPaulo)[0]
+        diary.usePlan("training", onlyOn: sunday)
+        diary.toggleVitamin(try #require(diary.overview(of: sunday)).vitamins[0], on: sunday)
+        let doses = try #require(diary.overview(of: today)).vitamins
+        #expect(doses.map { diary.isTaken($0, on: sunday) } == [true, false])
+    }
+
+    @Test func keepsPrepositionsOutOfThePlural() {
+        #expect("ovo sem casca".plural == "ovos sem casca")
+        let eggs = FoodPortion(name: "Ovo de galinha", amount: "2 ovos sens cascas", kcal: 140, proteinG: 12)
+        #expect(eggs.text.replacing("\u{00A0}", with: " ") == "2 ovos sem casca")
+    }
+
+    @Test func warnsOnlyAboutMarksWithoutAPlace() throws {
+        var diary = started()
+        let day = try #require(diary.overview(of: today))
+        diary.toggleMeal(day.meals[0], on: today)
+        #expect(diary.marksLost(on: today) { $0.usePlan("training", onlyOn: today) }.isEmpty)
+        diary.save(meal(.dinner, "Jantar", 1200), in: "rest", today: today)
+        diary.toggleMeal(try #require(diary.overview(of: today)).meals[2], on: today)
+        #expect(diary.marksLost(on: today) { $0.usePlan("training", onlyOn: today) } == ["Jantar"])
+        diary.toggleVitamin(day.vitamins[1], on: today)
+        #expect(diary.marksLost(on: today) { $0.removeVitamin(day.vitamins[1].vitamin) } == ["Maca peruana 600 mg (almoço)"])
+    }
+
+    /// Nada do que se faz com a dieta muda como um dia passado aparece.
+    @Test func thePastDoesNotChangeWithTheDiet() throws {
+        var diary = started()
+        let before = CalendarDay.days(-6...(-1), from: december(14), calendar: saoPaulo)
+        for day in before where diary.plan(on: day) == nil { diary.usePlan("rest", onlyOn: day) }
+        diary.toggleMeal(try #require(diary.overview(of: before[5])).meals[0], on: before[5])
+        let pictures = before.map { diary.overview(of: $0) }
+        diary.keepPast(before)
+        diary.remove("breakfast-450", from: "rest")
+        diary.removeVitamin(maca("", at: 0))
+        diary.assignPlan("training", to: .sunday, today: today)
+        #expect(before.map { diary.overview(of: $0) } == pictures)
+        #expect(diary.weeklyPlan(on: .sunday, today: today)?.id == "training")
+        #expect(diary.overview(of: today)?.meals.count == 1)
+        // Corrigir um dia passado continua possível.
+        diary.usePlan("training", onlyOn: before[5])
+        #expect(diary.plan(on: before[5])?.id == "training")
+    }
+
+    @Test func theReplacedDietCanComeBack() {
+        var diary = started()
+        let old = diary.diet
+        let new = Diet(plans: [DayPlan(id: "n", name: "Nova", meals: [])], week: [.monday: "n"], source: "")
+        diary.use(new, today: today)
+        #expect(diary.previousDiet == old)
+        diary.use(diary.previousDiet!, today: today)
+        #expect(diary.diet == old && diary.previousDiet == new)
+    }
+}

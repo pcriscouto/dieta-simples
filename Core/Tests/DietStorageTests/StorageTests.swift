@@ -46,12 +46,37 @@ final class StorageTests {
 
     @Test func keepsADamagedFile() throws {
         try write("quebrado")
-        guard case .damaged(let copy) = try file.load() else {
+        guard case .damaged(let copy, backup: nil) = try file.load() else {
             Issue.record("Deveria acusar o arquivo")
             return
         }
         #expect(try String(contentsOf: copy, encoding: .utf8) == "quebrado")
         #expect(try file.load() == .diary(Diary()))
+    }
+
+    @Test func recoversTheDailyCopyOfADamagedFile() throws {
+        var diary = Diary()
+        diary.use(.example, today: today)
+        try file.save(diary)
+        _ = try file.load()
+        try write("quebrado")
+        guard case .damaged(_, let backup) = try file.load() else {
+            Issue.record("Deveria acusar o arquivo")
+            return
+        }
+        #expect(backup == diary)
+        // Fechar o app antes da primeira gravação não pode perder a cópia.
+        #expect(try file.load() == .diary(diary))
+    }
+
+    @Test func activityIsAppendedAndStaysSmall() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let log = ActivityLog(folder: folder)
+        log.append("um\n")
+        log.append("dois\n")
+        #expect(try String(contentsOf: log.file, encoding: .utf8) == "um\ndois\n")
+        for _ in 0..<30 { log.append(String(repeating: "x", count: 10_000)) }
+        #expect(try Data(contentsOf: log.file).count <= ActivityLog.maxBytes + 20_000)
     }
 
     @Test func refusesAFileFromANewerVersion() throws {

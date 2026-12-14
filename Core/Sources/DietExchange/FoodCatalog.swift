@@ -42,13 +42,9 @@ public enum FoodCatalog {
 
     /// Cada palavra buscada precisa começar uma palavra do nome. Os da dieta vêm antes.
     public static func search(_ text: String, in own: [FoodPortion]) -> [FoodPortion] {
-        let words = text.slug.split(separator: "-")
-        guard !words.isEmpty else { return own }
+        guard !text.slug.isEmpty else { return own }
         let names = Set(own.map(\.name.slug))
-        return (own + common.map { $0[0] }.filter { !names.contains($0.name.slug) }).filter { food in
-            let name = food.name.slug.split(separator: "-")
-            return words.allSatisfy { word in name.contains { $0.hasPrefix(word) } }
-        }
+        return (own + common.map { $0[0] }.filter { !names.contains($0.name.slug) }).filter { $0.name.matches(search: text) }
     }
 
     /// A mesma comida na outra medida, com cerca das mesmas calorias. `nil` quando só há uma.

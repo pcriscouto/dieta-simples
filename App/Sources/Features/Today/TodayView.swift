@@ -9,6 +9,9 @@ struct TodayView: View {
     /// Refeição aberta pelo toque; sem ela, a da vez.
     @State private var opened: DayOverview.MealEntry.ID?
     @State private var isSwitching = false
+    /// Refeição em que se comeu outra coisa.
+    @State private var replacing: DayOverview.MealEntry?
+    @State private var unmarking: Unmark?
     @State private var position = ScrollPosition(edge: .top)
     /// Altura visível. O prato acompanha, para os botões dele e a água caberem sem rolar.
     @State private var height = 720.0
@@ -36,8 +39,15 @@ struct TodayView: View {
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .scrollIndicators(.hidden)
         .scrollPosition($position)
+        .confirmUnmark($unmarking)
         .sheet(isPresented: $isSwitching) { PlanSwitcher(day: day) }
-        .onChange(of: model.today) { (picked, opened) = (nil, nil) }
+        .sheet(item: $replacing) { entry in
+            OtherMealView(entry: entry) { dish in
+                withAnimation(.spring(duration: 0.45)) { model.eat(dish, insteadOf: entry, on: day) }
+                opened = nil
+            }
+        }
+        .onChange(of: model.today) { (picked, opened, replacing) = (nil, nil, nil) }
         // Só ao marcar: trocar de dia também muda a conta, mas não é uma conquista.
         .sensoryFeedback(trigger: Mark(day: day, count: overview?.eatenCount ?? 0)) { old, new in
             old.day == new.day && new.count > old.count ? .success : nil
@@ -54,19 +64,24 @@ struct TodayView: View {
         TodayHeader(
             title: "\(day.weekday.name), \(day.number)", day: overview,
             onSwitch: model.diet?.plans.count ?? 0 > 1 ? { isSwitching = true } : nil)
-        DayDial(day: overview, dish: focus?.option, size: min(max(height * 0.31, 180), 280))
+        DayDial(day: overview, dish: focus?.dish, size: min(max(height * 0.31, 180), 280))
         if let focus {
             FocusedMeal(
                 entry: focus,
                 onToggle: {
-                    model.toggle(focus, on: day)
-                    opened = nil
+                    toggle(focus)
+                    if !focus.isEaten { opened = nil }
                 },
                 onSwap: {
                     opened = focus.id
                     model.swapOption(of: focus, on: day)
                 },
-                onVitamin: { model.toggle($0, on: day) })
+                onOther: { replacing = focus },
+                onSkip: {
+                    model.skip(focus, on: day)
+                    opened = nil
+                },
+                onVitamin: toggle)
         } else {
             finished(overview)
         }
@@ -80,10 +95,28 @@ struct TodayView: View {
                         opened = entry.id
                         position.scrollTo(edge: .top)
                     },
-                    onToggle: { model.toggle(entry, on: day) })
+                    onToggle: { toggle(entry) })
             }
         }
         if model.diary.wantsReminders != nil { RemindersCard() }
+    }
+
+    private func toggle(_ vitamin: DayOverview.VitaminEntry) {
+        let day = day
+        if vitamin.isTaken {
+            unmarking = Unmark(name: vitamin.vitamin.name) { model.toggle(vitamin, on: day) }
+        } else {
+            model.toggle(vitamin, on: day)
+        }
+    }
+
+    private func toggle(_ meal: DayOverview.MealEntry) {
+        let day = day
+        if meal.isEaten {
+            unmarking = Unmark(name: meal.meal.name) { model.toggle(meal, on: day) }
+        } else {
+            model.toggle(meal, on: day)
+        }
     }
 
     private func water(goal: Int) -> some View {
@@ -92,10 +125,11 @@ struct TodayView: View {
 
     @ViewBuilder private func finished(_ overview: DayOverview) -> some View {
         VStack(spacing: 4) {
-            Text(overview.isComplete ? "Dia completo" : "Falta pouco").display(.title)
+            Text(overview.isComplete ? overview.skippedCount > 0 ? "Dia fechado" : "Dia completo" : "Falta pouco").display(.title)
             if !overview.isComplete {
                 Text(missing(in: overview)).foregroundStyle(.muted)
-                VitaminChips(entries: overview.pendingVitamins, repeated: repeated(in: overview)) { model.toggle($0, on: day) }.padding(.top, 8)
+                VitaminChips(entries: overview.pendingVitamins, repeated: repeated(in: overview), onToggle: toggle)
+                    .padding(.top, 8)
             } else if day == model.today, let tomorrow = model.tomorrowOverview, let first = tomorrow.meals.first {
                 Text("Amanhã é \(tomorrow.plan.name.lowercasedFirst). Começa às \(Format.time(first.meal.minutes)).")
                     .foregroundStyle(.muted)
@@ -118,7 +152,7 @@ struct TodayView: View {
     private func missing(in overview: DayOverview) -> String {
         let vitamins = overview.pendingVitamins.count
         var parts: [String] = []
-        if vitamins > 0 { parts.append(vitamins == 1 ? "1 vitamina" : "\(vitamins) vitaminas") }
+        if vitamins > 0 { parts.append(vitamins.counted("vitamina", "vitaminas")) }
         if overview.missingWaterMl > 0 { parts.append("\(Format.liters(overview.missingWaterMl)) de água") }
         return "Para fechar o dia: \(parts.joinedInPortuguese)."
     }

@@ -12,6 +12,16 @@ enum DishImage: Hashable, Sendable {
     private static let maxPixels = 640
     private static let cache = NSCache<NSString, UIImage>()
 
+    /// Procurar uma imagem que não existe custa caro, e a resposta nunca muda.
+    private static var bundled: [String: Bool] = [:]
+
+    fileprivate static func isBundled(_ name: String) -> Bool {
+        if let known = bundled[name] { return known }
+        let exists = UIImage(named: name) != nil
+        bundled[name] = exists
+        return exists
+    }
+
     /// Um endereço sempre aponta para a mesma imagem, então nada precisa expirar.
     private var key: NSString {
         switch self {
@@ -64,7 +74,7 @@ extension PhotoLibrary {
     func image(of dish: MealOption) -> DishImage? {
         if let url = url(of: dish) { return .file(url) }
         let name = "prato-" + dish.slug
-        return UIImage(named: name) == nil ? nil : .bundled(name)
+        return DishImage.isBundled(name) ? .bundled(name) : nil
     }
 
     /// Deixa as fotos prontas antes de aparecerem.

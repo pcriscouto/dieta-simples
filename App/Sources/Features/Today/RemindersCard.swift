@@ -18,7 +18,7 @@ struct RemindersCard: View {
         .background(.white, in: .rect(cornerRadius: 24))
         .task(id: scenePhase) {
             // A permissão pode ter mudado nos Ajustes do iPhone.
-            if model.diary.wantsReminders == true { isBlocked = await !reminders.isAuthorized() }
+            if model.diary.wantsReminders == true { isBlocked = await reminders.isBlocked() }
         }
     }
 
@@ -60,6 +60,10 @@ struct RemindersCard: View {
     private func turn(on isOn: Bool) {
         withAnimation(.snappy) { model.setReminders(isOn) }
         guard isOn else { return }
-        Task { isBlocked = await !reminders.authorize() }
+        Task {
+            isBlocked = await !reminders.authorize()
+            // O iOS recusa os avisos entregues antes da permissão.
+            model.refresh()
+        }
     }
 }

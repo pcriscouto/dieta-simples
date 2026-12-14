@@ -9,7 +9,10 @@ enum Measure {
         var total = quantity
         var noun = clean
         if let match = clean.firstMatch(of: /^(\d+(?:[.,]\d+)?)\s+(.+)$/) {
-            let base = Double(match.1.replacing(",", with: ".")) ?? 1
+            // "1.500 ml" são mil e quinhentos; "1.5 fatia" é uma e meia.
+            let isThousands = match.1.wholeMatch(of: /[1-9]\d{0,2}\.\d{3}/) != nil
+            let number = isThousands ? match.1.replacing(".", with: "") : match.1.replacing(",", with: ".")
+            let base = Double(number) ?? 1
             total *= base
             noun = String(match.2)
             if base > 1 { return "\(Format.number(total)) \(noun)" }

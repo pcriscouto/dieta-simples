@@ -4,6 +4,8 @@ import Foundation
 /// Converte o arquivo em dieta e junta todos os problemas, para a IA corrigir de uma vez só.
 struct DietBuilder {
     static let waterLimits = 500...8000
+    /// Folgado: só barra o que é erro de escrita, e não uma dieta diferente.
+    static let saneNumbers = 0.0...100_000
 
     let file: DietFile
     private(set) var errors: [String] = []
@@ -53,6 +55,9 @@ struct DietBuilder {
         for food in file.foods ?? [] where foods.updateValue(food, forKey: food.key) != nil {
             errors.append("O alimento \"\(food.name)\" aparece duas vezes.")
         }
+        for food in file.foods ?? [] where ![food.kcal, food.proteinG].allSatisfy(Self.saneNumbers.contains) {
+            errors.append("O alimento \"\(food.name)\" tem calorias ou proteína impossíveis.")
+        }
     }
 
     // MARK: Cardápio
@@ -72,8 +77,12 @@ struct DietBuilder {
         if !Self.waterLimits.contains(water) {
             errors.append("\(name): a meta de água (\(water) ml) está fora do limite de 500 a 8.000 ml.")
         }
+        let target = body.targets?.kcal
+        if let target, target < 1 || !Self.saneNumbers.contains(target) {
+            errors.append("\(name): a meta de calorias não é válida.")
+        }
         return DayPlan(
-            id: id, name: name, targetKcal: body.targets?.kcal.map { Int($0.rounded()) }, waterMl: water, meals: meals,
+            id: id, name: name, targetKcal: target.flatMap { Int(exactly: $0.rounded()) }, waterMl: water, meals: meals,
             vitamins: vitamins(body.supplements ?? [], id: id, plan: name))
     }
 
@@ -138,7 +147,7 @@ struct DietBuilder {
     }
 
     static func portion(of food: DietFile.Food, _ item: DietFile.Item) -> FoodPortion? {
-        guard item.quantity > 0 else { return nil }
+        guard item.quantity > 0, saneNumbers.contains(item.quantity) else { return nil }
         // Quantas vezes a base (100 g, 100 ml ou uma porção) cabe na quantidade.
         let factor: Double? =
             switch (food.basis, item.unit) {

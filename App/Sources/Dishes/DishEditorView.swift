@@ -8,13 +8,14 @@ struct DishEditorView: View {
     @State private var isAddingFood: Bool
     @FocusState private var isTyping: Bool
     @Binding var dish: DishDraft
-    let onRemove: () -> Void
+    /// `nil` quando o prato não é de uma refeição da dieta.
+    let onRemove: (() -> Void)?
 
-    init(dish: Binding<DishDraft>, onRemove: @escaping () -> Void) {
+    init(dish: Binding<DishDraft>, onRemove: (() -> Void)? = nil) {
         _dish = dish
         self.onRemove = onRemove
         // Um prato novo começa pelos alimentos: o nome sai deles.
-        _isAddingFood = State(initialValue: dish.wrappedValue.isBlank)
+        _isAddingFood = State(initialValue: dish.wrappedValue.foods.isEmpty)
     }
 
     var body: some View {
@@ -57,10 +58,12 @@ struct DishEditorView: View {
                 }
                 .padding(.horizontal, 16)
                 .background(.white, in: .rect(cornerRadius: 22))
-                Button("Tirar este prato da refeição", role: .destructive, action: onRemove)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                if let onRemove {
+                    Button("Tirar este prato da refeição", role: .destructive, action: onRemove)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
             }
             .padding(20)
         }
@@ -122,7 +125,7 @@ private struct FoodLine: View {
         .onAppear(perform: show)
         .onChange(of: portion.quantity) { if !isTyping { show() } }
         .onChange(of: text) { _, text in
-            guard isTyping, let quantity = number(in: text), quantity > 0 else { return }
+            guard isTyping, let quantity = number(in: text), quantity > 0, quantity <= 10_000 else { return }
             portion = portion.with(quantity: quantity)
         }
         .onChange(of: isTyping) { _, isTyping in if isTyping { text = "" } else { show() } }

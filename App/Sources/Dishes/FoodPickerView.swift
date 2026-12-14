@@ -169,7 +169,7 @@ private struct NewFoodView: View {
     }
 
     private func number(_ text: String) -> Double? {
-        Double(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 0 && $0.isFinite ? $0 : nil }
+        Double(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces)).flatMap { 0...10_000 ~= $0 ? $0 : nil }
     }
 
     private func field(_ title: String, _ prompt: String, text: Binding<String>, isNumber: Bool = false) -> some View {

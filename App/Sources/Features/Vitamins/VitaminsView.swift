@@ -6,6 +6,7 @@ struct VitaminsView: View {
     @Environment(AppModel.self) private var model
     @State private var isAdding = false
     @State private var removing: Vitamin?
+    @State private var unmarking: Unmark?
 
     var body: some View {
         ScrollView {
@@ -42,9 +43,20 @@ struct VitaminsView: View {
         ) { vitamin in
             Button("Excluir", role: .destructive) { withAnimation { model.remove(vitamin) } }
         } message: { _ in
-            Text("Ela sai de todos os cardápios e horários.")
+            Text("Ela sai de todos os cardápios e horários a partir de hoje. Os dias anteriores não mudam.")
         }
-        .sensoryFeedback(.success, trigger: model.todayOverview?.takenCount)
+        .confirmUnmark($unmarking)
+        // Só ao marcar, como nas refeições.
+        .sensoryFeedback(trigger: model.todayOverview?.takenCount ?? 0) { old, new in new > old ? .success : nil }
+    }
+
+    private func toggle(_ entry: DayOverview.VitaminEntry) {
+        let today = model.today
+        if entry.isTaken {
+            unmarking = Unmark(name: entry.vitamin.name) { model.toggle(entry, on: today) }
+        } else {
+            model.toggle(entry, on: today)
+        }
     }
 
     private func total(_ day: DayOverview) -> some View {
@@ -53,7 +65,7 @@ struct VitaminsView: View {
                 .font(.system(size: 72, weight: .semibold, design: .rounded))
                 .foregroundStyle(.leaf)
                 .contentTransition(.numericText(value: Double(day.takenCount)))
-            Text("de \(day.vitamins.count) tomadas hoje").display(.headline)
+            Text("de \(day.vitamins.count) \(day.vitamins.count == 1 ? "tomada" : "tomadas") hoje").display(.headline)
         }
         .accessibilityElement(children: .combine)
     }
@@ -77,8 +89,8 @@ struct VitaminsView: View {
             .padding(.bottom, 2)
             ForEach(group.entries) { entry in
                 VitaminRow(
-                    entry: entry, week: model.week.map { model.diary.isTaken(entry.id, on: $0) },
-                    onToggle: { model.toggle(entry, on: model.today) }, onRemove: { removing = entry.vitamin })
+                    entry: entry, week: model.week.map { model.diary.isTaken(entry, on: $0) },
+                    onToggle: { toggle(entry) }, onRemove: { removing = entry.vitamin })
             }
         }
     }

@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Uma fileira que continua na linha de baixo quando falta largura.
+/// Uma fileira que continua na linha de baixo quando falta largura. Com `columns`, todos têm a mesma largura.
 struct FlowLayout: Layout {
     var alignment = HorizontalAlignment.leading
     var spacing: CGFloat = 8
+    var columns: Int?
 
     private struct Row {
         var sizes: [CGSize] = []
@@ -13,10 +14,13 @@ struct FlowLayout: Layout {
 
     private func rows(_ subviews: Subviews, width: CGFloat) -> [Row] {
         var rows = [Row()]
+        let column = columns.map { (width - spacing * CGFloat($0 - 1)) / CGFloat($0) }.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         for view in subviews {
             let ideal = view.sizeThatFits(.unspecified)
-            let size = ideal.width > width ? view.sizeThatFits(ProposedViewSize(width: width, height: nil)) : ideal
-            if !rows[rows.count - 1].sizes.isEmpty, rows[rows.count - 1].width + spacing + size.width > width {
+            let limit = column ?? (ideal.width > width ? width : nil)
+            var size = limit.map { view.sizeThatFits(ProposedViewSize(width: $0, height: nil)) } ?? ideal
+            if let column { size.width = column }
+            if !rows[rows.count - 1].sizes.isEmpty, rows[rows.count - 1].width + spacing + size.width > width + 0.5 {
                 rows.append(Row())
             }
             rows[rows.count - 1].width += size.width + (rows[rows.count - 1].sizes.isEmpty ? 0 : spacing)

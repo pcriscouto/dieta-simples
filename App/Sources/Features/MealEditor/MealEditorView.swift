@@ -60,7 +60,7 @@ struct MealEditorView: View {
                                     dismiss()
                                 }
                             } message: {
-                                Text("Os outros cardápios e as vitaminas continuam iguais.")
+                                Text(removalNote)
                             }
                     }
                 }
@@ -103,6 +103,12 @@ struct MealEditorView: View {
             // Um prato novo abandonado em branco não fica na lista.
             if path.isEmpty { draft.dishes.removeAll(where: \.isBlank) }
         }
+    }
+
+    private var removalNote: String {
+        let lost = model.diary.marksLost(on: model.today) { $0.remove(draft.id, from: plan.id) }
+        return "Os outros cardápios, as vitaminas e os dias anteriores continuam iguais."
+            + (lost.isEmpty ? "" : " Você já marcou \(lost.joinedInPortuguese) hoje: as calorias continuam na conta.")
     }
 
     private var saveButton: some ToolbarContent {

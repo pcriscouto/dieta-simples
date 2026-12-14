@@ -28,7 +28,7 @@ struct MealSection: View {
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(Array(meal.options.enumerated()), id: \.offset) { index, option in
                     DishCard(dish: option, isOn: index == meal.preferredIndex) {
-                        withAnimation(.snappy) { onPrefer(index) }
+                        if index != meal.preferredIndex { withAnimation(.snappy) { onPrefer(index) } }
                     } onEdit: {
                         onEdit(index)
                     }

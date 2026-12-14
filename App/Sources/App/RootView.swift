@@ -33,7 +33,7 @@ struct RootView: View {
             model.notice?.title ?? "", isPresented: Binding { model.notice != nil } set: { if !$0 { model.notice = nil } },
             presenting: model.notice
         ) { notice in
-            if notice == .startedOver {
+            if notice == .startedOver || notice == .recovered {
                 Button("Entendi") {}
             } else {
                 // Depois de fechar este alerta, para que uma nova falha apareça.
@@ -60,6 +60,7 @@ extension AppModel.Notice {
         case .cannotSave: "Não consegui salvar"
         case .cannotOpen: "Não consegui abrir sua dieta"
         case .startedOver: "Sua dieta precisou recomeçar"
+        case .recovered: "Recuperei uma cópia da sua dieta"
         }
     }
 
@@ -67,6 +68,7 @@ extension AppModel.Notice {
         switch self {
         case .cannotSave: "Verifique se há espaço livre no iPhone."
         case .cannotOpen: "Seus dados continuam guardados. Veja se há uma atualização do app."
+        case .recovered: "O arquivo estava danificado. Confira o que você marcou desde ontem: pode faltar algo."
         case .startedOver: "O arquivo estava danificado. Guardei uma cópia dele. Importe a dieta de novo para continuar."
         }
     }

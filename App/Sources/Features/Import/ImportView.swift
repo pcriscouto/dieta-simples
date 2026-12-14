@@ -9,6 +9,7 @@ struct ImportView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var review: Diet?
     @State private var failure: DietImporter.Failure?
+    @State private var isReplacing = false
     let onUse: () -> Void
 
     var body: some View {
@@ -22,18 +23,35 @@ struct ImportView: View {
             if let review {
                 ReviewStep(
                     diet: review,
-                    onUse: {
-                        model.use(review)
-                        onUse()
-                        dismiss()
-                    },
-                    onBack: { withAnimation { self.review = nil } })
+                    onUse: { if model.diet == nil { use(review) } else { isReplacing = true } },
+                    onBack: { withAnimation { self.review = nil } }
+                )
+                .alert("Trocar a dieta atual?", isPresented: $isReplacing) {
+                    Button("Trocar") { use(review) }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text(replacementNote(review))
+                }
             } else {
-                RequestStep(current: model.diet, failure: failure, onAnswer: read)
+                RequestStep(
+                    current: model.diet, failure: failure, onAnswer: read,
+                    onRestore: model.diary.previousDiet.map { previous in { withAnimation { review = previous } } })
             }
         }
         .background(Color.ground)
         .foregroundStyle(.ink)
+    }
+
+    private func use(_ diet: Diet) {
+        model.use(diet)
+        onUse()
+        dismiss()
+    }
+
+    private func replacementNote(_ diet: Diet) -> String {
+        let lost = model.diary.marksLost(on: model.today) { $0.use(diet, today: model.today) }
+        return "A atual fica guardada, e dá para voltar a ela em Importar. Seu histórico continua."
+            + (lost.isEmpty ? "" : " A nova não tem \(lost.joinedInPortuguese), que você marcou hoje.")
     }
 
     private func read(_ answer: String) {

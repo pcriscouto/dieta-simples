@@ -8,6 +8,7 @@ struct PillStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .lineLimit(1)
             .padding(.horizontal, fullWidth ? 6 : 18)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: height)
             .foregroundStyle(kind == .filled ? .white : .ink)

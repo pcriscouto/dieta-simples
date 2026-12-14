@@ -25,8 +25,9 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    func isAuthorized() async -> Bool {
-        await center.notificationSettings().authorizationStatus == .authorized
+    /// Enquanto a pergunta do iOS não tem resposta, nada está bloqueado.
+    func isBlocked() async -> Bool {
+        await center.notificationSettings().authorizationStatus == .denied
     }
 
     /// Deixa agendados exatamente estes avisos, mexendo só nos que mudaram.
@@ -47,7 +48,13 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
             let old = delivered ?? [:]
             delivered = new
             for reminder in reminders where old[reminder.id] != reminder {
-                do { try await center.add(request(for: reminder)) } catch { delivered?[reminder.id] = nil }
+                do {
+                    try await center.add(request(for: reminder))
+                } catch {
+                    // Sem permissão, por exemplo. A mesma lista, entregue de novo, tenta outra vez.
+                    delivered?[reminder.id] = nil
+                    if wanted == reminders { wanted = nil }
+                }
             }
         }
     }
@@ -61,7 +68,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         content.sound = .default
         content.categoryIdentifier = Category(reminder).rawValue
         content.userInfo = ["day": reminder.day.key, "meal": reminder.meal ?? "", "vitamins": reminder.vitamins]
-        var date = DateComponents()
+        var date = DateComponents(calendar: Calendar(identifier: .gregorian))
         let parts = reminder.day.key.split(separator: "-").compactMap { Int($0) }
         (date.year, date.month, date.day) = (parts[0], parts[1], parts[2])
         (date.hour, date.minute) = (reminder.minutes / 60, reminder.minutes % 60)
@@ -96,6 +103,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         switch Action(rawValue: action) {
         case .everything: model?.complete(meal: meal.isEmpty ? nil : meal, vitamins: vitamins, dayKey: day)
         case .mealOnly: model?.complete(meal: meal, vitamins: [], dayKey: day)
+        case .skip: model?.skip(meal: meal, dayKey: day)
         case nil: if action == UNNotificationDefaultActionIdentifier { openings += 1 }
         }
         // O iOS suspende o app quando esta função termina: antes, tudo precisa estar gravado e agendado.
@@ -105,7 +113,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
 }
 
 private enum Action: String {
-    case everything, mealOnly
+    case everything, mealOnly, skip
 
     func button(_ title: String) -> UNNotificationAction { UNNotificationAction(identifier: rawValue, title: title) }
 }
@@ -120,8 +128,9 @@ private enum Category: String, CaseIterable {
     var system: UNNotificationCategory {
         let actions =
             switch self {
-            case .meal: [Action.everything.button("Comi")]
-            case .mealWithVitamins: [Action.everything.button("Comi e tomei"), Action.mealOnly.button("Só comi")]
+            case .meal: [Action.everything.button("Comi"), Action.skip.button("Pular")]
+            case .mealWithVitamins:
+                [Action.everything.button("Comi e tomei"), Action.mealOnly.button("Só comi"), Action.skip.button("Pular")]
             case .vitamins: [Action.everything.button("Tomei")]
             }
         return UNNotificationCategory(identifier: rawValue, actions: actions, intentIdentifiers: [])

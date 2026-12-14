@@ -9,6 +9,12 @@ extension String {
             .joined(separator: "-")
     }
 
+    /// Cada palavra buscada precisa começar uma palavra deste texto.
+    public func matches(search: String) -> Bool {
+        let own = slug.split(separator: "-")
+        return search.slug.split(separator: "-").allSatisfy { word in own.contains { $0.hasPrefix(word) } }
+    }
+
     public var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
     public var uppercasedFirst: String { prefix(1).uppercased() + dropFirst() }
 
@@ -20,6 +26,7 @@ extension String {
             if word.hasSuffix("ão") { return word.dropLast(2) + "ões" }
             if word.hasSuffix("r") || word.hasSuffix("z") { return word + "es" }
             if word.hasSuffix("m") { return word.dropLast() + "ns" }
+            if word.hasSuffix("el") { return word.dropLast(2) + "éis" }
             if word.hasSuffix("l") { return word.dropLast() + "is" }
             return word + "s"
         }
@@ -29,7 +36,7 @@ extension String {
     var singular: String {
         inflected { word in
             if !word.hasSuffix("s") || word.hasSuffix("ês") || ["pires", "lápis"].contains(word) { return word }
-            for (end, single) in [("ões", "ão"), ("ães", "ão"), ("res", "r"), ("zes", "z"), ("ns", "m"), ("ais", "al")]
+            for (end, single) in [("ões", "ão"), ("ães", "ão"), ("res", "r"), ("zes", "z"), ("ns", "m"), ("ais", "al"), ("éis", "el")]
             where word.hasSuffix(end) { return word.dropLast(end.count) + single }
             return String(word.dropLast())
         }
@@ -39,7 +46,7 @@ extension String {
     private func inflected(_ change: (String) -> String) -> String {
         var stopped = false
         return split(separator: " ").map { word in
-            if ["de", "do", "da", "com", "em"].contains(word) || word.hasPrefix("(") { stopped = true }
+            if ["de", "do", "da", "com", "sem", "em", "para"].contains(word) || word.hasPrefix("(") { stopped = true }
             return stopped ? String(word) : change(String(word))
         }.joined(separator: " ")
     }
@@ -50,6 +57,11 @@ extension [String] {
         guard let last, count > 1 else { return first ?? "" }
         return dropLast().joined(separator: ", ") + " e " + last
     }
+}
+
+extension Int {
+    /// "1 refeição", "5 refeições".
+    public func counted(_ one: String, _ many: String) -> String { "\(Format.number(self)) \(self == 1 ? one : many)" }
 }
 
 public enum Format {

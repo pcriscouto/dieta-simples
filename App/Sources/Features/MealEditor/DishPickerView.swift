@@ -29,17 +29,7 @@ struct DishPickerView: View {
                             onPick(dish)
                             dismiss()
                         } label: {
-                            HStack(spacing: 14) {
-                                Plate(dish: dish).frame(width: 56)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(dish.name).font(.body.weight(.semibold))
-                                    Text("\(Format.number(dish.kcal)) kcal").font(.subheadline).foregroundStyle(.muted)
-                                }
-                                .multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.vertical, 10)
-                            .contentShape(.rect)
+                            DishRow(dish: dish)
                         }
                         .buttonStyle(.plain)
                         Hairline()

@@ -25,11 +25,14 @@ struct DayDial: View {
         .frame(width: size)
     }
 
+    /// Com uma refeição pulada o dia fecha, mas a meta não foi batida.
+    private var closed: String { day.skippedCount > 0 ? "Dia fechado" : "Meta batida" }
+
     private var goalReached: some View {
         Circle().fill(day.isComplete ? Color.leaf : .white).overlay {
             VStack(spacing: size * 0.03) {
                 Image(systemName: day.isComplete ? "checkmark" : "fork.knife").font(.system(size: size * 0.17, weight: .bold))
-                Text(day.isComplete ? "Meta batida" : "Tudo comido").display(.title3).lineLimit(1).minimumScaleFactor(0.5)
+                Text(day.isComplete ? closed : "Refeições em dia").display(.title3).lineLimit(1).minimumScaleFactor(0.5)
             }
             .padding(.horizontal, size * 0.09)
             .foregroundStyle(day.isComplete ? .white : .leaf)
@@ -60,7 +63,7 @@ private struct DayRing: View {
                 context.stroke(
                     ring(from: start + gapDegrees, to: end - gapDegrees),
                     with: .color(arc.entry.isEaten ? .leaf : .line),
-                    style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
+                    style: StrokeStyle(lineWidth: arc.entry.isSkipped ? ringWidth / 3 : ringWidth, lineCap: .round))
 
                 let vitamins = arc.entry.vitamins
                 for (index, vitamin) in vitamins.enumerated() {

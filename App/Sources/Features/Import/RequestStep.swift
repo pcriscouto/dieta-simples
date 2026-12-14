@@ -11,6 +11,8 @@ struct RequestStep: View {
     let current: Diet?
     let failure: DietImporter.Failure?
     let onAnswer: (String) -> Void
+    /// `nil` quando não há uma dieta anterior.
+    let onRestore: (() -> Void)?
 
     private let instructions = [
         "Copie o pedido e cole na sua IA.", "Converse até a dieta ficar do seu jeito.", "Copie a resposta e cole aqui.",
@@ -38,6 +40,11 @@ struct RequestStep: View {
                 }
             }
             .padding(.top, 8)
+            if let onRestore {
+                Button(action: onRestore) { Label("Voltar à dieta anterior", systemImage: "arrow.uturn.backward") }
+                    .font(.callout.weight(.semibold))
+                    .buttonStyle(.pill(.white, height: 48))
+            }
         } actions: {
             // O botão verde é sempre o próximo passo.
             Button(isCopied ? "Pedido copiado" : "Copiar pedido") {

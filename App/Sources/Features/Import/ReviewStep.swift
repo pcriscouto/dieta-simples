@@ -46,7 +46,7 @@ struct ReviewStep: View {
                     Plate(dish: dish).frame(width: 74).overlay { Circle().stroke(Color.ground, lineWidth: 3) }
                 }
             }
-            Text("\(all.count) \(all.count == 1 ? "prato" : "pratos"), \(pictured.count)\u{00A0}com\u{00A0}foto")
+            Text("\(all.count.counted("prato", "pratos")), \(pictured.count)\u{00A0}com\u{00A0}foto")
                 .font(.body.weight(.semibold))
         }
     }
@@ -78,7 +78,7 @@ private struct PlanSummary: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing) {
-                Text("\(plan.meals(on: sample).count) refeições")
+                Text(plan.meals(on: sample).count.counted("refeição", "refeições"))
                 Text("\(Format.number(plan.kcalGoal(on: sample))) kcal")
             }
             .font(.subheadline)

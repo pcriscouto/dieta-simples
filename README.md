@@ -25,14 +25,17 @@ O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary`, e a tela
 
 - `App/`: entrada, abas e boas-vindas.
 - `Features/`: uma pasta por tela. Uma tela não usa arquivos de outra.
-- `Dishes/`: foto do prato e ícone do cardápio, usados por várias telas.
+- `Dishes/`: foto do prato, ícone do cardápio e a montagem de um prato com alimentos, usados por várias telas.
 - `DesignSystem/`: cores, botões e layouts. Não conhece dieta.
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishCard`, que cuida da própria foto.
 
 ## Onde mexer
 
-- **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro: `Diary`.
+- **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
+- **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado à refeição ou dose do mesmo horário.
+- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `Diary.marksLost`. Desmarcar também pede confirmação (`Unmark`).
+- **Mudança na dieta:** vale de hoje em diante. `AppModel.changeDiet` fixa os dias passados antes (`Diary.keepPast`).
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
@@ -42,6 +45,6 @@ Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisa
 
 ## Dados
 
-`dieta.json` guarda a dieta e o histórico. A pasta `fotos` guarda as fotos próprias, já recortadas em quadrado (`PhotoCrop`; `PhotoGrid` separa uma imagem com vários pratos), e o nome do arquivo diz de que prato é. Um arquivo ilegível é guardado, nunca sobrescrito.
+`dieta.json` guarda a dieta e o histórico. A pasta `fotos` guarda as fotos próprias, já recortadas em quadrado (`PhotoCrop`; `PhotoGrid` separa uma imagem com vários pratos), e o nome do arquivo diz de que prato é. `dieta-copia.json` é a cópia diária: se o arquivo principal estiver ilegível, ele é guardado e a cópia entra no lugar. `atividade.txt` lista as últimas ações, só no iPhone, para descobrir a causa quando um registro some.
 
 A dieta entra por um JSON `liferoutine.diet`, versões 1 a 4, o mesmo do No Pique.

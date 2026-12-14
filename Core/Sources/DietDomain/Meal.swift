@@ -120,24 +120,27 @@ public struct FoodPortion: Codable, Equatable, Sendable {
             kcal: kcal * new / quantity, proteinG: proteinG * new / quantity)
     }
 
-    /// Um toque em + ou −: de 10 em 10 gramas (5 nas porções pequenas) ou uma medida por vez, com meia no fim.
+    /// Um toque em + ou −: de 10 em 10 gramas (5 nas porções pequenas) ou uma medida por vez (também quilo e litro), com
+    /// meia no fim.
     public func stepped(up: Bool) -> FoodPortion {
         guard let quantity else { return self }
         let next: Double
-        if isWeighed {
+        if ["g", "ml", "mg"].contains(unit.lowercased()) {
             let step: Double = quantity < 30 || (quantity == 30 && !up) ? 5 : 10
             next = up ? (quantity / step).rounded(.down) * step + step : (quantity / step).rounded(.up) * step - step
         } else {
-            next = up ? quantity.rounded(.down) + 1 : quantity > 1 ? quantity.rounded(.up) - 1 : 0.5
+            next = up ? quantity.rounded(.down) + 1 : quantity > 1 ? quantity.rounded(.up) - 1 : min(quantity, 0.5)
         }
         return next > 0 ? with(quantity: next) : self
     }
 
     /// Espaços inseparáveis mantêm a quantidade junto do alimento na quebra de linha.
     public var text: String {
+        // Dietas importadas antes da correção do plural guardam "2 ovos sens cascas".
+        let amount = amount.replacing(/\ sens (\w+)s\b/) { " sem \($0.1)" }
         // "3 ovos", e não "3 ovos de ovo".
-        let noun = amount.split(separator: " ").last.map { String($0).slug } ?? ""
-        let same = noun.count > 2 && noun.hasPrefix(String(name.slug.prefix(3))) && !amount.contains(" de ")
+        let start = String(name.slug.prefix(3))
+        let same = !amount.contains(" de ") && amount.split(separator: " ").contains { $0.count > 2 && String($0).slug.hasPrefix(start) }
         return (same ? amount : "\(amount) de \(name.lowercasedFirst)").replacing(" ", with: "\u{00A0}")
     }
 }

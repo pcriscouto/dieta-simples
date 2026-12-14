@@ -8,15 +8,17 @@ enum JSONExtractor {
     static func find(in text: String) -> String? {
         // Alguns apps trocam as aspas retas por curvas ao copiar.
         for candidate in [text, text.replacing("“", with: "\"").replacing("”", with: "\"")] {
-            guard let marker = candidate.range(of: DietFile.format) else { return nil }
-            // A dieta começa numa chave anterior ao nome do formato; a conversa pode ter outras antes.
-            for start in candidate[..<marker.lowerBound].indices where candidate[start] == "{" {
-                guard let end = endOfObject(in: candidate[...], from: start), end > marker.lowerBound else { continue }
-                let object = String(candidate[start...end])
-                if let parsed = try? JSONSerialization.jsonObject(with: Data(object.utf8)) as? [String: Any],
-                    parsed["format"] as? String == DietFile.format
-                {
-                    return object
+            // Entre aspas, porque a conversa pode citar o nome do formato antes do JSON.
+            for marker in candidate.ranges(of: "\"\(DietFile.format)\"") {
+                // A dieta começa numa chave anterior ao nome do formato; a conversa pode ter outras antes.
+                for start in candidate[..<marker.lowerBound].indices where candidate[start] == "{" {
+                    guard let end = endOfObject(in: candidate[...], from: start), end > marker.lowerBound else { continue }
+                    let object = String(candidate[start...end])
+                    if let parsed = try? JSONSerialization.jsonObject(with: Data(object.utf8)) as? [String: Any],
+                        parsed["format"] as? String == DietFile.format
+                    {
+                        return object
+                    }
                 }
             }
         }

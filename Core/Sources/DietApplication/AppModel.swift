@@ -9,7 +9,7 @@ import Observation
 public final class AppModel {
     /// Um problema de armazenamento que a pessoa precisa saber.
     public enum Notice: Equatable, Sendable {
-        case cannotOpen, cannotSave, startedOver
+        case cannotOpen, cannotSave, startedOver, recovered
     }
 
     public private(set) var diary = Diary()
@@ -69,7 +69,7 @@ public final class AppModel {
 
     /// Repete o que falhou.
     public func retry() {
-        if isLoaded { save() } else { load() }
+        if isLoaded { save() } else { refresh() }
     }
 
     private func readClock() {
@@ -82,9 +82,13 @@ public final class AppModel {
         do {
             switch try file.load() {
             case .diary(let saved): diary = saved
+            case .damaged(_, let backup?):
+                diary = backup
+                notice = .recovered
             case .damaged: notice = .startedOver
             }
             isLoaded = true
+            note("abriu")
         } catch {
             notice = .cannotOpen
         }
@@ -106,11 +110,27 @@ public final class AppModel {
         if !writer.finish() { notice = .cannotSave }
     }
 
-    private func change(_ body: (inout Diary) -> Void) {
+    private func change(_ action: String = #function, _ body: (inout Diary) -> Void) {
         body(&diary)
         save()
+        note(action)
         readClock()
         updateReminders()
+    }
+
+    /// Os dias passados ficam como estão: uma mudança na dieta vale de hoje em diante.
+    private func changeDiet(_ action: String = #function, _ body: (inout Diary) -> Void) {
+        readClock()
+        change(action) {
+            $0.keepPast(recent.dropLast())
+            body(&$0)
+        }
+    }
+
+    private func note(_ action: String) {
+        let log = diary.logs[today.key] ?? DayLog()
+        writer.note(
+            "\(now().formatted(.iso8601)) \(action) | \(today.key) comidas: \(log.eaten.keys.sorted()), puladas: \(log.skipped.sorted()), tomadas: \(log.taken.sorted()), água: \(log.waterMl)")
     }
 
     private func downloadPhotos() { photos.download(for: diet?.dishes ?? []) }
@@ -126,8 +146,12 @@ public final class AppModel {
 
     public func addWater(_ ml: Int, on day: CalendarDay) { change { $0.addWater(ml, on: day) } }
     public func toggle(_ meal: DayOverview.MealEntry, on day: CalendarDay) { change { $0.toggleMeal(meal, on: day) } }
+    public func eat(_ other: MealOption, insteadOf meal: DayOverview.MealEntry, on day: CalendarDay) {
+        change { $0.eat(other, insteadOf: meal, on: day) }
+    }
+    public func skip(_ meal: DayOverview.MealEntry, on day: CalendarDay) { change { $0.skipMeal(meal.id, on: day) } }
     public func toggle(_ vitamin: DayOverview.VitaminEntry, on day: CalendarDay) {
-        change { $0.toggleVitamin(vitamin.id, on: day) }
+        change { $0.toggleVitamin(vitamin, on: day) }
     }
     public func swapOption(of meal: DayOverview.MealEntry, on day: CalendarDay) {
         change { $0.swapOption(meal, on: day) }
@@ -143,28 +167,33 @@ public final class AppModel {
 
     /// Resposta dada no próprio aviso, às vezes depois da meia-noite: vale para o dia do aviso.
     public func complete(meal: String?, vitamins: [String], dayKey: String) {
+        answer(dayKey) { $0.complete(meal: meal, vitamins: vitamins, on: $1) }
+    }
+    public func skip(meal: String, dayKey: String) { answer(dayKey) { $0.skipMeal(meal, on: $1) } }
+
+    private func answer(_ dayKey: String, action: String = #function, _ body: (inout Diary, CalendarDay) -> Void) {
         readClock()
         guard let day = recent.first(where: { $0.key == dayKey }) else { return }
-        change { $0.complete(meal: meal, vitamins: vitamins, on: day) }
+        change(action) { body(&$0, day) }
     }
 
     // MARK: Toda semana
 
     public func assign(_ plan: DayPlan, to weekday: Weekday) {
-        change { $0.assignPlan(plan.id, to: weekday, today: today) }
+        changeDiet { $0.assignPlan(plan.id, to: weekday, today: today) }
     }
     public func prefer(_ option: Int, for meal: Meal, in plan: DayPlan) {
-        change { $0.prefer(option: option, meal: meal.id, plan: plan.id, today: today) }
+        changeDiet { $0.prefer(option: option, meal: meal.id, plan: plan.id, today: today) }
     }
-    public func save(_ meal: Meal, in plan: DayPlan.ID) { change { $0.save(meal, in: plan, today: today) } }
-    public func remove(_ meal: Meal.ID, from plan: DayPlan.ID) { change { $0.remove(meal, from: plan) } }
+    public func save(_ meal: Meal, in plan: DayPlan.ID) { changeDiet { $0.save(meal, in: plan, today: today) } }
+    public func remove(_ meal: Meal.ID, from plan: DayPlan.ID) { changeDiet { $0.remove(meal, from: plan) } }
     public func addVitamin(name: String, dose: String, with type: MealType) {
-        change { $0.addVitamin(name: name, dose: dose, with: type) }
+        changeDiet { $0.addVitamin(name: name, dose: dose, with: type) }
     }
-    public func remove(_ vitamin: Vitamin) { change { $0.removeVitamin(vitamin) } }
+    public func remove(_ vitamin: Vitamin) { changeDiet { $0.removeVitamin(vitamin) } }
 
     public func use(_ diet: Diet) {
-        change { $0.use(diet, today: today) }
+        changeDiet { $0.use(diet, today: today) }
         downloadPhotos()
     }
 }
@@ -177,7 +206,14 @@ private struct Clock {
     let upcoming: [CalendarDay]
     let minutes: Int
 
-    init(_ date: Date, calendar: Calendar = .current) {
+    /// Sempre o calendário gregoriano: a chave do registro não pode mudar com um ajuste do iPhone.
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    init(_ date: Date, calendar: Calendar = Self.calendar) {
         today = CalendarDay(date, calendar: calendar)
         week = CalendarDay.week(of: date, calendar: calendar)
         recent = CalendarDay.days(-6...0, from: date, calendar: calendar)

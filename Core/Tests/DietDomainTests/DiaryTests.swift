@@ -17,11 +17,53 @@ struct DiaryTests {
         try #require(diary.overview(of: day ?? wednesday)).meals
     }
 
+    @Test func whatWasEatenKeepsItsDishWhenTheMenuChanges() throws {
+        var diary = started()
+        let lunch = try meals(diary)[2]
+        diary.toggleMeal(lunch, on: wednesday)
+        diary.prefer(option: 1, meal: lunch.meal.id, plan: "plan-1", today: wednesday)
+        #expect(try meals(diary)[2].dish == lunch.option)
+        #expect(try meals(diary, on: nextWednesday)[2].dish == lunch.meal.options[1])
+        // O prato saiu da dieta: fica o nome, e não a foto e os alimentos de outro.
+        var draft = MealDraft(lunch.meal)
+        draft.dishes.removeFirst()
+        diary.save(try #require(draft.meal), in: "plan-1", today: wednesday)
+        #expect(try meals(diary)[2].dish.name == lunch.option.name)
+        #expect(try meals(diary)[2].kcal == lunch.option.kcal)
+    }
+
+    @Test func manualVitaminsSurviveWhenOnlySomePlansHaveThem() {
+        func plan(_ id: String, _ vitamins: [Vitamin] = []) -> DayPlan { DayPlan(id: id, name: id, meals: [], vitamins: vitamins) }
+        let own = Vitamin(id: "x", name: "Magnésio", dose: "1", moment: .time(480))
+        var diary = started()
+        diary.addVitamin(name: "Magnésio", dose: "2", with: .dinner)
+        diary.use(Diet(plans: [plan("a", [own]), plan("b")], week: [:], source: ""), today: wednesday)
+        diary.use(Diet(plans: [plan("c")], week: [:], source: ""), today: wednesday)
+        #expect(diary.diet?.plans[0].vitamins.map(\.dose) == ["2"])
+    }
+
+    @Test func aVitaminNamedWithAnEmojiCanBeTaken() throws {
+        var diary = started()
+        diary.addVitamin(name: "💊", dose: "1", with: .lunch)
+        let pill = try #require(diary.overview(of: wednesday)?.vitamins.first { $0.vitamin.name == "💊" })
+        diary.toggleVitamin(pill, on: wednesday)
+        #expect(diary.overview(of: wednesday)?.takenCount == 1)
+    }
+
+    @Test func stepsStaySensible() {
+        let liter = FoodPortion(name: "Leite", amount: "1 l", kcal: 600, proteinG: 30)
+        #expect(liter.stepped(up: true).amount == "2 l")
+        let pinch = FoodPortion(name: "Mel", amount: "0,25 colher", kcal: 10, proteinG: 0)
+        #expect(pinch.stepped(up: false) == pinch)
+        #expect("pastel".plural == "pastéis")
+        #expect(FoodPortion(name: "Pastel", amount: "2 pastéis", kcal: 400, proteinG: 8).with(quantity: 1).amount == "1 pastel")
+    }
+
     @Test func switchingThePlanKeepsWhatWasDone() throws {
         var diary = started()
         let breakfast = try meals(diary)[1]
         diary.toggleMeal(breakfast, on: wednesday)
-        diary.toggleVitamin(breakfast.vitamins[0].id, on: wednesday)
+        diary.toggleVitamin(breakfast.vitamins[0], on: wednesday)
         diary.usePlan("plan-3", onlyOn: wednesday)
         let rest = try #require(diary.overview(of: wednesday))
         #expect(rest.plan.name == "Descanso")
