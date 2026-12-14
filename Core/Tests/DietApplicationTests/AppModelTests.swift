@@ -16,11 +16,11 @@ import Testing
 
     @Test func everythingIsThereAfterReopening() throws {
         let model = open()
-        model.use(.example)
-        model.addWater(500, on: model.today)
+        model.edit("") { $0.use(.example, today: $1) }
+        model.edit("") { $0.addWater(500, on: $1) }
         let day = try #require(model.todayOverview)
-        model.toggle(day.meals[0], on: model.today)
-        model.toggle(day.vitamins[0], on: model.today)
+        model.edit("") { $0.toggleMeal(day.meals[0], on: $1) }
+        model.edit("") { $0.toggleVitamin(day.vitamins[0], on: $1) }
         model.flush()
         let again = open()
         #expect(again.diary == model.diary)
@@ -31,15 +31,16 @@ import Testing
 
     @Test func skippingAndEatingSomethingElseAreKeptAndCanBeUndone() throws {
         let model = open()
-        model.use(.example)
+        model.edit("") { $0.use(.example, today: $1) }
         func lunch(_ model: AppModel) throws -> DayOverview.MealEntry {
             try #require(model.todayOverview?.meals.first { $0.id == "lunch" })
         }
         let pizza = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: Amount("1 porção"), kcal: 800, proteinG: 0)])
         let planned = try lunch(model).option
-        model.skip(try lunch(model), on: model.today)
+        model.edit("") { $0.skipMeal("lunch", on: $1) }
         #expect(try lunch(model).isSkipped)
-        model.eat(pizza, insteadOf: try lunch(model), on: model.today)
+        let skipped = try lunch(model)
+        model.edit("") { $0.eat(pizza, insteadOf: skipped, on: $1) }
         model.flush()
 
         let again = open()
@@ -47,25 +48,27 @@ import Testing
         #expect(again.todayOverview?.kcalEaten == 800)
         #expect(again.diary.otherDishes() == [pizza])
         #expect(try lunch(again).option == planned)
-        again.toggle(try lunch(again), on: again.today)
+        let eaten = try lunch(again)
+        again.edit("") { $0.toggleMeal(eaten, on: $1) }
         #expect(try !lunch(again).isSettled && again.todayOverview?.kcalEaten == 0)
 
         // Pelo aviso: pulou e depois respondeu que comeu.
-        again.skip(meal: "lunch", dayKey: again.today.key)
+        again.edit("", dayKey: again.today.key) { $0.skipMeal("lunch", on: $1) }
         #expect(try lunch(again).isSkipped)
-        again.complete(meal: "lunch", vitamins: [], dayKey: again.today.key)
+        again.edit("", dayKey: again.today.key) { $0.complete(meal: "lunch", vitamins: [], on: $1) }
         #expect(try lunch(again).isEaten && !lunch(again).isSkipped)
-        again.skip(try lunch(again), on: again.today)
-        again.toggle(try lunch(again), on: again.today)
+        again.edit("") { $0.skipMeal("lunch", on: $1) }
+        let skippedAgain = try lunch(again)
+        again.edit("") { $0.toggleMeal(skippedAgain, on: $1) }
         #expect(again.diary.logs.isEmpty)
     }
 
     /// Muitos toques seguidos viram poucas gravações, e a última é a que fica.
     @Test func quickTapsEndUpSavedInOrder() {
         let model = open()
-        model.use(.example)
-        for _ in 0..<200 { model.addWater(10, on: model.today) }
-        model.addWater(-500, on: model.today)
+        model.edit("") { $0.use(.example, today: $1) }
+        for _ in 0..<200 { model.edit("") { $0.addWater(10, on: $1) } }
+        model.edit("") { $0.addWater(-500, on: $1) }
         model.flush()
         #expect(open().diary == model.diary)
         #expect(open().todayOverview?.waterMl == 1500)
@@ -73,9 +76,9 @@ import Testing
 
     @Test func midnightStartsANewDay() {
         let model = open()
-        model.use(.example)
-        model.addWater(500, on: model.today)
-        #expect(model.tomorrowOverview?.plan.name == "Descanso")
+        model.edit("") { $0.use(.example, today: $1) }
+        model.edit("") { $0.addWater(500, on: $1) }
+        #expect(model.diary.overview(of: CalendarDay.days(1...1, from: date, calendar: .current)[0])?.plan.name == "Descanso")
         date = Calendar.current.date(byAdding: .day, value: 1, to: date)!
         model.refresh()
         #expect(model.today.weekday == .thursday)
@@ -85,35 +88,72 @@ import Testing
 
     @Test func yesterdayCanBeCorrected() throws {
         let model = open()
-        model.use(.example)
+        model.edit("") { $0.use(.example, today: $1) }
         #expect(model.recent.count == 7 && model.recent.last == model.today)
         let yesterday = model.recent[5]
-        let meal = try #require(model.nextMeal(on: yesterday))
-        model.toggle(meal, on: yesterday)
+        let meal = try #require(model.todayState(on: yesterday, opened: nil).focus)
+        model.edit("") { diary, _ in diary.toggleMeal(meal, on: yesterday) }
         #expect(model.diary.overview(of: yesterday)?.eatenCount == 1)
         #expect(model.todayOverview?.eatenCount == 0)
     }
 
     @Test func remindersFollowTheDiaryAndAnswersMarkTheRightDay() throws {
         var sent: [Reminder] = []
-        let model = AppModel(folder: folder, now: { [unowned self] in date }, remind: { sent = $0 })
-        model.use(.example)
+        let model = AppModel(folder: folder, now: { [unowned self] in date })
+        model.observe { sent = $0.reminders }
+        model.edit("") { $0.use(.example, today: $1) }
         #expect(sent.isEmpty)
-        model.setReminders(true)
+        model.edit("") { diary, _ in diary.setReminders(true) }
         let lunch = try #require(sent.first)
         #expect(lunch.meal == "lunch" && lunch.vitamins.count == 2)
         // Responde à meia-noite e meia: conta para o dia do aviso.
         date = Calendar.current.date(byAdding: .minute, value: 12 * 60 + 30, to: date)!
-        model.complete(meal: lunch.meal, vitamins: lunch.vitamins, dayKey: lunch.day.key)
-        model.complete(meal: lunch.meal, vitamins: lunch.vitamins, dayKey: lunch.day.key)
+        model.edit("", dayKey: lunch.day.key) { $0.complete(meal: lunch.meal, vitamins: lunch.vitamins, on: $1) }
+        model.edit("", dayKey: lunch.day.key) { $0.complete(meal: lunch.meal, vitamins: lunch.vitamins, on: $1) }
         let wednesday = try #require(model.diary.overview(of: lunch.day))
         #expect(wednesday.eatenCount == 1 && wednesday.takenCount == 2)
         #expect(model.today.weekday == .thursday && model.todayOverview?.eatenCount == 0)
         #expect(sent.allSatisfy { $0.day != lunch.day })
-        model.setReminders(false)
+        model.edit("") { diary, _ in diary.setReminders(false) }
         #expect(sent.isEmpty)
         model.flush()
         #expect(open().diary.wantsReminders == false)
+    }
+
+    @Test func effectsHearEveryChangeInOrder() throws {
+        let model = open()
+        var heard: [String] = []
+        model.observe { heard.append("1 \($0.cause) \($0.changedDiet)") }
+        model.observe { heard.append("2 \($0.diary.waterMl(on: model.today))") }
+        model.edit("dieta") { $0.use(.example, today: $1) }
+        model.edit("água") { $0.addWater(250, on: $1) }
+        model.refresh()
+        #expect(heard == ["1 edited(\"dieta\") true", "2 0", "1 edited(\"água\") false", "2 250", "1 refreshed false", "2 250"])
+        model.flush()
+        open().flush()
+        let notes = try String(contentsOf: folder.appending(path: "atividade.txt"), encoding: .utf8).split(separator: "\n")
+        #expect(notes.suffix(2).first?.contains(" água | ") == true && notes.last?.contains(" abriu | ") == true)
+    }
+
+    /// Sem ter lido o diário, um efeito apagaria avisos que ainda valem.
+    @Test func effectsStayQuietWithoutTheDiary() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{\"version\":99}".utf8).write(to: file)
+        let model = open()
+        model.observe { _ in Issue.record("Não deveria rodar") }
+        model.refresh()
+        model.edit("água") { $0.addWater(250, on: $1) }
+    }
+
+    @Test func previewChangesNothing() throws {
+        let model = open()
+        model.edit("") { $0.use(.example, today: $1) }
+        let creatine = try #require(model.todayOverview?.vitamins.first)
+        #expect(model.preview { $0.removeVitamin(creatine.vitamin, today: $1) }.isEmpty)
+        model.edit("") { $0.toggleVitamin(creatine, on: $1) }
+        let before = model.diary
+        #expect(model.preview { $0.removeVitamin(creatine.vitamin, today: $1) }.count == 1)
+        #expect(model.diary == before)
     }
 
     @Test func damagedFileStartsOverAndSaysSo() throws {
@@ -121,7 +161,7 @@ import Testing
         try Data("quebrado".utf8).write(to: file)
         let model = open()
         #expect(model.notice == .startedOver)
-        model.use(.example)
+        model.edit("") { $0.use(.example, today: $1) }
         model.flush()
         #expect(open().diet != nil)
     }
@@ -132,7 +172,7 @@ import Testing
         try newer.write(to: file)
         let model = open()
         #expect(model.notice == .cannotOpen)
-        model.use(.example)
+        model.edit("") { $0.use(.example, today: $1) }
         model.flush()
         #expect(try Data(contentsOf: file) == newer)
     }
@@ -141,7 +181,7 @@ import Testing
         // Um arquivo no lugar da pasta impede a gravação.
         try Data().write(to: folder)
         let model = open()
-        model.use(.example)
+        model.edit("") { $0.use(.example, today: $1) }
         model.flush()
         #expect(model.notice == .cannotSave)
         try FileManager.default.removeItem(at: folder)
@@ -198,7 +238,8 @@ import Testing
         defer { try? FileManager.default.removeItem(at: folder) }
         let custom = ProcessInfo.processInfo.environment["DIETA_TESTE"].flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
         var model = AppModel(folder: folder)
-        model.use(try custom.map { try DietImporter.read($0) } ?? .example)
+        let diet = try custom.map { try DietImporter.read($0) } ?? .example
+        model.edit("") { $0.use(diet, today: $1) }
         var taken = 0
         for _ in 0..<150 {
             let day = try #require(model.todayOverview)
@@ -209,15 +250,15 @@ import Testing
             case 0, 1:
                 guard let vitamin = day.vitamins.randomElement(using: &random) else { continue }
                 expected += vitamin.isTaken ? -1 : 1
-                model.toggle(vitamin, on: model.today)
-            case 2: model.toggle(meal, on: model.today)
-            case 3: model.skip(meal, on: model.today)
-            case 4: model.eat(meal.option, insteadOf: meal, on: model.today)
-            case 5: model.swapOption(of: meal, on: model.today)
-            case 6: model.usePlan(plan, onlyOn: model.today)
-            case 7: model.assign(plan, to: model.today.weekday)
-            case 8: model.prefer(0, for: meal.meal, in: day.plan)
-            case 9: model.complete(meal: meal.id, vitamins: [], dayKey: model.today.key)
+                model.edit("") { $0.toggleVitamin(vitamin, on: $1) }
+            case 2: model.edit("") { $0.toggleMeal(meal, on: $1) }
+            case 3: model.edit("") { $0.skipMeal(meal.id, on: $1) }
+            case 4: model.edit("") { $0.eat(meal.option, insteadOf: meal, on: $1) }
+            case 5: model.edit("") { $0.swapOption(meal, on: $1) }
+            case 6: model.edit("") { $0.usePlan(plan.id, onlyOn: $1) }
+            case 7: model.edit("") { $0.assignPlan(plan.id, to: $1.weekday, today: $1) }
+            case 8: model.edit("") { $0.prefer(option: 0, meal: meal.meal.id, plan: day.plan.id, today: $1) }
+            case 9: model.edit("", dayKey: model.today.key) { $0.complete(meal: meal.id, vitamins: [], on: $1) }
             default:
                 model.flush()
                 model = AppModel(folder: folder)

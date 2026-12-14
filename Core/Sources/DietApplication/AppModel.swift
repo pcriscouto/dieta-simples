@@ -3,8 +3,7 @@ import DietStorage
 import Foundation
 import Observation
 
-/// O estado do app: o diário, o dia de hoje e as ações que as telas chamam. Cada ação aparece na hora e é gravada em
-/// segundo plano.
+/// O estado do app: o diário e o dia de hoje. As telas mudam o diário com `edit`; as regras de cada mudança são do `Diary`.
 @MainActor @Observable
 public final class AppModel {
     /// Um problema de armazenamento que a pessoa precisa saber.
@@ -29,20 +28,18 @@ public final class AppModel {
     @ObservationIgnored private let file: DiaryFile
     @ObservationIgnored private let writer: DiaryWriter
     @ObservationIgnored private let now: () -> Date
-    @ObservationIgnored private let remind: @MainActor ([Reminder]) -> Void
+    @ObservationIgnored private var effects: [@MainActor (Change) -> Void] = []
     @ObservationIgnored private var isLoaded = false
 
-    /// - Parameter remind: recebe a lista completa de avisos a cada mudança; a nova lista substitui a anterior.
-    public init(
-        folder: URL, now: @escaping () -> Date = { .now }, remind: @escaping @MainActor ([Reminder]) -> Void = { _ in }
-    ) {
+    public init(folder: URL, now: @escaping () -> Date = { .now }) {
         self.now = now
-        self.remind = remind
         file = DiaryFile(folder: folder)
         writer = DiaryWriter(file: file)
         photos = PhotoLibrary(folder: folder.appending(path: "fotos", directoryHint: .isDirectory))
         let clock = Clock(now())
         (today, week, recent, upcoming, minutes) = (clock.today, clock.week, clock.recent, clock.upcoming, clock.minutes)
+        observe { [writer] in if let note = $0.note { writer.note(note) } }
+        observe { [photos] in photos.follow($0) }
         load()
     }
 
@@ -50,11 +47,12 @@ public final class AppModel {
 
     public var diet: Diet? { diary.diet }
     public var todayOverview: DayOverview? { diary.overview(of: today) }
-    public var tomorrowOverview: DayOverview? { diary.overview(of: upcoming[1]) }
 
-    /// A refeição da vez: pela hora, se for hoje; a primeira que falta, num dia que já passou.
-    public func nextMeal(on day: CalendarDay) -> DayOverview.MealEntry? {
-        diary.overview(of: day)?.nextMeal(at: day == today ? minutes : nil)
+    /// - Parameters:
+    ///   - day: hoje, se nenhum for dado.
+    ///   - opened: a refeição aberta pelo toque.
+    public func todayState(on day: CalendarDay?, opened: DayOverview.MealEntry.ID?) -> TodayState {
+        TodayState(diary, day: day ?? today, today: today, tomorrow: upcoming[1], minutes: minutes, opened: opened)
     }
 
     // MARK: Ciclo de vida
@@ -63,8 +61,7 @@ public final class AppModel {
     public func refresh() {
         readClock()
         if !isLoaded { load() }
-        downloadPhotos()
-        updateReminders()
+        announce(.refreshed)
     }
 
     /// Repete o que falhou.
@@ -88,7 +85,7 @@ public final class AppModel {
             case .damaged: notice = .startedOver
             }
             isLoaded = true
-            note("abriu")
+            announce(.opened)
         } catch {
             notice = .cannotOpen
         }
@@ -110,89 +107,46 @@ public final class AppModel {
         if !writer.finish() { notice = .cannotSave }
     }
 
-    private func change(_ action: String = #function, _ body: (inout Diary) -> Void) {
-        body(&diary)
+    // MARK: Mudanças
+
+    /// Toda mudança no diário passa por aqui: aparece na hora, é gravada em segundo plano e chega aos efeitos.
+    ///
+    /// - Parameters:
+    ///   - action: como aparece no histórico de atividade.
+    ///   - body: recebe também o dia de hoje, já conferido: uma mudança na dieta vale dele em diante.
+    public func edit(_ action: String, _ body: (inout Diary, _ today: CalendarDay) -> Void) {
+        readClock()
+        let before = diary.diet
+        body(&diary, today)
         save()
-        note(action)
-        readClock()
-        updateReminders()
+        announce(.edited(action), changedDiet: diary.diet != before)
     }
-
-    /// Uma mudança na dieta vale de hoje em diante, então o dia precisa estar certo antes dela.
-    private func changeDiet(_ action: String = #function, _ body: (inout Diary) -> Void) {
-        readClock()
-        change(action, body)
-    }
-
-    private func note(_ action: String) {
-        let log = diary.logs[today.key] ?? DayLog()
-        let slots = { (marks: [DayLog.MealMark]) in marks.map(\.planned.slot.text).sorted() }
-        writer.note(
-            "\(now().formatted(.iso8601)) \(action) | \(today.key) comidas: \(slots(log.meals.filter { $0.eaten != nil })), puladas: \(slots(log.meals.filter { $0.eaten == nil })), tomadas: \(log.doses.map(\.slot.text).sorted()), água: \(log.waterMl)")
-    }
-
-    private func downloadPhotos() { photos.download(for: diet?.dishes ?? []) }
-
-    private func updateReminders() {
-        // Sem ter lido o diário, não dá para saber o que avisar.
-        guard isLoaded else { return }
-        let isOn = diary.wantsReminders == true
-        remind(isOn ? Reminder.upcoming(in: diary, days: upcoming, now: minutes) : [])
-    }
-
-    // MARK: Um dia
-
-    public func addWater(_ ml: Int, on day: CalendarDay) { change { $0.addWater(ml, on: day) } }
-    public func toggle(_ meal: DayOverview.MealEntry, on day: CalendarDay) { change { $0.toggleMeal(meal, on: day) } }
-    public func eat(_ other: MealOption, insteadOf meal: DayOverview.MealEntry, on day: CalendarDay) {
-        change { $0.eat(other, insteadOf: meal, on: day) }
-    }
-    public func skip(_ meal: DayOverview.MealEntry, on day: CalendarDay) { change { $0.skipMeal(meal.id, on: day) } }
-    public func toggle(_ vitamin: DayOverview.VitaminEntry, on day: CalendarDay) {
-        change { $0.toggleVitamin(vitamin, on: day) }
-    }
-    public func swapOption(of meal: DayOverview.MealEntry, on day: CalendarDay) {
-        change { $0.swapOption(meal, on: day) }
-    }
-    public func usePlan(_ plan: DayPlan, onlyOn day: CalendarDay) { change { $0.usePlan(plan.id, onlyOn: day) } }
-    public func take(_ group: DayOverview.VitaminGroup, on day: CalendarDay) {
-        change { $0.complete(meal: nil, vitamins: group.entries.map(\.id), on: day) }
-    }
-
-    // MARK: Lembretes
-
-    public func setReminders(_ isOn: Bool) { change { $0.setReminders(isOn) } }
 
     /// Resposta dada no próprio aviso, às vezes depois da meia-noite: vale para o dia do aviso.
-    public func complete(meal: String?, vitamins: [String], dayKey: String) {
-        answer(dayKey) { $0.complete(meal: meal, vitamins: vitamins, on: $1) }
-    }
-    public func skip(meal: String, dayKey: String) { answer(dayKey) { $0.skipMeal(meal, on: $1) } }
-
-    private func answer(_ dayKey: String, action: String = #function, _ body: (inout Diary, CalendarDay) -> Void) {
+    public func edit(_ action: String, dayKey: String, _ body: (inout Diary, _ day: CalendarDay) -> Void) {
         readClock()
         guard let day = recent.first(where: { $0.key == dayKey }) else { return }
-        change(action) { body(&$0, day) }
+        edit(action) { diary, _ in body(&diary, day) }
     }
 
-    // MARK: Toda semana
+    /// O que está marcado no dia (hoje, se nenhum for dado) e deixaria de aparecer com a mudança, que não acontece.
+    public func preview(on day: CalendarDay? = nil, _ body: (inout Diary, _ today: CalendarDay) -> Void) -> [String] {
+        diary.marksLost(on: day ?? today) { body(&$0, today) }
+    }
 
-    public func assign(_ plan: DayPlan, to weekday: Weekday) {
-        changeDiet { $0.assignPlan(plan.id, to: weekday, today: today) }
-    }
-    public func prefer(_ option: Int, for meal: Meal, in plan: DayPlan) {
-        changeDiet { $0.prefer(option: option, meal: meal.id, plan: plan.id, today: today) }
-    }
-    public func save(_ meal: Meal, in plan: DayPlan.ID) { changeDiet { $0.save(meal, in: plan, today: today) } }
-    public func remove(_ meal: Meal.ID, from plan: DayPlan.ID) { changeDiet { $0.remove(meal, from: plan, today: today) } }
-    public func addVitamin(name: String, dose: String, with type: MealType) {
-        changeDiet { $0.addVitamin(name: name, dose: dose, with: type, today: today) }
-    }
-    public func remove(_ vitamin: Vitamin) { changeDiet { $0.removeVitamin(vitamin, today: today) } }
+    // MARK: Efeitos
 
-    public func use(_ diet: Diet) {
-        changeDiet { $0.use(diet, today: today) }
-        downloadPhotos()
+    /// Inscreve algo que acontece fora do diário quando ele muda: avisos, fotos, um widget.
+    ///
+    /// Roda depois de cada mudança, ao abrir o app e na virada do dia, na ordem de inscrição. Nunca roda sem o diário ter
+    /// sido lido.
+    public func observe(_ effect: @escaping @MainActor (Change) -> Void) { effects.append(effect) }
+
+    private func announce(_ cause: Change.Cause, changedDiet: Bool = false) {
+        guard isLoaded else { return }
+        let change = Change(
+            cause: cause, diary: diary, changedDiet: changedDiet, date: now(), today: today, upcoming: upcoming, minutes: minutes)
+        for effect in effects { effect(change) }
     }
 }
 

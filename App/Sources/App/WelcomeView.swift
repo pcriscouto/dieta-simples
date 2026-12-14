@@ -19,7 +19,7 @@ struct WelcomeView: View {
             Button("Importar minha dieta", action: onImport)
                 .display(.title3)
                 .buttonStyle(.pill(.filled))
-            Button("Experimentar com um exemplo") { model.use(.example) }
+            Button("Experimentar com um exemplo") { model.edit("usou o exemplo") { $0.use(.example, today: $1) } }
                 .font(.callout.weight(.semibold))
                 .buttonStyle(.pill(.plain))
         }

@@ -16,12 +16,14 @@ Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela,
 | Camada | Cuida de | Conhece |
 | --- | --- | --- |
 | `App/Sources` | Telas em SwiftUI | `DietApplication`, `DietExchange`, `DietDomain` |
-| `DietApplication` | Estado do app: `AppModel` e `PhotoLibrary` | `DietStorage`, `DietDomain` |
+| `DietApplication` | Estado do app: `AppModel`, `PhotoLibrary` e o que as telas mais cheias mostram | `DietStorage`, `DietDomain` |
 | `DietStorage` | Disco e rede: diário, pasta de fotos, downloads | `DietDomain` |
 | `DietExchange` | Conversa com a IA: pedidos, importação, exportação | `DietDomain` |
 | `DietDomain` | Regras: dieta, dia, vitaminas, textos em português | nada |
 
-O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary`, e a tela lê de volta um `DayOverview`. A gravação vem depois, fora da thread principal (`DiaryWriter`).
+O caminho de uma ação: a tela chama `model.edit("água") { $0.addWater(250, on: $1) }`, o `Diary` muda, e a tela lê de volta um `DayOverview`. A gravação vem depois, fora da thread principal (`DiaryWriter`). O nome da ação vai para o histórico de atividade.
+
+O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `model.observe` e recebe um `Change` a cada mudança.
 
 ## Telas
 
@@ -32,12 +34,16 @@ O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary`, e a tela
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishCard`, que cuida da própria foto.
 
+A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodayState`, `PhotoRequest` e `MealEditorState`: valores sem SwiftUI, testados no Mac. As outras telas não precisam disso.
+
 ## Onde mexer
 
+- **Ação nova:** um método no `Diary`, chamado com `model.edit` na tela. O `AppModel` não muda.
+- **Efeito novo** (um widget, por exemplo): `model.observe`, no `AppDelegate`.
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
 - **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado (`Planned`: o lugar no dia e o horário) à refeição ou dose do mesmo horário.
 - **Quantidade de um alimento:** `Amount`, com valor e unidade. O texto só é lido na importação e no que a pessoa escreve.
-- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `Diary.marksLost`. Desmarcar também pede confirmação (`Unmark`).
+- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar também pede confirmação (`Unmark`).
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".

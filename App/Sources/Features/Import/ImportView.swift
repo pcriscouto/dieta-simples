@@ -43,13 +43,13 @@ struct ImportView: View {
     }
 
     private func use(_ diet: Diet) {
-        model.use(diet)
+        model.edit("trocou a dieta") { $0.use(diet, today: $1) }
         onUse()
         dismiss()
     }
 
     private func replacementNote(_ diet: Diet) -> String {
-        let lost = model.diary.marksLost(on: model.today) { $0.use(diet, today: model.today) }
+        let lost = model.preview { $0.use(diet, today: $1) }
         return "A atual fica guardada, e dá para voltar a ela em Importar. Seu histórico continua."
             + (lost.isEmpty ? "" : " A nova não tem \(lost.joinedInPortuguese), que você marcou hoje.")
     }

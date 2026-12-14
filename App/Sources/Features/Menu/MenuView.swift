@@ -69,18 +69,17 @@ struct MenuView: View {
                         .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            .confirmSwitch($pending) { plan in withAnimation(.snappy) { model.assign(plan, to: weekday) } }
+            .confirmSwitch($pending) { assign($0) }
         }
     }
 
     private func pick(_ plan: DayPlan) {
-        let (today, weekday) = (model.today, weekday)
-        let lost = model.diary.marksLost(on: today) { $0.assignPlan(plan.id, to: weekday, today: today) }
-        if lost.isEmpty {
-            withAnimation(.snappy) { model.assign(plan, to: weekday) }
-        } else {
-            pending = PendingSwitch(plan: plan, lost: lost)
-        }
+        let lost = model.preview { $0.assignPlan(plan.id, to: weekday, today: $1) }
+        if lost.isEmpty { assign(plan) } else { pending = PendingSwitch(plan: plan, lost: lost) }
+    }
+
+    private func assign(_ plan: DayPlan) {
+        withAnimation(.snappy) { model.edit("mudou a semana") { $0.assignPlan(plan.id, to: weekday, today: $1) } }
     }
 
     @ViewBuilder private func content(_ overview: DayOverview) -> some View {
@@ -92,12 +91,14 @@ struct MenuView: View {
             )
             .font(.subheadline)
             .foregroundStyle(.muted)
-            if !missing.isEmpty { PhotoRequestCard(missing: missing, onPick: review) }
+            if !missing.isEmpty { PhotoRequestCard(request: PhotoRequest(missing: missing), onPick: review) }
         }
         VStack(spacing: 0) {
             ForEach(overview.meals) { entry in
                 MealSection(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
-                    model.prefer(option, for: entry.meal, in: plan)
+                    model.edit("preferiu um prato") {
+                        $0.prefer(option: option, meal: entry.meal.id, plan: plan.id, today: $1)
+                    }
                 } onEdit: { dish in
                     editing = MealEditing(plan: plan, meal: entry.meal, dish: dish)
                 }

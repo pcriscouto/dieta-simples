@@ -58,7 +58,7 @@ struct RemindersCard: View {
     }
 
     private func turn(on isOn: Bool) {
-        withAnimation(.snappy) { model.setReminders(isOn) }
+        withAnimation(.snappy) { model.edit("lembretes") { diary, _ in diary.setReminders(isOn) } }
         guard isOn else { return }
         Task {
             isBlocked = await !reminders.authorize()

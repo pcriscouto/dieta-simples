@@ -24,7 +24,7 @@ struct PlanSwitcher: View {
                         title: plan.name, detail: "\(meals), \(Format.liters(plan.waterMl)) de água",
                         symbol: plan.symbol, isOn: model.diary.plan(on: day)?.id == plan.id, background: .ground
                     ) {
-                        let lost = model.diary.marksLost(on: day) { $0.usePlan(plan.id, onlyOn: day) }
+                        let lost = model.preview(on: day) { diary, _ in diary.usePlan(plan.id, onlyOn: day) }
                         if lost.isEmpty { use(plan) } else { pending = PendingSwitch(plan: plan, lost: lost) }
                     }
                 }
@@ -34,7 +34,9 @@ struct PlanSwitcher: View {
     }
 
     private func use(_ plan: DayPlan) {
-        withAnimation(.spring(duration: 0.45)) { model.usePlan(plan, onlyOn: day) }
+        withAnimation(.spring(duration: 0.45)) {
+            model.edit("trocou o cardápio do dia") { diary, _ in diary.usePlan(plan.id, onlyOn: day) }
+        }
         dismiss()
     }
 }

@@ -33,9 +33,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     override init() {
         let reminders = ReminderCenter()
         self.reminders = reminders
-        model = AppModel(folder: Launch.folder, now: Launch.now, remind: { reminders.replace(with: $0) })
+        model = AppModel(folder: Launch.folder, now: Launch.now)
         super.init()
         reminders.model = model
+        // Outros efeitos, como um widget, entram aqui.
+        model.observe { reminders.replace(with: $0.reminders) }
     }
 
     func application(

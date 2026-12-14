@@ -35,13 +35,19 @@ struct VitaminsView: View {
             .padding(20)
         }
         .scrollIndicators(.hidden)
-        .sheet(isPresented: $isAdding) { NewVitaminView(onAdd: model.addVitamin) }
+        .sheet(isPresented: $isAdding) {
+            NewVitaminView { name, dose, meal in
+                model.edit("adicionou vitamina") { $0.addVitamin(name: name, dose: dose, with: meal, today: $1) }
+            }
+        }
         .confirmationDialog(
             "Excluir \(removing?.name ?? "")?",
             isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
             titleVisibility: .visible, presenting: removing
         ) { vitamin in
-            Button("Excluir", role: .destructive) { withAnimation { model.remove(vitamin) } }
+            Button("Excluir", role: .destructive) {
+                withAnimation { model.edit("excluiu vitamina") { $0.removeVitamin(vitamin, today: $1) } }
+            }
         } message: { _ in
             Text("Ela sai de todos os cardápios e horários a partir de hoje. Os dias anteriores não mudam.")
         }
@@ -52,11 +58,8 @@ struct VitaminsView: View {
 
     private func toggle(_ entry: DayOverview.VitaminEntry) {
         let today = model.today
-        if entry.isTaken {
-            unmarking = Unmark(name: entry.vitamin.name) { model.toggle(entry, on: today) }
-        } else {
-            model.toggle(entry, on: today)
-        }
+        let change = { model.edit("vitamina") { diary, _ in diary.toggleVitamin(entry, on: today) } }
+        if entry.isTaken { unmarking = Unmark(name: entry.vitamin.name, action: change) } else { change() }
     }
 
     private func total(_ day: DayOverview) -> some View {
@@ -79,7 +82,11 @@ struct VitaminsView: View {
                 }
                 Spacer()
                 if group.entries.count > 1, !group.isTaken {
-                    Button("Tomei todas") { withAnimation(.snappy) { model.take(group, on: model.today) } }
+                    Button("Tomei todas") {
+                        withAnimation(.snappy) {
+                            model.edit("tomou todas") { $0.complete(meal: nil, vitamins: group.entries.map(\.id), on: $1) }
+                        }
+                    }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.leaf)
                         .frame(minHeight: 44)

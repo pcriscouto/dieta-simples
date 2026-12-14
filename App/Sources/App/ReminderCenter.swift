@@ -101,9 +101,12 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
 
     private func answer(_ action: String, day: String, meal: String, vitamins: [String]) async {
         switch Action(rawValue: action) {
-        case .everything: model?.complete(meal: meal.isEmpty ? nil : meal, vitamins: vitamins, dayKey: day)
-        case .mealOnly: model?.complete(meal: meal, vitamins: [], dayKey: day)
-        case .skip: model?.skip(meal: meal, dayKey: day)
+        case .everything:
+            model?.edit("aviso: tudo", dayKey: day) {
+                $0.complete(meal: meal.isEmpty ? nil : meal, vitamins: vitamins, on: $1)
+            }
+        case .mealOnly: model?.edit("aviso: comeu", dayKey: day) { $0.complete(meal: meal, vitamins: [], on: $1) }
+        case .skip: model?.edit("aviso: pulou", dayKey: day) { $0.skipMeal(meal, on: $1) }
         case nil: if action == UNNotificationDefaultActionIdentifier { openings += 1 }
         }
         // O iOS suspende o app quando esta função termina: antes, tudo precisa estar gravado e agendado.

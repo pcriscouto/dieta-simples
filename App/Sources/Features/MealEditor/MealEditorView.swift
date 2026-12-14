@@ -16,14 +16,11 @@ struct MealEditorView: View {
     @Environment(AppModel.self) private var model
     @Environment(PhotoLibrary.self) private var photos
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: MealDraft
+    @State private var state: MealEditorState
     @State private var path: [DishDraft.ID]
     @State private var sheet: DishSheet?
     @State private var isRemoving = false
     @State private var isDiscarding = false
-    private let plan: DayPlan
-    private let weekday: Weekday
-    private let original: MealDraft
 
     private enum DishSheet: String, Identifiable {
         case pick
@@ -31,16 +28,13 @@ struct MealEditorView: View {
     }
 
     init(_ editing: MealEditing, on weekday: Weekday) {
-        let draft = editing.meal.map { MealDraft($0) } ?? MealDraft(newIn: editing.plan)
-        _draft = State(initialValue: draft)
-        _path = State(initialValue: editing.dish.map { [draft.dishes[$0].id] } ?? [])
-        plan = editing.plan
-        self.weekday = weekday
-        original = draft
+        let state = MealEditorState(editing.meal, in: editing.plan, on: weekday)
+        _state = State(initialValue: state)
+        _path = State(initialValue: editing.dish.map { [state.draft.dishes[$0].id] } ?? [])
     }
 
-    private var hasChanges: Bool { draft != original }
-    private var problem: MealDraft.Problem? { draft.problem(in: plan) }
+    private var plan: DayPlan { state.plan }
+    private var draft: MealDraft { state.draft }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -54,13 +48,15 @@ struct MealEditorView: View {
                             .font(.callout.weight(.semibold))
                             .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .confirmationDialog("Excluir \(original.name)?", isPresented: $isRemoving, titleVisibility: .visible) {
+                            .confirmationDialog("Excluir \(state.original.name)?", isPresented: $isRemoving, titleVisibility: .visible) {
                                 Button("Excluir de \(plan.name)", role: .destructive) {
-                                    withAnimation { model.remove(draft.id, from: plan.id) }
+                                    withAnimation {
+                                        model.edit("excluiu refeição") { $0.remove(draft.id, from: plan.id, today: $1) }
+                                    }
                                     dismiss()
                                 }
                             } message: {
-                                Text(removalNote)
+                                Text(state.removalNote(lost: model.preview { $0.remove(draft.id, from: plan.id, today: $1) }))
                             }
                     }
                 }
@@ -72,7 +68,7 @@ struct MealEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fechar", systemImage: "xmark") { if hasChanges { isDiscarding = true } else { dismiss() } }
+                    Button("Fechar", systemImage: "xmark") { if state.hasChanges { isDiscarding = true } else { dismiss() } }
                         .confirmationDialog("Descartar as mudanças?", isPresented: $isDiscarding, titleVisibility: .visible) {
                             Button("Descartar", role: .destructive) { dismiss() }
                             Button("Continuar editando", role: .cancel) {}
@@ -84,16 +80,16 @@ struct MealEditorView: View {
                 if let dish = binding(for: id) {
                     DishEditorView(dish: dish) {
                         path = []
-                        withAnimation { draft.dishes.removeAll { $0.id == id } }
+                        withAnimation { state.draft.dishes.removeAll { $0.id == id } }
                     }
                     .toolbar { saveButton }
                 }
             }
         }
         .tint(.leaf)
-        .interactiveDismissDisabled(hasChanges)
+        .interactiveDismissDisabled(state.hasChanges)
         .sheet(item: $sheet) { _ in
-            DishPickerView(dishes: otherDishes) { add(DishDraft($0)) } onCreate: {
+            DishPickerView(dishes: state.otherDishes(in: model.diet)) { add(DishDraft($0)) } onCreate: {
                 let dish = DishDraft()
                 add(dish)
                 path = [dish.id]
@@ -101,14 +97,8 @@ struct MealEditorView: View {
         }
         .onChange(of: path) { _, path in
             // Um prato novo abandonado em branco não fica na lista.
-            if path.isEmpty { draft.dishes.removeAll(where: \.isBlank) }
+            if path.isEmpty { state.draft.dishes.removeAll(where: \.isBlank) }
         }
-    }
-
-    private var removalNote: String {
-        let lost = model.diary.marksLost(on: model.today) { $0.remove(draft.id, from: plan.id, today: model.today) }
-        return "Os outros cardápios, as vitaminas e os dias anteriores continuam iguais."
-            + (lost.isEmpty ? "" : " Você já marcou \(lost.joinedInPortuguese) hoje: as calorias continuam na conta.")
     }
 
     private var saveButton: some ToolbarContent {
@@ -116,7 +106,7 @@ struct MealEditorView: View {
             Button("Salvar", action: save)
                 .fontWeight(.semibold)
                 .buttonStyle(.glassProminent)
-                .disabled(problem != nil || !hasChanges)
+                .disabled(!state.canSave)
         }
     }
 
@@ -126,13 +116,13 @@ struct MealEditorView: View {
         VStack(alignment: .leading, spacing: 4) {
             Label(plan.name, systemImage: plan.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
             HStack {
-                TextField("Nome da refeição", text: $draft.name).display(.largeTitle).submitLabel(.done)
+                TextField("Nome da refeição", text: $state.draft.name).display(.largeTitle).submitLabel(.done)
                 PencilMark()
             }
             if draft.isNew, !MealDraft.missingTypes(in: plan).isEmpty {
                 FlowLayout {
                     ForEach(MealDraft.missingTypes(in: plan), id: \.self) { type in
-                        Button(type.title) { withAnimation(.snappy) { draft.use(type) } }
+                        Button(type.title) { withAnimation(.snappy) { state.draft.use(type) } }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.pill(draft.name == type.title ? .filled : .soft, height: 44, fullWidth: false))
                             .accessibilityAddTraits(draft.name == type.title ? .isSelected : [])
@@ -156,13 +146,11 @@ struct MealEditorView: View {
                     .environment(\.locale, Locale(identifier: "pt_BR"))
                 nudge("plus", "15 minutos mais tarde", by: 15)
             }
-            if case .timeTaken(let name) = problem {
-                Text("\(name) já está às \(Format.time(draft.minutes)). Escolha outro horário.")
-                    .font(.subheadline.weight(.semibold))
-            } else if draft.minutes != original.minutes, !vitamins.isEmpty {
-                Label("\(vitamins.joinedInPortuguese) \(vitamins.count == 1 ? "vai" : "vão") junto.", systemImage: "pills.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.leaf)
+            switch state.timeNote {
+            case .taken(let text): Text(text).font(.subheadline.weight(.semibold))
+            case .vitaminsFollow(let text):
+                Label(text, systemImage: "pills.fill").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+            case nil: EmptyView()
             }
         }
         .padding(16)
@@ -170,7 +158,7 @@ struct MealEditorView: View {
     }
 
     private func nudge(_ symbol: String, _ label: String, by minutes: Int) -> some View {
-        Button { draft.minutes = min(max(draft.minutes + minutes, 0), 24 * 60 - 1) } label: {
+        Button { state.move(by: minutes) } label: {
             Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 44, height: 44).background(.soft, in: .circle)
         }
         .buttonStyle(.plain)
@@ -197,7 +185,7 @@ struct MealEditorView: View {
             }
             .padding(.horizontal, 16)
             .background(.white, in: .rect(cornerRadius: 22))
-            Text(balance).font(.subheadline).foregroundStyle(.muted)
+            Text(state.balance).font(.subheadline).foregroundStyle(.muted)
         }
     }
 
@@ -207,28 +195,8 @@ struct MealEditorView: View {
         Binding {
             Date(timeIntervalSinceReferenceDate: Double(draft.minutes * 60))
         } set: {
-            draft.minutes = Int($0.timeIntervalSinceReferenceDate / 60) % (24 * 60)
+            state.draft.minutes = Int($0.timeIntervalSinceReferenceDate / 60) % (24 * 60)
         }
-    }
-
-    private var vitamins: [String] {
-        guard let meal = plan.meals.first(where: { $0.id == draft.id }) else { return [] }
-        var seen = Set<String>()
-        return plan.timedVitamins(with: meal).filter { seen.insert($0.slug).inserted }.map(\.name)
-    }
-
-    /// Como o dia fica com esta refeição.
-    private var balance: String {
-        var changed = plan
-        changed.meals.removeAll { $0.id == draft.id }
-        if let meal = draft.meal { changed.meals.append(meal) }
-        let total = "O dia fica com \(Format.number(changed.kcalPlanned(on: weekday))) kcal"
-        return plan.targetKcal.map { "\(total). A meta é \(Format.number($0))." } ?? total + "."
-    }
-
-    private var otherDishes: [MealOption] {
-        let here = Set(draft.dishes.map(\.title.slug))
-        return (model.diet?.dishes ?? []).filter { !here.contains($0.slug) }
     }
 
     // MARK: Ações
@@ -239,18 +207,18 @@ struct MealEditorView: View {
         return Binding {
             draft.dishes.first { $0.id == id } ?? last
         } set: { dish in
-            if let index = draft.dishes.firstIndex(where: { $0.id == id }) { draft.dishes[index] = dish }
+            if let index = draft.dishes.firstIndex(where: { $0.id == id }) { state.draft.dishes[index] = dish }
         }
     }
 
-    private func add(_ dish: DishDraft) { withAnimation { draft.dishes.append(dish) } }
+    private func add(_ dish: DishDraft) { withAnimation { state.draft.dishes.append(dish) } }
 
     private func save() {
-        guard problem == nil, let meal = draft.meal else { return }
-        let renamed = draft.dishes.compactMap { dish in dish.original.flatMap { old in dish.option.map { (old, $0) } } }
-        withAnimation { model.save(meal, in: plan.id) }
+        guard state.canSave, let meal = draft.meal else { return }
+        let changed = state.changedDishes
+        withAnimation { model.edit("salvou refeição") { $0.save(meal, in: plan.id, today: $1) } }
         Task { [photos] in
-            for (old, new) in renamed { await photos.carry(from: old, to: new) }
+            for (old, new) in changed { await photos.carry(from: old, to: new) }
         }
         dismiss()
     }

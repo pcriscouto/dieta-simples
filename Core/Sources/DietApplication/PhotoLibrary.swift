@@ -48,6 +48,11 @@ public final class PhotoLibrary {
         photos = folder.all()
     }
 
+    /// Ao abrir o app e quando a dieta muda.
+    func follow(_ change: Change) {
+        if change.cause == .refreshed || change.changedDiet { download(for: change.diary.diet?.dishes ?? []) }
+    }
+
     /// Baixa as fotos que faltam. O que falhar é tentado de novo na próxima abertura do app.
     func download(for dishes: [MealOption]) {
         downloading?.cancel()
