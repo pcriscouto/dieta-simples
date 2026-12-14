@@ -3,11 +3,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-@main
-struct DietaSimplesWidgets: WidgetBundle {
-    var body: some Widget { ReminderWidget() }
-}
-
 struct ReminderWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReminderActivity.self) { context in
@@ -40,10 +35,6 @@ struct ReminderWidget: Widget {
             .widgetURL(.today)
         }
     }
-}
-
-extension URL {
-    fileprivate static let today = URL(string: "dieta-simples://hoje")
 }
 
 private struct LockScreenReminder: View {
@@ -132,10 +123,7 @@ private struct SmallPlate: View {
         }
     }
 
-    /// No tamanho em que aparece: o iOS troca por um espaço vazio uma imagem maior que o lugar dela.
     private var image: UIImage? {
-        guard let name = content.photo, let folder = SharedPhotos.folder else { return nil }
-        return UIImage(contentsOfFile: folder.appending(path: name).path)?
-            .preparingThumbnail(of: CGSize(width: size * 3, height: size * 3))
+        content.photo.flatMap { SharedPhotos.reminders.image($0, size: size) }
     }
 }

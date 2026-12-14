@@ -16,7 +16,8 @@ public struct Change {
     public let changedDiet: Bool
     let date: Date
     let today: CalendarDay
-    let upcoming: [CalendarDay]
+    /// Hoje e os seis dias seguintes.
+    public let upcoming: [CalendarDay]
     let minutes: Int
 
     /// Todos os avisos que devem estar agendados. Vazia enquanto a pessoa não quiser lembretes.

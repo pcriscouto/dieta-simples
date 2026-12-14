@@ -58,11 +58,3 @@ struct AnswerReminder: LiveActivityIntent {
         return .result()
     }
 }
-
-/// As fotos pequenas que a extensão mostra: ela não enxerga a pasta de fotos do app.
-nonisolated enum SharedPhotos {
-    static var folder: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.liferoutine.dietasimples")?
-            .appending(path: "lembretes", directoryHint: .isDirectory)
-    }
-}

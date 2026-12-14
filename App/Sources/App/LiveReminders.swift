@@ -55,7 +55,7 @@ struct LiveReminders {
             covered.insert(reminder.id)
         }
         let used = Set(Live.activities.compactMap(\.content.state.photo))
-        await removePhotos(except: used)
+        await SharedPhotos.reminders.keepOnly(used)
         return covered
     }
 
@@ -98,38 +98,8 @@ struct LiveReminders {
         return .init(
             name: reminder.name, time: Format.time(reminder.time), title: dish.name,
             detail: reminder.vitaminNames.isEmpty ? "\(Format.number(dish.kcal)) kcal" : reminder.vitaminNames,
-            symbol: reminder.planned?.symbol ?? "fork.knife", photo: await share(photos.image(of: dish)),
+            symbol: reminder.planned?.symbol ?? "fork.knife", photo: await SharedPhotos.reminders.share(photos.image(of: dish)),
             hasVitamins: !reminder.vitamins.isEmpty)
-    }
-
-    // MARK: Fotos
-
-    /// Deixa uma cópia pequena da foto onde a extensão enxerga. O mesmo nome é sempre a mesma imagem.
-    private static func share(_ image: DishImage?) async -> String? {
-        guard let image, let folder = SharedPhotos.folder else { return nil }
-        let name =
-            switch image {
-            case .file(let url): url.deletingPathExtension().lastPathComponent + ".jpg"
-            case .bundled(let name): name + ".jpg"
-            }
-        let file = folder.appending(path: name)
-        if FileManager.default.fileExists(atPath: file.path) { return name }
-        // O iOS recusa imagens maiores que o espaço em que aparecem.
-        guard let full = await image.load(), let small = await full.byPreparingThumbnail(ofSize: CGSize(width: 220, height: 220)),
-            let data = small.jpegData(compressionQuality: 0.85)
-        else { return nil }
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Legível com o iPhone bloqueado.
-        guard (try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
-        else { return nil }
-        return name
-    }
-
-    @concurrent private static func removePhotos(except used: Set<String>) async {
-        guard let folder = SharedPhotos.folder,
-            let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        else { return }
-        for file in files where !used.contains(file.lastPathComponent) { try? FileManager.default.removeItem(at: file) }
     }
 }
 

@@ -51,7 +51,7 @@ public struct DayOverview: Equatable, Sendable {
     }
 
     /// Antecedência, em minutos, com que a próxima refeição já entra em destaque.
-    static let lead = 30
+    public static let lead = 30
     /// Até que distância, em minutos, uma marca vale para outro horário. A de refeição é curta para o pré-treino de um
     /// cardápio não passar pelo café da manhã do outro; a mesma refeição vale em qualquer horário.
     private static let mealWindow = 30

@@ -19,6 +19,7 @@ Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela,
 | `DietApplication` | Estado do app: `AppModel`, `PhotoLibrary` e o que as telas mais cheias mostram | `DietStorage`, `DietDomain` |
 | `DietStorage` | Disco e rede: diário, pasta de fotos, downloads | `DietDomain` |
 | `DietExchange` | Conversa com a IA: pedidos, importação, exportação | `DietDomain` |
+| `DietGlance` | O resumo do dia que os widgets leem, e o que mostrar em cada hora | `DietDomain` |
 | `DietDomain` | Regras: dieta, dia, vitaminas, textos em português | nada |
 
 O caminho de uma ação: a tela chama `model.edit("água") { $0.addWater(250, on: $1) }`, o `Diary` muda, e a tela lê de volta um `DayOverview`. A gravação vem depois, fora da thread principal (`DiaryWriter`). O nome da ação vai para o histórico de atividade.
@@ -30,7 +31,7 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 - `App/`: entrada, abas e boas-vindas.
 - `Features/`: uma pasta por tela. Uma tela não usa arquivos de outra.
 - `Dishes/`: foto do prato, ícone do cardápio e a montagem de um prato com alimentos, usados por várias telas.
-- `Widgets/`, fora de `App/`: a extensão com os lembretes ao vivo. Recebe textos prontos e fotos pequenas pelo App Group.
+- `Widgets/`, fora de `App/`: a extensão com os widgets, os botões da Central de Controle e os lembretes ao vivo. Só desenha: recebe um resumo pronto e fotos pequenas pelo App Group.
 - `DesignSystem/`: cores, botões e layouts. Não conhece dieta.
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
@@ -42,7 +43,7 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 ## Onde mexer
 
 - **Ação nova:** um método no `Diary`, chamado com `model.edit` na tela. O `AppModel` não muda.
-- **Efeito novo** (um widget, por exemplo): `model.observe`, no `AppDelegate`.
+- **Efeito novo** (avisar outro app, por exemplo): `model.observe`, no `AppDelegate`.
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
 - **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado (`Planned`: o lugar no dia e o horário) à refeição ou dose do mesmo horário.
 - **Quantidade de um alimento:** `Amount`, com valor e unidade. O texto só é lido na importação e no que a pessoa escreve.
@@ -53,6 +54,7 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
 - **Lembretes:** o que avisar e quando, em `Reminder`; o que a pessoa escolheu, em `ReminderSettings`; a entrega ao iOS e as respostas, em `App/ReminderCenter`; a oferta e os ajustes, em `App/RemindersSheet`. Ao vivo, `App/LiveReminders` agenda as Atividades ao Vivo, e o que o iOS não aceita (são no máximo cinco por app) vai como aviso comum. O desenho delas fica em `Widgets/`; `App/Shared` é compilado nos dois.
+- **Widgets:** o app grava o resumo do dia em `App/WidgetFeed`, a cada mudança. O que aparece em cada hora (a refeição da vez, "Marcado", o caminho do sol) está em `DietGlance`, com testes; o desenho, em `Widgets/`; as cores, em `Look`. Os botões (`App/Shared/WidgetActions`) rodam no processo do app, porque só ele grava o diário.
 - **O que é gravado:** leia o comentário de `DiaryFile`. Os testes com `dieta-v1*.json` e `dieta-v2.json` protegem quem já usa o app: antes de mudar o formato, grave um arquivo e o que cada dia mostra (`Summary.swift`) com o código antigo.
 
 ## Dados

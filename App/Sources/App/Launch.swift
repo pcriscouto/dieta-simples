@@ -11,6 +11,15 @@ enum Launch {
         return .applicationSupportDirectory.appending(path: "Dieta")
     }
 
+    /// Um teste não mostra a dieta dele nos widgets de quem usa o aparelho.
+    static var isTest: Bool {
+        #if DEBUG
+            setting("DIETA_PASTA") != nil
+        #else
+            false
+        #endif
+    }
+
     static var now: () -> Date {
         #if DEBUG
             if let hour = setting("DIETA_HORA").flatMap({ Int($0) }) {
