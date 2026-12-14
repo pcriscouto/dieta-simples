@@ -1,0 +1,192 @@
+2026-12-04 Treino à tarde, 390 de 1770 kcal, água 0 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal, comida
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal
+  420 Multivitamínico, 1 comprimido
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-05 Treino de manhã, 410 de 1620 kcal, água 250 de 3500
+  510 Café da manhã: Ovos com pão, 410 kcal, comida
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Frango com batata-doce, 410 kcal
+  510 Multivitamínico, 1 comprimido, tomada
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-06 Descanso, 190 de 1610 kcal, água 500 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal, comida
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI, tomada
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-07 Treino de manhã, 190 de 1620 kcal, água 750 de 3500
+  510 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal, comida
+  1170 Jantar: Frango com batata-doce, 410 kcal
+  510 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-08 Treino à tarde, 390 de 1770 kcal, água 1000 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal, comida
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal
+  420 Multivitamínico, 1 comprimido, tomada
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-09 Descanso, 410 de 1610 kcal, água 1250 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal, comida
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI, tomada
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-10 Descanso, 190 de 1610 kcal, água 1500 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal, comida
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Creatina, 5 g, tomada
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-11 Treino à tarde, 580 de 1770 kcal, água 1750 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal, comida
+  420 Multivitamínico, 1 comprimido, tomada
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-12 Descanso, 190 de 1610 kcal, água 2000 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Creatina, 5 g
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI, tomada
+  750 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-13 Descanso, 0 de 1610 kcal, água 2250 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal, pulada
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Creatina, 5 g, tomada
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-14 Treino de manhã, 1410 de 1620 kcal, água 2500 de 3500
+  510 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Frango com arroz, 610 kcal, comida
+  960 Lanche: Pizza, 800 kcal, comida
+  1170 Jantar: Frango com batata-doce, 410 kcal
+  510 Creatina, 5 g
+  510 Multivitamínico, 1 comprimido, tomada
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-15 Treino à tarde, 580 de 1770 kcal, água 2750 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal, comida
+  420 Creatina, 5 g
+  420 Multivitamínico, 1 comprimido
+  720 Vitamina D3, 2.000 UI, tomada
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-16 Descanso, 410 de 1610 kcal, água 0 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal, comida
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-17 Descanso, 0 de 1610 kcal, água 0 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-18 Treino à tarde, 0 de 1770 kcal, água 0 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal
+  420 Multivitamínico, 1 comprimido
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-19 Treino de manhã, 0 de 1620 kcal, água 0 de 3500
+  510 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Frango com batata-doce, 410 kcal
+  510 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-20 Descanso, 0 de 1610 kcal, água 0 de 3000
+  480 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Omelete com salada, 430 kcal
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-21 Treino de manhã, 0 de 1620 kcal, água 0 de 3500
+  510 Café da manhã: Ovos com pão, 410 kcal
+  750 Almoço: Carne com batata-doce, 580 kcal
+  960 Lanche: Iogurte com aveia, 190 kcal
+  1170 Jantar: Frango com batata-doce, 410 kcal
+  510 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-12-22 Treino à tarde, 0 de 1770 kcal, água 0 de 3500
+  420 Café da manhã: Mingau de aveia, 390 kcal
+  720 Almoço: Frango com arroz, 610 kcal
+  930 Pré-treino: Whey com banana, 190 kcal
+  1170 Jantar: Carne com batata-doce, 580 kcal
+  420 Multivitamínico, 1 comprimido
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula
+  1170 Magnésio, 1 cápsula
+  1170 Ômega 3, 1 cápsula

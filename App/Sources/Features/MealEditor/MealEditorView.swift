@@ -106,7 +106,7 @@ struct MealEditorView: View {
     }
 
     private var removalNote: String {
-        let lost = model.diary.marksLost(on: model.today) { $0.remove(draft.id, from: plan.id) }
+        let lost = model.diary.marksLost(on: model.today) { $0.remove(draft.id, from: plan.id, today: model.today) }
         return "Os outros cardápios, as vitaminas e os dias anteriores continuam iguais."
             + (lost.isEmpty ? "" : " Você já marcou \(lost.joinedInPortuguese) hoje: as calorias continuam na conta.")
     }

@@ -98,7 +98,7 @@ struct MealDraftTests {
         diary.save(try #require(draft.meal), in: plan.id, today: wednesday)
         plan = try #require(diary.diet?.plans[0])
         #expect(plan.meals.count == Diet.example.plans[0].meals.count + 1)
-        diary.remove(eaten.meal.id, from: plan.id)
+        diary.remove(eaten.meal.id, from: plan.id, today: wednesday)
         let overview = try #require(diary.overview(of: wednesday))
         #expect(overview.meals.count == plan.meals.count - 1)
         #expect(overview.kcalEaten == eaten.kcal)

@@ -37,7 +37,7 @@ Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisa
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
 - **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado à refeição ou dose do mesmo horário.
 - **Mudança que pode esconder uma marca:** a tela pergunta antes, com `Diary.marksLost`. Desmarcar também pede confirmação (`Unmark`).
-- **Mudança na dieta:** vale de hoje em diante. `AppModel.changeDiet` fixa os dias passados antes (`Diary.keepPast`).
+- **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.

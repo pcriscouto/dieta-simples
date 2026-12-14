@@ -4,12 +4,10 @@ import Foundation
 public struct Diary: Codable, Equatable, Sendable {
     public static let maxWaterMl = 10_000
 
-    public private(set) var diet: Diet?
+    /// Da mais antiga à atual, no máximo uma por dia. Um dia passado é lido com a dieta que valia nele.
+    private var versions: [DietVersion] = []
     /// A dieta que a última importação substituiu, para dar para voltar.
     public private(set) var previousDiet: Diet?
-    /// `CalendarDay.key` → o cardápio que valia naquele dia. Só os dias passados que o app mostra, e só depois de a
-    /// dieta mudar.
-    private var past: [String: DayPlan]?
     /// `CalendarDay.key` → registro.
     public private(set) var logs: [String: DayLog] = [:]
     /// `nil` enquanto a pessoa não decidiu.
@@ -17,10 +15,25 @@ public struct Diary: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Um diário que já existia, convertido de outro formato.
+    public init(versions: [DietVersion], previousDiet: Diet?, logs: [String: DayLog], wantsReminders: Bool?) {
+        self.versions = versions
+        self.previousDiet = previousDiet
+        self.logs = logs
+        self.wantsReminders = wantsReminders
+    }
+
     // MARK: Consultas
 
+    /// A dieta de agora em diante.
+    public var diet: Diet? { versions.last?.diet }
+
+    /// A dieta que valia no dia.
+    public func diet(on day: CalendarDay) -> Diet? { versions.last { $0.since <= day.key }?.diet }
+
     public func plan(on day: CalendarDay) -> DayPlan? {
-        past?[day.key] ?? diet?.plan(logs[day.key]?.planID) ?? diet?.plan(diet?.week[day.weekday])
+        let diet = diet(on: day)
+        return diet?.plan(logs[day.key]?.planID) ?? diet?.plan(diet?.week[day.weekday])
     }
 
     /// O cardápio de um dia da semana daqui para a frente. Hoje conta a troca feita só para hoje.
@@ -125,59 +138,51 @@ public struct Diary: Codable, Equatable, Sendable {
     }
 
     public mutating func usePlan(_ id: DayPlan.ID, onlyOn day: CalendarDay) {
-        let isUsual = diet?.week[day.weekday] == id
+        let isUsual = diet(on: day)?.week[day.weekday] == id
         log(day) { $0.planID = isUsual ? nil : id }
-        if past?[day.key] != nil { past?[day.key] = diet?.plan(id) }
     }
 
     // MARK: Toda semana
 
-    /// Fixa os dias passados como estão. Chame antes de mudar a dieta: a mudança vale só de hoje em diante.
-    ///
-    /// - Parameter days: os dias passados que o app ainda mostra; os mais antigos são esquecidos.
-    public mutating func keepPast(_ days: [CalendarDay]) {
-        past = days.reduce(into: [:]) { $0[$1.key] = plan(on: $1) }
-    }
+    // Daqui até "Lembretes", tudo muda a dieta de hoje em diante. Os dias passados ficam com a versão deles.
 
     /// Muda o cardápio de um dia da semana, para todas as semanas.
     public mutating func assignPlan(_ id: DayPlan.ID, to weekday: Weekday, today: CalendarDay) {
-        diet?.week[weekday] = id
+        changeDiet(from: today) { $0.week[weekday] = id }
         if weekday == today.weekday { log(today) { $0.planID = nil } }
     }
 
     public mutating func prefer(option: Int, meal: Meal.ID, plan: DayPlan.ID, today: CalendarDay) {
-        guard let p = diet?.plans.firstIndex(where: { $0.id == plan }),
-            let m = diet?.plans[p].meals.firstIndex(where: { $0.id == meal })
-        else { return }
-        diet?.plans[p].meals[m].prefer(option)
+        changePlan(plan, from: today) { plan in
+            guard let index = plan.meals.firstIndex(where: { $0.id == meal }) else { return }
+            plan.meals[index].prefer(option)
+        }
         log(today) { $0.choices[meal] = nil }
     }
 
     /// Guarda uma refeição nova ou mudada, só neste cardápio. O que já foi comido não muda.
     public mutating func save(_ meal: Meal, in plan: DayPlan.ID, today: CalendarDay) {
-        guard let index = diet?.plans.firstIndex(where: { $0.id == plan }) else { return }
-        diet?.plans[index].save(meal)
+        changePlan(plan, from: today) { $0.save(meal) }
         log(today) { $0.choices[meal.id] = nil }
     }
 
     /// As vitaminas da refeição continuam no cardápio.
-    public mutating func remove(_ meal: Meal.ID, from plan: DayPlan.ID) {
-        guard let index = diet?.plans.firstIndex(where: { $0.id == plan }) else { return }
-        diet?.plans[index].meals.removeAll { $0.id == meal }
+    public mutating func remove(_ meal: Meal.ID, from plan: DayPlan.ID, today: CalendarDay) {
+        changePlan(plan, from: today) { $0.meals.removeAll { $0.id == meal } }
     }
 
     // MARK: Vitaminas
 
     /// Entra em todos os cardápios.
-    public mutating func addVitamin(name: String, dose: String, with type: MealType) {
+    public mutating func addVitamin(name: String, dose: String, with type: MealType, today: CalendarDay) {
         let vitamin = Vitamin(
             id: "manual-\(UUID().uuidString)", name: name, dose: dose, moment: .meal(type), isManual: true)
-        updatePlans { $0.vitamins.append(vitamin) }
+        changePlans(from: today) { $0.vitamins.append(vitamin) }
     }
 
     /// Sai de todos os cardápios e horários. O que já foi tomado continua no registro.
-    public mutating func removeVitamin(_ vitamin: Vitamin) {
-        updatePlans { $0.vitamins.removeAll { $0.slug == vitamin.slug } }
+    public mutating func removeVitamin(_ vitamin: Vitamin, today: CalendarDay) {
+        changePlans(from: today) { $0.vitamins.removeAll { $0.slug == vitamin.slug } }
     }
 
     // MARK: Lembretes
@@ -190,11 +195,12 @@ public struct Diary: Codable, Equatable, Sendable {
     public mutating func use(_ new: Diet, today: CalendarDay) {
         let manual = diet?.manualVitamins ?? []
         if diet != new { previousDiet = diet }
-        diet = new
-        updatePlans { plan in
-            let names = Set(plan.vitamins.map(\.slug))
-            plan.vitamins += manual.filter { !names.contains($0.slug) }
+        var new = new
+        for index in new.plans.indices {
+            let names = Set(new.plans[index].vitamins.map(\.slug))
+            new.plans[index].vitamins += manual.filter { !names.contains($0.slug) }
         }
+        start(new, from: today)
         // As escolhas do dia apontam para o cardápio antigo.
         log(today) {
             $0.planID = nil
@@ -210,9 +216,31 @@ public struct Diary: Codable, Equatable, Sendable {
         logs[day.key] = log == DayLog() ? nil : log
     }
 
-    private mutating func updatePlans(_ change: (inout DayPlan) -> Void) {
-        guard var diet else { return }
-        for index in diet.plans.indices { change(&diet.plans[index]) }
-        self.diet = diet
+    private mutating func changeDiet(from today: CalendarDay, _ change: (inout Diet) -> Void) {
+        guard var new = diet else { return }
+        change(&new)
+        if new != diet { start(new, from: today) }
+    }
+
+    private mutating func changePlans(from today: CalendarDay, _ change: (inout DayPlan) -> Void) {
+        changeDiet(from: today) { for index in $0.plans.indices { change(&$0.plans[index]) } }
+    }
+
+    private mutating func changePlan(_ id: DayPlan.ID, from today: CalendarDay, _ change: (inout DayPlan) -> Void) {
+        changePlans(from: today) { if $0.id == id { change(&$0) } }
+    }
+
+    /// Começa a valer hoje, no lugar de outra versão de hoje. Numa viagem para o oeste, hoje pode vir antes da última.
+    private mutating func start(_ new: Diet, from today: CalendarDay) {
+        // Antes também da penúltima, é o relógio do aparelho que está errado: o histórico não pode se perder por isso.
+        if let last = versions.indices.last, last > 0, versions[last - 1].since > today.key {
+            versions[last].diet = new
+            return
+        }
+        versions.removeAll { $0.since >= today.key }
+        // Só a dieta atual volta para a IA, então só ela precisa do documento original, que é a maior parte do tamanho.
+        for index in versions.indices { versions[index].diet.source = "" }
+        // A primeira vale desde sempre: dá para preencher dias anteriores ao app.
+        versions.append(DietVersion(since: versions.isEmpty ? DietVersion.beginning : today.key, diet: new))
     }
 }

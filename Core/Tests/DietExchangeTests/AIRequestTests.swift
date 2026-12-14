@@ -48,8 +48,8 @@ struct AIRequestTests {
         diary.use(.example, today: today)
         diary.assignPlan("plan-1", to: .sunday, today: today)
         diary.prefer(option: 1, meal: Diet.example.plans[0].meals[2].id, plan: "plan-1", today: today)
-        diary.removeVitamin(Diet.example.plans[0].vitamins[0])
-        diary.addVitamin(name: "Magnésio", dose: "1 cápsula", with: .dinner)
+        diary.removeVitamin(Diet.example.plans[0].vitamins[0], today: today)
+        diary.addVitamin(name: "Magnésio", dose: "1 cápsula", with: .dinner, today: today)
 
         let diet = try #require(diary.diet)
         let text = AIRequest.adjust.text(for: diet)
@@ -80,7 +80,7 @@ struct AIRequestTests {
         snack.minutes = 22 * 60 + 45
         snack.dishes = [DishDraft(plan.meals[1].options[0])]
         diary.save(try #require(snack.meal), in: plan.id, today: today)
-        diary.remove(plan.meals[0].id, from: plan.id)
+        diary.remove(plan.meals[0].id, from: plan.id, today: today)
 
         let diet = try #require(diary.diet)
         let again = try DietImporter.read(DietExporter.json(diet))

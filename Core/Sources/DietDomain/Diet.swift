@@ -5,7 +5,7 @@ public struct Diet: Codable, Equatable, Sendable {
     public var plans: [DayPlan]
     /// Um dia ausente está sem cardápio.
     public var week: [Weekday: DayPlan.ID]
-    /// O documento importado, como veio. Só a camada de troca (`DietExchange`) sabe lê-lo.
+    /// O documento importado, como veio. Só a camada de troca (`DietExchange`) sabe lê-lo. Vazio nas versões antigas.
     public var source: String
 
     public init(plans: [DayPlan], week: [Weekday: DayPlan.ID], source: String) {

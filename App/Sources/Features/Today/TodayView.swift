@@ -63,7 +63,7 @@ struct TodayView: View {
         let focus = overview.meals.first { $0.id == opened } ?? model.nextMeal(on: day)
         TodayHeader(
             title: "\(day.weekday.name), \(day.number)", day: overview,
-            onSwitch: model.diet?.plans.count ?? 0 > 1 ? { isSwitching = true } : nil)
+            onSwitch: model.diary.diet(on: day)?.plans.count ?? 0 > 1 ? { isSwitching = true } : nil)
         DayDial(day: overview, dish: focus?.dish, size: min(max(height * 0.31, 180), 280))
         if let focus {
             FocusedMeal(

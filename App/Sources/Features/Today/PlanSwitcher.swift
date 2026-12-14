@@ -18,7 +18,7 @@ struct PlanSwitcher: View {
                 Text("Muda só \(isToday ? "hoje" : "este dia"). O que você já marcou continua.")
                     .foregroundStyle(.muted)
                     .padding(.bottom, 8)
-                ForEach(model.diet?.plans ?? []) { plan in
+                ForEach(model.diary.diet(on: day)?.plans ?? []) { plan in
                     let meals = plan.meals(on: day.weekday).count.counted("refeição", "refeições")
                     ChoiceRow(
                         title: plan.name, detail: "\(meals), \(Format.liters(plan.waterMl)) de água",

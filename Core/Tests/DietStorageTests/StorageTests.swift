@@ -44,6 +44,26 @@ final class StorageTests {
         #expect(diary.logs["2026-12-16"]?.taken == ["creatina/breakfast"])
     }
 
+    /// O arquivo e o texto saíram do app na versão 1, com a dieta já mudada duas vezes. Nenhum dia pode mudar.
+    @Test func everyDayLooksTheSameAfterTheConversion() throws {
+        func fixture(_ type: String) throws -> String {
+            try String(contentsOf: #require(Bundle.module.url(forResource: "dieta-v1-editada", withExtension: type)), encoding: .utf8)
+        }
+        let original = try fixture("json")
+        try write(original)
+        guard case .diary(let diary) = try file.load() else {
+            Issue.record("Não abriu")
+            return
+        }
+        #expect(summary(of: diary, days: days(-12...6)) == (try fixture("txt")))
+        #expect(diary.diet?.source.isEmpty == false)
+        #expect(diary.wantsReminders == true)
+        // O arquivo antigo fica guardado, e o novo abre igual.
+        try file.save(diary)
+        #expect(try file.load() == .diary(diary))
+        #expect(try String(contentsOf: folder.appending(path: "dieta-v1.json"), encoding: .utf8) == original)
+    }
+
     @Test func keepsADamagedFile() throws {
         try write("quebrado")
         guard case .damaged(let copy, backup: nil) = try file.load() else {

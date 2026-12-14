@@ -118,13 +118,10 @@ public final class AppModel {
         updateReminders()
     }
 
-    /// Os dias passados ficam como estão: uma mudança na dieta vale de hoje em diante.
+    /// Uma mudança na dieta vale de hoje em diante, então o dia precisa estar certo antes dela.
     private func changeDiet(_ action: String = #function, _ body: (inout Diary) -> Void) {
         readClock()
-        change(action) {
-            $0.keepPast(recent.dropLast())
-            body(&$0)
-        }
+        change(action, body)
     }
 
     private func note(_ action: String) {
@@ -186,11 +183,11 @@ public final class AppModel {
         changeDiet { $0.prefer(option: option, meal: meal.id, plan: plan.id, today: today) }
     }
     public func save(_ meal: Meal, in plan: DayPlan.ID) { changeDiet { $0.save(meal, in: plan, today: today) } }
-    public func remove(_ meal: Meal.ID, from plan: DayPlan.ID) { changeDiet { $0.remove(meal, from: plan) } }
+    public func remove(_ meal: Meal.ID, from plan: DayPlan.ID) { changeDiet { $0.remove(meal, from: plan, today: today) } }
     public func addVitamin(name: String, dose: String, with type: MealType) {
-        changeDiet { $0.addVitamin(name: name, dose: dose, with: type) }
+        changeDiet { $0.addVitamin(name: name, dose: dose, with: type, today: today) }
     }
-    public func remove(_ vitamin: Vitamin) { changeDiet { $0.removeVitamin(vitamin) } }
+    public func remove(_ vitamin: Vitamin) { changeDiet { $0.removeVitamin(vitamin, today: today) } }
 
     public func use(_ diet: Diet) {
         changeDiet { $0.use(diet, today: today) }

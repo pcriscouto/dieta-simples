@@ -85,7 +85,7 @@ struct RecordKeepingTests {
         diary.toggleMeal(try #require(diary.overview(of: today)).meals[2], on: today)
         #expect(diary.marksLost(on: today) { $0.usePlan("training", onlyOn: today) } == ["Jantar"])
         diary.toggleVitamin(day.vitamins[1], on: today)
-        #expect(diary.marksLost(on: today) { $0.removeVitamin(day.vitamins[1].vitamin) } == ["Maca peruana 600 mg (almoço)"])
+        #expect(diary.marksLost(on: today) { $0.removeVitamin(day.vitamins[1].vitamin, today: today) } == ["Maca peruana 600 mg (almoço)"])
     }
 
     /// Nada do que se faz com a dieta muda como um dia passado aparece.
@@ -95,9 +95,8 @@ struct RecordKeepingTests {
         for day in before where diary.plan(on: day) == nil { diary.usePlan("rest", onlyOn: day) }
         diary.toggleMeal(try #require(diary.overview(of: before[5])).meals[0], on: before[5])
         let pictures = before.map { diary.overview(of: $0) }
-        diary.keepPast(before)
-        diary.remove("breakfast-450", from: "rest")
-        diary.removeVitamin(maca("", at: 0))
+        diary.remove("breakfast-450", from: "rest", today: today)
+        diary.removeVitamin(maca("", at: 0), today: today)
         diary.assignPlan("training", to: .sunday, today: today)
         #expect(before.map { diary.overview(of: $0) } == pictures)
         #expect(diary.weeklyPlan(on: .sunday, today: today)?.id == "training")
@@ -105,6 +104,40 @@ struct RecordKeepingTests {
         // Corrigir um dia passado continua possível.
         diary.usePlan("training", onlyOn: before[5])
         #expect(diary.plan(on: before[5])?.id == "training")
+    }
+
+    /// Cada dia é lido com a dieta que valia nele, por mais antigo que seja.
+    @Test func oldDaysKeepTheDietTheyHad() throws {
+        var diary = started()
+        let (first, second, third) = (today, day(21), day(28))
+        diary.remove("breakfast-450", from: "rest", today: second)
+        diary.remove("lunch-750", from: "rest", today: third)
+        diary.save(meal(.dinner, "Jantar", 1200), in: "rest", today: third)
+        #expect([first, second, third].map { diary.overview(of: $0)!.meals.map(\.meal.name) } == [
+            ["Café da manhã", "Almoço"], ["Almoço"], ["Jantar"],
+        ])
+        // Antes da primeira dieta, vale a primeira.
+        #expect(diary.overview(of: day(7))?.meals.count == 2)
+    }
+
+    @Test func aWrongClockDoesNotEraseTheHistory() {
+        var diary = started()
+        diary.remove("breakfast-450", from: "rest", today: day(21))
+        diary.remove("lunch-750", from: "rest", today: day(28))
+        let pictures = [today, day(21)].map { diary.overview(of: $0) }
+        diary.addVitamin(name: "Magnésio", dose: "1", with: .dinner, today: day(1))
+        #expect([today, day(21)].map { diary.overview(of: $0) } == pictures)
+        #expect(diary.diet?.manualVitamins.count == 1)
+    }
+
+    /// Numa viagem para o oeste, o dia volta: a mudança precisa valer no dia que a pessoa está vendo.
+    @Test func aChangeAfterTheDayGoesBackIsSeenAtOnce() {
+        var diary = started()
+        diary.addVitamin(name: "Magnésio", dose: "1", with: .dinner, today: day(22))
+        diary.remove("breakfast-450", from: "rest", today: day(21))
+        #expect(diary.overview(of: day(21))?.meals.count == 1)
+        #expect(diary.overview(of: day(21))?.vitamins.count == 3)
+        #expect(diary.overview(of: today)?.meals.count == 2)
     }
 
     @Test func theReplacedDietCanComeBack() {

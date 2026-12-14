@@ -36,7 +36,7 @@ struct DiaryTests {
         func plan(_ id: String, _ vitamins: [Vitamin] = []) -> DayPlan { DayPlan(id: id, name: id, meals: [], vitamins: vitamins) }
         let own = Vitamin(id: "x", name: "Magnésio", dose: "1", moment: .time(480))
         var diary = started()
-        diary.addVitamin(name: "Magnésio", dose: "2", with: .dinner)
+        diary.addVitamin(name: "Magnésio", dose: "2", with: .dinner, today: wednesday)
         diary.use(Diet(plans: [plan("a", [own]), plan("b")], week: [:], source: ""), today: wednesday)
         diary.use(Diet(plans: [plan("c")], week: [:], source: ""), today: wednesday)
         #expect(diary.diet?.plans[0].vitamins.map(\.dose) == ["2"])
@@ -44,7 +44,7 @@ struct DiaryTests {
 
     @Test func aVitaminNamedWithAnEmojiCanBeTaken() throws {
         var diary = started()
-        diary.addVitamin(name: "💊", dose: "1", with: .lunch)
+        diary.addVitamin(name: "💊", dose: "1", with: .lunch, today: wednesday)
         let pill = try #require(diary.overview(of: wednesday)?.vitamins.first { $0.vitamin.name == "💊" })
         diary.toggleVitamin(pill, on: wednesday)
         #expect(diary.overview(of: wednesday)?.takenCount == 1)
@@ -97,23 +97,23 @@ struct DiaryTests {
         var diary = started()
         let omega = try #require(diary.overview(of: wednesday)).vitamins.filter { $0.vitamin.name == "Ômega 3" }
         #expect(omega.count == 2)
-        diary.removeVitamin(omega[0].vitamin)
+        diary.removeVitamin(omega[0].vitamin, today: wednesday)
         #expect(diary.diet?.plans.flatMap(\.vitamins).contains { $0.name == "Ômega 3" } == false)
         #expect(diary.diet?.vitaminCount == 3)
     }
 
     @Test func manualVitaminsFollowTheMealAndSurviveANewDiet() throws {
         var diary = started()
-        diary.addVitamin(name: "Magnésio", dose: "1 cápsula", with: .dinner)
+        diary.addVitamin(name: "Magnésio", dose: "1 cápsula", with: .dinner, today: wednesday)
         let dinner = try #require(diary.overview(of: wednesday)?.vitaminGroups.last)
         #expect(dinner.entries.map(\.vitamin.name).sorted() == ["Magnésio", "Ômega 3"])
         diary.use(breakfastOnly, today: wednesday)
         #expect(diary.diet?.plans[0].vitamins.map(\.name) == ["Magnésio"])
         // Sem jantar neste cardápio, ela aparece fora das refeições.
-        #expect(diary.overview(of: day(14))?.vitaminGroups.first?.title == "Fora das refeições")
+        #expect(diary.overview(of: day(21))?.vitaminGroups.first?.title == "Fora das refeições")
         // Se a dieta nova já traz a vitamina, vale a da dieta.
         diary.use(.example, today: wednesday)
-        diary.addVitamin(name: "creatina", dose: "3 g", with: .lunch)
+        diary.addVitamin(name: "creatina", dose: "3 g", with: .lunch, today: wednesday)
         diary.use(.example, today: wednesday)
         #expect(diary.diet?.plans[0].vitamins.count { $0.slug == "creatina" } == 1)
     }
