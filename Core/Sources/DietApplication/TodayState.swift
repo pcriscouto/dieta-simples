@@ -39,7 +39,6 @@ public struct TodayState: Equatable {
 
     public var title: String { "\(day.weekday.name), \(day.number)" }
     public var waterGoalMl: Int { overview?.plan.waterMl ?? DayPlan.defaultWaterMl }
-    public var others: [DayOverview.MealEntry] { overview?.others(than: focus?.id) ?? [] }
 
     public var ending: Ending? {
         guard let overview, focus == nil else { return nil }

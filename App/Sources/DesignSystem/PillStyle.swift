@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PillStyle: ButtonStyle {
-    enum Kind { case filled, white, soft, plain }
+    enum Kind { case filled, water, white, soft, plain }
     let kind: Kind
     let height: CGFloat
     let fullWidth: Bool
@@ -11,7 +11,7 @@ struct PillStyle: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, fullWidth ? 6 : 18)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: height)
-            .foregroundStyle(kind == .filled ? .white : .ink)
+            .foregroundStyle(kind == .filled || kind == .water ? .white : .ink)
             .background(background, in: .capsule)
             .contentShape(.capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -22,6 +22,7 @@ struct PillStyle: ButtonStyle {
     private var background: Color {
         switch kind {
         case .filled: .leaf
+        case .water: .deepWater
         case .white: .white
         case .soft: .soft
         case .plain: .clear

@@ -11,6 +11,7 @@ struct MenuView: View {
     @State private var isUnreadable = false
     @State private var editing: MealEditing?
     @State private var pending: PendingSwitch?
+    @State private var isShowingReminders = false
     let onImport: () -> Void
 
     private var weekday: Weekday { picked ?? model.today.weekday }
@@ -20,10 +21,14 @@ struct MenuView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: "Cardápio") {
-                    Button(action: onImport) {
-                        Label("Importar", systemImage: "square.and.arrow.down").font(.subheadline.weight(.semibold))
+                    Menu {
+                        Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
+                        Button("Lembretes", systemImage: "bell") { isShowingReminders = true }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
+                            .frame(width: 44, height: 44).background(.white, in: .circle)
                     }
-                    .buttonStyle(.pill(.filled, height: 44, fullWidth: false))
+                    .accessibilityLabel("Mais opções")
                 }
                 WeekStrip(selection: weekday) { picked = $0 }
                 if model.diet?.plans.count ?? 0 > 1 { planPicker(selected: plan) }
@@ -44,6 +49,7 @@ struct MenuView: View {
                 }
             }
         }
+        .sheet(isPresented: $isShowingReminders) { RemindersSheet() }
         .sheet(item: $editing) { MealEditorView($0, on: weekday) }
         .alert("Não consegui usar essa imagem", isPresented: $isUnreadable) {
         } message: {

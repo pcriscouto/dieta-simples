@@ -21,21 +21,57 @@ final class MainPathsTests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Não achei \(element)", line: line)
     }
 
+    /// O cabeçalho de Hoje é um botão só, com o dia, o cardápio e as calorias.
+    @MainActor private func header(_ app: XCUIApplication, _ kcal: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(kcal) kcal")).firstMatch
+    }
+
     @MainActor func testMarkingAMealIsKeptAndCanBeUndone() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        expect(app.staticTexts["0 de 1.810 kcal"])
+        expect(header(app, "0 de 1.810"))
         tap(app.buttons["Comi, 410 kcal"])
-        expect(app.staticTexts["410 de 1.810 kcal"])
+        // A primeira refeição oferece os lembretes, uma vez só.
+        tap(app.buttons["Agora não"])
+        expect(header(app, "410 de 1.810"))
 
         // Com o app fechado no meio do uso, a marca precisa estar gravada.
         app.terminate()
         app.launch()
-        expect(app.staticTexts["410 de 1.810 kcal"])
+        expect(header(app, "410 de 1.810"))
 
-        tap(app.buttons["Desmarcar Café da manhã"])
-        tap(app.alerts.buttons["Desmarcar"])
-        expect(app.staticTexts["0 de 1.810 kcal"])
+        tap(app.buttons["Café da manhã, 08:30, Ovos com pão"])
+        tap(app.buttons["Desmarcar"])
+        expect(header(app, "0 de 1.810"))
+
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Desfazer"])
+        expect(header(app, "0 de 1.810"))
+        expect(app.buttons["Comi, 410 kcal"])
+    }
+
+    @MainActor func testChangingAMealAndDrinkingWater() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mingau de aveia'")).firstMatch)
+        expect(app.buttons["Comi, 390 kcal"])
+
+        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Comi outra coisa'")).firstMatch)
+        expect(app.navigationBars["O que você comeu?"])
+        tap(app.buttons["Fechar"])
+
+        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pular café da manhã'")).firstMatch)
+        expect(app.staticTexts["Frango com arroz"])
+
+        tap(app.buttons["Somar 250 ml de água"])
+        expect(app.buttons["Água, 0,25 L de 3,5 L"])
+        tap(app.buttons["Desfazer 250 ml de água"])
+        tap(app.buttons["Água, 0 L de 3,5 L"])
+        tap(app.buttons["Somar 500 ml de água"])
+        expect(app.buttons["Água, 0,5 L de 3,5 L"])
     }
 
     @MainActor func testEditingAMealChangesTheMenu() {

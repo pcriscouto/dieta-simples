@@ -34,7 +34,6 @@ struct TodayStateTests {
         #expect(state(diary, at: 12, opened: "dinner").focus?.id == "dinner")
         // Uma refeição que não existe mais não deixa a tela vazia.
         #expect(state(diary, at: 12, opened: "sumiu").focus?.id == "lunch")
-        #expect(state(diary, at: 12).others.contains { $0.id == "lunch" } == false)
         // Em outro dia, a hora não importa.
         #expect(state(diary, day: 1, at: 22).focus == state(diary, day: 1, at: 6).focus)
         #expect(state(diary).title == "Quarta, 16" && state(diary).canSwitch && state(diary).ending == nil)

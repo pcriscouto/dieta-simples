@@ -1,47 +1,87 @@
 import DietDomain
 import SwiftUI
 
-/// A faixa de água, que enche conforme a meta.
+/// A água do dia, sempre à vista. Enche conforme a meta; tocar fora do botão abre outras medidas.
 struct WaterCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Alterna a cada gole: a onda corre para um lado e depois para o outro.
     @State private var isShifted = false
+    /// O último gole, enquanto dá para desfazer.
+    @State private var last: Sip?
     let amount: Int
     let goal: Int
+    let isCompact: Bool
     let onAdd: (Int) -> Void
+    let onOpen: () -> Void
 
     private let step = 250
 
+    private struct Sip: Equatable {
+        let id = UUID()
+        let ml: Int
+    }
+
     var body: some View {
         HStack(spacing: 4) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Format.liters(amount))
-                    .display(.title2)
-                    .contentTransition(.numericText(value: Double(amount)))
-                Text(amount >= goal ? "Meta de água batida" : "de \(Format.liters(goal)) de água")
-                    .font(.subheadline)
-            }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 4)
-            Button { onAdd(-step) } label: {
-                Image(systemName: "minus").font(.title3.weight(.semibold)).frame(width: 44, height: 48)
-                    .contentShape(.rect)
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Format.liters(amount))
+                        .display(.title)
+                        .contentTransition(.numericText(value: Double(amount)))
+                        .lineLimit(1)
+                    Text(detail).font(.subheadline).lineLimit(2)
+                }
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(amount == 0)
-            .accessibilityLabel("Tirar \(step) ml de água")
-            Button("+ \(step) ml") { onAdd(step) }
-                .display(.headline)
-                .buttonStyle(.pill(.soft, height: 48, fullWidth: false))
-                .accessibilityLabel("Somar \(step) ml de água")
+            .accessibilityLabel("Água, \(Format.liters(amount)) de \(Format.liters(goal))")
+            .accessibilityHint("Abre outras medidas")
+            if let last {
+                Button("Desfazer") {
+                    self.last = nil
+                    onAdd(-last.ml)
+                }
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.plain)
+                .frame(minHeight: 44)
+                .padding(.horizontal, 8)
+                .contentShape(.rect)
+                .accessibilityLabel("Desfazer \(last.ml) ml de água")
+                .transition(.opacity)
+            }
+            Button {
+                last = Sip(ml: step)
+                onAdd(step)
+            } label: {
+                Label("+ \(step) ml", systemImage: "waterbottle.fill").labelStyle(.titleAndIcon)
+            }
+            .display(.headline)
+            .buttonStyle(.pill(.water, height: 60, fullWidth: false))
+            .fixedSize()
+            .accessibilityLabel("Somar \(step) ml de água")
         }
         .padding(.leading, 20)
-        .padding(.trailing, 12)
-        .padding(.vertical, 14)
+        .padding(.trailing, 16)
+        .padding(.vertical, 8)
+        .frame(minHeight: isCompact ? 80 : 96)
+        .fixedSize(horizontal: false, vertical: true)
         .background { water }
-        .clipShape(.rect(cornerRadius: 24))
+        .clipShape(.rect(cornerRadius: 32))
         .animation(.default, value: amount)
+        .animation(.snappy, value: last)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: amount)
+        .task(id: last) {
+            guard last != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            last = nil
+        }
+    }
+
+    private var detail: String {
+        if amount >= goal { return "Meta de água batida" }
+        // Com o "Desfazer" ao lado, sobra menos espaço.
+        return last == nil ? "faltam \(Format.liters(goal - amount)) de água" : "de \(Format.liters(goal))"
     }
 
     private var water: some View {

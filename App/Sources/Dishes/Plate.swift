@@ -2,10 +2,12 @@ import DietApplication
 import DietDomain
 import SwiftUI
 
-/// A foto do prato, sempre redonda.
+/// A foto do prato, sempre redonda. Sem foto, um prato vazio com um ícone.
 struct Plate: View {
     @Environment(PhotoLibrary.self) private var photos
     let dish: MealOption
+    /// O ícone (SF Symbols) de quando não há foto: numa lista do dia, o do momento da refeição.
+    var symbol = "fork.knife"
     @State private var loaded: (source: DishImage, image: UIImage)?
 
     var body: some View {
@@ -17,10 +19,11 @@ struct Plate: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else if source == nil {
                     GeometryReader { proxy in
-                        Image(systemName: "fork.knife")
-                            .font(.system(size: proxy.size.width * 0.26, weight: .light))
-                            .foregroundStyle(.muted)
+                        Image(systemName: symbol)
+                            .font(.system(size: proxy.size.width * 0.36, weight: .medium))
+                            .foregroundStyle(.leaf)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.ground, in: .circle.inset(by: proxy.size.width * 0.05))
                     }
                 }
             }

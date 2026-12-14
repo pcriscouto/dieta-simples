@@ -104,6 +104,12 @@ public struct Diary: Codable, Equatable, Sendable {
         setTaken(!entry.isTaken, [entry], on: day)
     }
 
+    /// As vitaminas de uma refeição, num toque só: marca as que faltam ou, se não falta nenhuma, desmarca todas.
+    public mutating func toggleVitamins(of entry: DayOverview.MealEntry, on day: CalendarDay) {
+        let pending = entry.pendingVitamins
+        setTaken(!pending.isEmpty, pending.isEmpty ? entry.vitamins : pending, on: day)
+    }
+
     private mutating func setTaken(_ isTaken: Bool, _ entries: [DayOverview.VitaminEntry], on day: CalendarDay) {
         log(day) {
             for entry in entries {
@@ -122,11 +128,11 @@ public struct Diary: Codable, Equatable, Sendable {
         setTaken(true, overview.vitamins.filter { !$0.isTaken && vitamins.contains($0.id) }, on: day)
     }
 
-    /// Passa para a próxima opção, só neste dia.
-    public mutating func swapOption(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
-        let next = (entry.optionIndex + 1) % entry.meal.options.count
-        log(day) { $0.choices[entry.meal.id] = next }
-        if entry.isEaten { record(.init(entry.meal.options[next]), for: entry, on: day) }
+    /// Escolhe outro prato da refeição, só neste dia.
+    public mutating func choose(option: Int, for entry: DayOverview.MealEntry, on day: CalendarDay) {
+        guard entry.meal.options.indices.contains(option) else { return }
+        log(day) { $0.choices[entry.meal.id] = option }
+        if entry.isEaten { record(.init(entry.meal.options[option]), for: entry, on: day) }
     }
 
     public mutating func usePlan(_ id: DayPlan.ID, onlyOn day: CalendarDay) {

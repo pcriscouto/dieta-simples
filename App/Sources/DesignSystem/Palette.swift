@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A paleta inteira: um verde, neutros e um azul claro só para a água. Quem dá cor ao app é a comida.
+/// A paleta inteira: um verde, neutros e dois azuis só para a água. Quem dá cor ao app é a comida.
 extension ShapeStyle where Self == Color {
     static var leaf: Color { Color(hex: 0x1E6B43) }
     static var ink: Color { Color(hex: 0x17231B) }
@@ -9,7 +9,9 @@ extension ShapeStyle where Self == Color {
     static var ground: Color { Color("Ground") }
     static var soft: Color { Color(hex: 0xE7EAE2) }
     static var line: Color { Color(hex: 0xDCE0D6) }
-    static var water: Color { Color(hex: 0xC9E2F2) }
+    static var water: Color { Color(hex: 0xB5DCF3) }
+    /// O botão da água.
+    static var deepWater: Color { Color(hex: 0x14587F) }
 }
 
 extension Color {

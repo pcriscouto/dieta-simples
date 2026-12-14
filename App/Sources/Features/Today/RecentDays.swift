@@ -2,7 +2,7 @@ import DietApplication
 import DietDomain
 import SwiftUI
 
-/// Os últimos sete dias, cada um com o quanto foi cumprido. Tocar num dia abre ele para corrigir.
+/// Os últimos sete dias, cada um com o quanto foi cumprido. Tocar num dia abre ele na tela Hoje, para corrigir.
 struct RecentDays: View {
     @Environment(AppModel.self) private var model
     let selection: CalendarDay

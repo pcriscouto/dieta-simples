@@ -17,6 +17,23 @@ struct DiaryTests {
         try #require(diary.overview(of: day ?? wednesday)).meals
     }
 
+    @Test func vitaminsOfAMealAreMarkedTogether() throws {
+        var diary = started()
+        let lunch = { (diary: Diary) in diary.overview(of: wednesday)!.meals[2] }
+        diary.toggleVitamin(lunch(diary).vitamins[0], on: wednesday)
+        // Com uma já tomada, o toque completa em vez de desmarcar.
+        diary.toggleVitamins(of: lunch(diary), on: wednesday)
+        #expect(lunch(diary).pendingVitamins.isEmpty && diary.overview(of: wednesday)?.takenCount == 2)
+        diary.toggleVitamins(of: lunch(diary), on: wednesday)
+        #expect(diary.overview(of: wednesday)?.takenCount == 0)
+    }
+
+    @Test(arguments: [("150 g", "Arroz", "150 g", "arroz"), ("3 ovos", "Ovo", "3", "ovos"), ("a gosto", "Salada", "a gosto", "salada")])
+    func splitsAPortionForAList(amount: String, name: String, quantity: String, food: String) {
+        let line = FoodPortion(name: name, amount: Amount(amount), kcal: 1, proteinG: 1).line
+        #expect(line.amount == quantity && line.food == food)
+    }
+
     @Test func whatWasEatenKeepsItsDishWhenTheMenuChanges() throws {
         var diary = started()
         let lunch = try meals(diary)[2]
@@ -76,7 +93,7 @@ struct DiaryTests {
     @Test func swapIsForTodayAndPreferenceIsForAlways() throws {
         var diary = started()
         let lunch = try meals(diary)[2]
-        diary.swapOption(lunch, on: wednesday)
+        diary.choose(option: 1, for: lunch, on: wednesday)
         #expect(try meals(diary)[2].option.name == "Carne com batata-doce")
         #expect(try meals(diary, on: nextWednesday)[2].option.name == "Frango com arroz")
         #expect(diary.overview(of: wednesday)?.kcalGoal == 1810)
@@ -89,7 +106,7 @@ struct DiaryTests {
     @Test func swappingAnEatenMealCorrectsTheRecord() throws {
         var diary = started()
         diary.toggleMeal(try meals(diary)[2], on: wednesday)
-        diary.swapOption(try meals(diary)[2], on: wednesday)
+        diary.choose(option: 1, for: try meals(diary)[2], on: wednesday)
         #expect(diary.overview(of: wednesday)?.kcalEaten == 580)
     }
 

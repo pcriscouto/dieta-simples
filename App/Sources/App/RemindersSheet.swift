@@ -2,7 +2,8 @@ import DietApplication
 import SwiftUI
 
 /// Na primeira vez, oferece os lembretes; depois, é só a chave para ligar e desligar.
-struct RemindersCard: View {
+struct RemindersSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @Environment(ReminderCenter.self) private var reminders
     @Environment(\.openURL) private var openURL
@@ -10,12 +11,9 @@ struct RemindersCard: View {
     @State private var isBlocked = false
 
     var body: some View {
-        Group {
+        FittedSheet {
             if model.diary.wantsReminders == nil { offer } else { toggle }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .background(.white, in: .rect(cornerRadius: 24))
         .task(id: scenePhase) {
             // A permissão pode ter mudado nos Ajustes do iPhone.
             if model.diary.wantsReminders == true { isBlocked = await reminders.isBlocked() }
@@ -24,15 +22,19 @@ struct RemindersCard: View {
 
     private var offer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Quer um aviso na hora certa?").display(.headline)
+            Text("Quer um aviso na hora certa?").display(.title2)
             Text("Cada refeição com as vitaminas dela. Você marca no próprio aviso, sem abrir o app.")
-                .font(.subheadline)
                 .foregroundStyle(.muted)
-            HStack(spacing: 8) {
-                Button("Ativar lembretes") { turn(on: true) }.buttonStyle(.pill(.filled, height: 46))
-                Button("Agora não") { turn(on: false) }.buttonStyle(.pill(.plain, height: 46, fullWidth: false))
+            VStack(spacing: 0) {
+                Button("Ativar lembretes") { turn(on: true) }.buttonStyle(.pill(.filled))
+                Button("Agora não") {
+                    turn(on: false)
+                    dismiss()
+                }
+                .buttonStyle(.pill(.plain, height: 46))
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.headline)
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -64,6 +66,8 @@ struct RemindersCard: View {
             isBlocked = await !reminders.authorize()
             // O iOS recusa os avisos entregues antes da permissão.
             model.refresh()
+            // Bloqueado, a folha continua aberta para dizer como resolver.
+            if !isBlocked { dismiss() }
         }
     }
 }

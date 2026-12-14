@@ -34,6 +34,8 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishCard`, que cuida da própria foto.
 
+A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
+
 A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodayState`, `PhotoRequest` e `MealEditorState`: valores sem SwiftUI, testados no Mac. As outras telas não precisam disso.
 
 ## Onde mexer
@@ -43,13 +45,13 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
 - **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado (`Planned`: o lugar no dia e o horário) à refeição ou dose do mesmo horário.
 - **Quantidade de um alimento:** `Amount`, com valor e unidade. O texto só é lido na importação e no que a pessoa escreve.
-- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar também pede confirmação (`Unmark`).
+- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar uma vitamina ou o que foi escrito à mão também pede confirmação (`Unmark`); uma refeição recém-marcada tem "Desfazer" (`MealUndo`).
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
-- **Lembretes:** o que avisar e quando, em `Reminder`; a entrega ao iOS e as respostas, em `App/ReminderCenter`.
+- **Lembretes:** o que avisar e quando, em `Reminder`; a entrega ao iOS e as respostas, em `App/ReminderCenter`; a oferta e a chave, em `App/RemindersSheet`.
 - **O que é gravado:** leia o comentário de `DiaryFile`. Os testes com `dieta-v1*.json` e `dieta-v2.json` protegem quem já usa o app: antes de mudar o formato, grave um arquivo e o que cada dia mostra (`Summary.swift`) com o código antigo.
 
 ## Dados

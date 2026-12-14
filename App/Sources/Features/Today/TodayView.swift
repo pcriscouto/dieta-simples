@@ -1,54 +1,75 @@
+import Accessibility
 import DietApplication
 import DietDomain
 import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
     /// Dia aberto para corrigir; sem ele, hoje.
     @State private var picked: CalendarDay?
     /// Refeição aberta pelo toque; sem ela, a da vez.
     @State private var opened: DayOverview.MealEntry.ID?
-    @State private var isSwitching = false
-    /// Refeição em que se comeu outra coisa.
-    @State private var replacing: DayOverview.MealEntry?
+    @State private var sheet: Sheet?
     @State private var unmarking: Unmark?
-    @State private var position = ScrollPosition(edge: .top)
-    /// Altura visível. O prato acompanha, para os botões dele e a água caberem sem rolar.
-    @State private var height = 720.0
+    @State private var undo: MealUndo?
+    @State private var isOfferingReminders = false
+    /// Altura visível acima da água. O cartão da refeição ocupa o que sobra dela; se não couber, a tela rola.
+    @State private var height = 600.0
+    /// Num iPhone baixo, como o SE, tudo encolhe um pouco para os botões caberem sem rolar.
+    private var isCompact: Bool { height < 500 }
+
+    private enum Sheet: Identifiable {
+        case day, water, reminders
+        case change(DayOverview.MealEntry)
+        case other(DayOverview.MealEntry)
+
+        var id: String {
+            switch self {
+            case .day: "day"
+            case .water: "water"
+            case .reminders: "reminders"
+            case .change(let entry): "change-\(entry.id)"
+            case .other(let entry): "other-\(entry.id)"
+            }
+        }
+    }
 
     var body: some View {
         let state = model.todayState(on: picked, opened: opened)
-        let day = state.day
-        ScrollView {
-            VStack(spacing: 12) {
-                RecentDays(selection: day) {
-                    picked = $0 == model.today ? nil : $0
-                    opened = nil
+        VStack(spacing: 10) {
+            ScrollView {
+                VStack(spacing: 10) {
+                    header(state)
+                    if !state.isToday { backToToday }
+                    if let overview = state.overview {
+                        DayStrip(meals: overview.meals, selection: state.focus?.id, size: isCompact ? 50 : 62) { entry in
+                            withAnimation(.spring(duration: 0.4)) { opened = entry.id }
+                        }
+                        card(state, overview)
+                    } else {
+                        noPlan(isToday: state.isToday)
+                    }
                 }
-                if let overview = state.overview {
-                    content(state, overview)
-                } else {
-                    noPlan(isToday: state.isToday)
-                    water(state)
-                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: height)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 6)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+            WaterCard(amount: state.waterMl, goal: state.waterGoalMl, isCompact: isCompact) { drink($0, on: state.day) } onOpen: { sheet = .water }
+                // Desfazer o gole de um dia não pode mexer em outro.
+                .id(state.day)
+                .padding(.horizontal, 16)
         }
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-        .scrollIndicators(.hidden)
-        .scrollPosition($position)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
         .confirmUnmark($unmarking)
-        .sheet(isPresented: $isSwitching) { PlanSwitcher(day: day) }
-        .sheet(item: $replacing) { entry in
-            OtherMealView(entry: entry) { dish in
-                withAnimation(.spring(duration: 0.45)) { edit("comeu outra coisa") { $0.eat(dish, insteadOf: entry, on: day) } }
-                opened = nil
-            }
-        }
-        .onChange(of: model.today) { (picked, opened, replacing) = (nil, nil, nil) }
+        .sheet(item: $sheet, onDismiss: settleReminders) { content(of: $0, state) }
+        .onChange(of: model.today) { (picked, opened, sheet, undo) = (nil, nil, nil, nil) }
+        .task(id: UndoTimer(undo: undo?.id, isPaused: sheet != nil)) { await expireUndo() }
         // Só ao marcar: trocar de dia também muda a conta, mas não é uma conquista.
-        .sensoryFeedback(trigger: Mark(day: day, count: state.overview?.eatenCount ?? 0)) { old, new in
+        .sensoryFeedback(trigger: Mark(day: state.day, count: state.overview?.eatenCount ?? 0)) { old, new in
             old.day == new.day && new.count > old.count ? .success : nil
         }
     }
@@ -58,121 +79,153 @@ struct TodayView: View {
         let count: Int
     }
 
-    @ViewBuilder private func content(_ state: TodayState, _ overview: DayOverview) -> some View {
+    // MARK: Partes
+
+    private func header(_ state: TodayState) -> some View {
+        TodayHeader(title: state.title, day: state.overview) { sheet = .day }
+            .opacity(undo == nil ? 1 : 0)
+            .accessibilityHidden(undo != nil)
+            .overlay {
+                if let undo { UndoBar(undo: undo) { revert(undo) }.transition(.move(edge: .top).combined(with: .opacity)) }
+            }
+            .animation(.snappy, value: undo)
+    }
+
+    private var backToToday: some View {
+        Button { pick(model.today) } label: {
+            Label("Voltar para hoje", systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.pill(.white, height: 44))
+    }
+
+    @ViewBuilder private func card(_ state: TodayState, _ overview: DayOverview) -> some View {
         let day = state.day
-        TodayHeader(title: state.title, day: overview, onSwitch: state.canSwitch ? { isSwitching = true } : nil)
-        DayDial(day: overview, dish: state.focus?.dish, size: min(max(height * 0.31, 180), 280))
         if let focus = state.focus {
-            FocusedMeal(
-                entry: focus,
-                onToggle: {
-                    toggle(focus, on: day)
-                    if !focus.isEaten { opened = nil }
-                },
-                onSwap: {
-                    opened = focus.id
-                    edit("trocou o prato") { $0.swapOption(focus, on: day) }
-                },
-                onOther: { replacing = focus },
-                onSkip: {
-                    edit("pulou") { $0.skipMeal(focus.id, on: day) }
-                    opened = nil
-                },
-                onVitamin: { toggle($0, on: day) })
+            MealCard(
+                entry: focus, isCompact: isCompact, onToggle: { toggle(focus, on: day) }, onChange: { sheet = .change(focus) },
+                onVitamins: {
+                    let change = { edit("vitamina") { $0.toggleVitamins(of: focus, on: day) } }
+                    if focus.pendingVitamins.isEmpty {
+                        unmarking = Unmark(name: focus.vitamins.map(\.vitamin.name).joinedInPortuguese, action: change)
+                    } else {
+                        change()
+                    }
+                })
         } else if let ending = state.ending {
-            finished(state, ending, pending: overview.pendingVitamins)
-        }
-        water(state)
-        if state.wantsReminders == nil { RemindersCard() }
-        VStack(spacing: 0) {
-            ForEach(state.others) { entry in
-                MealRow(
-                    entry: entry,
-                    onOpen: {
-                        opened = entry.id
-                        position.scrollTo(edge: .top)
-                    },
-                    onToggle: { toggle(entry, on: day) })
+            EndingCard(ending: ending, day: overview, repeated: state.repeatedDoses) { vitamin in
+                edit("vitamina") { $0.toggleVitamin(vitamin, on: day) }
             }
         }
-        if state.wantsReminders != nil { RemindersCard() }
-    }
-
-    private func edit(_ action: String, _ body: (inout Diary) -> Void) { model.edit(action) { diary, _ in body(&diary) } }
-
-    private func toggle(_ vitamin: DayOverview.VitaminEntry, on day: CalendarDay) {
-        let change = { edit("vitamina") { $0.toggleVitamin(vitamin, on: day) } }
-        if vitamin.isTaken { unmarking = Unmark(name: vitamin.vitamin.name, action: change) } else { change() }
-    }
-
-    private func toggle(_ meal: DayOverview.MealEntry, on day: CalendarDay) {
-        let change = { edit("refeição") { $0.toggleMeal(meal, on: day) } }
-        if meal.isEaten { unmarking = Unmark(name: meal.meal.name, action: change) } else { change() }
-    }
-
-    private func water(_ state: TodayState) -> some View {
-        WaterCard(amount: state.waterMl, goal: state.waterGoalMl) { ml in edit("água") { $0.addWater(ml, on: state.day) } }
-    }
-
-    private func finished(
-        _ state: TodayState, _ ending: TodayState.Ending, pending: [DayOverview.VitaminEntry]
-    ) -> some View {
-        VStack(spacing: 4) {
-            Text(ending.title).display(.title)
-            if let message = ending.message { Text(message).foregroundStyle(.muted) }
-            if !pending.isEmpty {
-                VitaminChips(entries: pending, repeated: state.repeatedDoses) { toggle($0, on: state.day) }.padding(.top, 8)
-            }
-        }
-        .multilineTextAlignment(.center)
     }
 
     private func noPlan(isToday: Bool) -> some View {
         VStack(spacing: 12) {
             Text(isToday ? "Sem cardápio hoje" : "Sem cardápio neste dia").display(.title)
             Text("Escolha um para seguir só \(isToday ? "hoje" : "nele").").foregroundStyle(.muted)
-            Button("Escolher cardápio") { isSwitching = true }
+            Button("Escolher cardápio") { sheet = .day }
                 .font(.headline)
                 .buttonStyle(.pill(.filled))
         }
         .multilineTextAlignment(.center)
-        .padding(.vertical, 40)
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white, in: .rect(cornerRadius: 32))
     }
-}
 
-private struct TodayHeader: View {
-    let title: String
-    let day: DayOverview
-    /// `nil` quando só há um cardápio.
-    let onSwitch: (() -> Void)?
-
-    var body: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.subheadline).foregroundStyle(.muted)
-                Text("\(eaten) \(goal)")
-                    .contentTransition(.numericText(value: Double(day.kcalEaten)))
-                    .accessibilityAddTraits(.isHeader)
-            }
-            Spacer()
-            if let onSwitch {
-                Button(action: onSwitch) {
-                    HStack(spacing: 6) {
-                        Text(day.plan.name).lineLimit(1)
-                        Image(systemName: "chevron.down").imageScale(.small)
-                    }
-                    .font(.subheadline.weight(.semibold))
+    @ViewBuilder private func content(of sheet: Sheet, _ state: TodayState) -> some View {
+        let day = state.day
+        switch sheet {
+        case .day: DaySheet(day: day, onPick: pick)
+        case .water: WaterSheet(amount: state.waterMl) { drink($0, on: day) }
+        case .reminders: RemindersSheet()
+        case .change(let entry):
+            ChangeMealSheet(entry: entry) { option in
+                opened = entry.id
+                withAnimation(.spring(duration: 0.4)) {
+                    edit("trocou o prato") { $0.choose(option: option, for: entry, on: day) }
                 }
-                .buttonStyle(.pill(.white, height: 44, fullWidth: false))
-                .accessibilityHint("Troca o cardápio só deste dia")
+            } onOther: {
+                self.sheet = .other(entry)
+            } onSkip: {
+                settle(entry, "pulou", on: day) { $0.skipMeal(entry.id, on: day) }
+            }
+        case .other(let entry):
+            OtherMealView(entry: entry) { dish in
+                settle(entry, "comeu outra coisa", on: day) { $0.eat(dish, insteadOf: entry, on: day) }
             }
         }
     }
 
-    private var eaten: Text {
-        Text(Format.number(day.kcalEaten)).font(.system(.title, design: .rounded, weight: .semibold))
+    // MARK: Ações
+
+    private func edit(_ action: String, _ body: (inout Diary) -> Void) { model.edit(action) { diary, _ in body(&diary) } }
+
+    private func drink(_ ml: Int, on day: CalendarDay) { edit("água") { $0.addWater(ml, on: day) } }
+
+    private func pick(_ day: CalendarDay) {
+        withAnimation(.snappy) {
+            picked = day == model.today ? nil : day
+            (opened, undo) = (nil, nil)
+        }
     }
-    private var goal: Text {
-        Text("de \(Format.number(day.kcalGoal)) kcal").font(.subheadline.weight(.medium)).foregroundStyle(.muted)
+
+    private func toggle(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
+        guard entry.isSettled else {
+            settle(entry, "refeição", on: day) { $0.toggleMeal(entry, on: day) }
+            if model.diary.wantsReminders == nil { (sheet, isOfferingReminders) = (.reminders, true) }
+            return
+        }
+        let change = {
+            opened = entry.id
+            undo = nil
+            edit("refeição") { $0.toggleMeal(entry, on: day) }
+        }
+        // O que foi escrito à mão não volta com um toque em "Comi".
+        if entry.eaten?.isOther == true {
+            unmarking = Unmark(name: entry.optionName, action: change)
+        } else {
+            withAnimation(.spring(duration: 0.45), change)
+        }
+    }
+
+    /// Registra a refeição, passa para a próxima e deixa voltar atrás.
+    private func settle(
+        _ entry: DayOverview.MealEntry, _ action: String, on day: CalendarDay, _ body: (inout Diary) -> Void
+    ) {
+        withAnimation(.spring(duration: 0.45)) {
+            edit(action, body)
+            opened = nil
+            let isSkipped = model.diary.overview(of: day)?.meals.first { $0.id == entry.id }?.isSkipped == true
+            undo = MealUndo(text: "\(entry.meal.name): \(isSkipped ? "pulou" : "comeu")", meal: entry.id, day: day)
+        }
+        if let undo { AccessibilityNotification.Announcement(undo.text).post() }
+    }
+
+    private func revert(_ undo: MealUndo) {
+        withAnimation(.spring(duration: 0.45)) {
+            self.undo = nil
+            guard let entry = model.diary.overview(of: undo.day)?.meals.first(where: { $0.id == undo.meal }), entry.isSettled
+            else { return }
+            edit("desfez") { $0.toggleMeal(entry, on: undo.day) }
+            opened = entry.id
+        }
+    }
+
+    private struct UndoTimer: Equatable {
+        let undo: UUID?
+        let isPaused: Bool
+    }
+
+    /// Com uma folha aberta, o tempo não corre. Com o VoiceOver, chegar ao botão leva mais tempo.
+    private func expireUndo() async {
+        guard undo != nil, sheet == nil, (try? await Task.sleep(for: .seconds(isVoiceOverOn ? 20 : 5))) != nil else { return }
+        undo = nil
+    }
+
+    /// Fechar a oferta sem responder é um "agora não": ela não volta a cada refeição. A chave continua no Cardápio.
+    private func settleReminders() {
+        guard isOfferingReminders else { return }
+        isOfferingReminders = false
+        if model.diary.wantsReminders == nil { model.edit("lembretes") { diary, _ in diary.setReminders(false) } }
     }
 }

@@ -29,8 +29,7 @@ struct DayOverviewTests {
         let day = overview(eating(2))
         #expect(day.kcalEaten == 600)
         #expect(day.nextMeal(at: nil)?.meal.name == "Almoço")
-        let first = day.others(than: day.nextMeal(at: nil)?.id).first
-        #expect(first?.pendingVitamins.map(\.vitamin.name) == ["Creatina", "Multivitamínico"])
+        #expect(day.meals[1].isSettled && day.meals[1].pendingVitamins.map(\.vitamin.name) == ["Creatina", "Multivitamínico"])
     }
 
     @Test func completesTheDay() {
@@ -45,8 +44,6 @@ struct DayOverviewTests {
         log.waterMl += 500
         day = overview(log)
         #expect(day.isComplete && day.missingWaterMl == 0)
-        #expect(abs(day.arcs.last!.end - 1) < 0.0001)
-        #expect(zip(day.arcs, day.arcs.dropFirst()).allSatisfy { $0.end == $1.start })
     }
 
     /// Pré-treino 06:15, café 08:30, almoço 12:30, lanche 16:00, jantar 19:30.
@@ -84,7 +81,7 @@ struct DayOverviewTests {
         #expect(overview(log).isComplete && overview(log).nextMeal(at: nil) == nil)
         log.doses = []
         #expect(!overview(log).isComplete)
-        #expect(overview(log).others(than: nil).contains { $0.isSkipped && !$0.pendingVitamins.isEmpty })
+        #expect(overview(log).meals.contains { $0.isSkipped && !$0.pendingVitamins.isEmpty })
     }
 
     /// A marca pertence à dose do jantar, exista ou não a do almoço.

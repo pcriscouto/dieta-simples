@@ -50,13 +50,6 @@ public struct DayOverview: Equatable, Sendable {
         public var isTaken: Bool { entries.allSatisfy(\.isTaken) }
     }
 
-    /// Um pedaço do aro do dia, em frações da volta.
-    public struct Arc: Equatable, Sendable {
-        public let entry: MealEntry
-        public let start: Double
-        public let end: Double
-    }
-
     /// Antecedência, em minutos, com que a próxima refeição já entra em destaque.
     static let lead = 30
     /// Até que distância, em minutos, uma marca vale para outro horário. A de refeição é curta para o pré-treino de um
@@ -177,25 +170,5 @@ public struct DayOverview: Equatable, Sendable {
         let ahead = left.filter { $0.meal.minutes > last }
         let candidates = ahead.isEmpty ? left : ahead
         return candidates.last { $0.meal.minutes <= minutes + Self.lead } ?? candidates.first
-    }
-
-    /// As demais refeições: primeiro as que deixaram vitamina para trás, depois as que faltam, por fim as concluídas.
-    public func others(than id: MealEntry.ID?) -> [MealEntry] {
-        func weight(_ entry: MealEntry) -> Int {
-            !entry.isSettled ? 1 : entry.pendingVitamins.isEmpty ? 2 : 0
-        }
-        return meals.filter { $0.id != id }.sorted { (weight($0), $0.meal.minutes) < (weight($1), $1.meal.minutes) }
-    }
-
-    /// Um arco por refeição, proporcional às calorias.
-    public var arcs: [Arc] {
-        // Um piso evita que uma refeição muito leve suma do aro.
-        let weights = meals.map { Double(max($0.option.kcal, 100)) }
-        let total = weights.reduce(0, +)
-        var position = 0.0
-        return zip(meals, weights).map { entry, weight in
-            defer { position += weight / total }
-            return Arc(entry: entry, start: position, end: position + weight / total)
-        }
     }
 }

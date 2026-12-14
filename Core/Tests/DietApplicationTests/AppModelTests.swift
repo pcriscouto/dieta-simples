@@ -254,7 +254,7 @@ import Testing
             case 2: model.edit("") { $0.toggleMeal(meal, on: $1) }
             case 3: model.edit("") { $0.skipMeal(meal.id, on: $1) }
             case 4: model.edit("") { $0.eat(meal.option, insteadOf: meal, on: $1) }
-            case 5: model.edit("") { $0.swapOption(meal, on: $1) }
+            case 5: model.edit("") { $0.choose(option: meal.meal.options.count - 1, for: meal, on: $1) }
             case 6: model.edit("") { $0.usePlan(plan.id, onlyOn: $1) }
             case 7: model.edit("") { $0.assignPlan(plan.id, to: $1.weekday, today: $1) }
             case 8: model.edit("") { $0.prefer(option: 0, meal: meal.meal.id, plan: day.plan.id, today: $1) }

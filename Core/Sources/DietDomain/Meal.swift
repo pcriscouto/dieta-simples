@@ -105,12 +105,21 @@ public struct FoodPortion: Codable, Equatable, Sendable {
 
     public func stepped(up: Bool) -> FoodPortion { with(quantity: amount.stepped(up: up)) }
 
+    /// A medida já diz o alimento: "3 ovos", e não "3 ovos de ovo".
+    private var isNamedByAmount: Bool {
+        let start = String(name.slug.prefix(3))
+        let amount = amount.text
+        return !amount.contains(" de ") && amount.split(separator: " ").contains { $0.count > 2 && String($0).slug.hasPrefix(start) }
+    }
+
     /// Espaços inseparáveis mantêm a quantidade junto do alimento na quebra de linha.
     public var text: String {
-        let amount = amount.text
-        // "3 ovos", e não "3 ovos de ovo".
-        let start = String(name.slug.prefix(3))
-        let same = !amount.contains(" de ") && amount.split(separator: " ").contains { $0.count > 2 && String($0).slug.hasPrefix(start) }
-        return (same ? amount : "\(amount) de \(name.lowercasedFirst)").replacing(" ", with: "\u{00A0}")
+        (isNamedByAmount ? amount.text : "\(amount.text) de \(name.lowercasedFirst)").replacing(" ", with: "\u{00A0}")
+    }
+
+    /// Em duas partes, para uma lista: "150 g" e "arroz", "3" e "ovos".
+    public var line: (amount: String, food: String) {
+        if isNamedByAmount, let quantity = amount.quantity { return (Format.number(quantity), amount.unitText) }
+        return (amount.text, name.lowercasedFirst)
     }
 }
