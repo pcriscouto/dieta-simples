@@ -26,6 +26,11 @@ final class MainPathsTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(kcal) kcal")).firstMatch
     }
 
+    /// Um botão do Cardápio, pelo começo do texto: o resto traz calorias e alimentos.
+    @MainActor private func button(_ app: XCUIApplication, _ start: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
     @MainActor func testMarkingAMealIsKeptAndCanBeUndone() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
@@ -78,10 +83,26 @@ final class MainPathsTests: XCTestCase {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Cardápio"])
-        tap(app.buttons["Editar Pré-treino, 06:15"])
+        tap(button(app, "Pré-treino, 06:15"))
+        tap(app.buttons["Editar refeição"])
         tap(app.buttons["15 minutos mais tarde"])
         tap(app.buttons["Salvar"])
-        expect(app.buttons["Editar Pré-treino, 06:30"])
+        expect(button(app, "Pré-treino, 06:30"))
+    }
+
+    @MainActor func testChoosingTheDishAndThePlanOfADay() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Cardápio"])
+        tap(button(app, "Café da manhã, 08:30, Ovos com pão"))
+        tap(button(app, "Mingau de aveia"))
+        // Um toque fora fecha a folha.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        expect(button(app, "Café da manhã, 08:30, Mingau de aveia"))
+
+        tap(button(app, "Treino de manhã, "))
+        tap(button(app, "Descanso"))
+        expect(button(app, "Descanso, "))
     }
 
     @MainActor func testImportingTheAnswerOfTheAI() {

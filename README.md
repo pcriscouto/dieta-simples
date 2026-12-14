@@ -32,7 +32,7 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 - `Dishes/`: foto do prato, ícone do cardápio e a montagem de um prato com alimentos, usados por várias telas.
 - `DesignSystem/`: cores, botões e layouts. Não conhece dieta.
 
-Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishCard`, que cuida da própria foto.
+Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
 
 A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
 

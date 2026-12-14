@@ -18,19 +18,20 @@ struct WeekStrip: View {
         let isOn = day.weekday == selection
         let plan = model.diary.weeklyPlan(on: day.weekday, today: model.today)
         return Button { withAnimation(.snappy) { onPick(day.weekday) } } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Text(day.weekday.shortName).font(.caption.weight(.semibold))
-                Text("\(day.number)").display(.title3)
+                Text("\(day.number)").display(.title3).foregroundStyle(isOn ? .white : day == model.today ? .leaf : .ink)
                 Image(systemName: plan?.symbol ?? "minus").font(.callout).frame(height: 20)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, minHeight: 88)
+            // Sete dias na largura da tela: a letra só cresce até onde cabe.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 80)
             .foregroundStyle(isOn ? .white : .ink)
-            .background(isOn ? Color.leaf : .white, in: .rect(cornerRadius: 22))
-            .overlay {
-                if day == model.today { RoundedRectangle(cornerRadius: 22).strokeBorder(.leaf, lineWidth: 2) }
-            }
+            .background(isOn ? Color.leaf : .clear, in: .rect(cornerRadius: 22))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(day.weekday.name), \(plan?.name ?? "sem cardápio")")

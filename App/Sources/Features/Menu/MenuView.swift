@@ -2,119 +2,117 @@ import DietApplication
 import DietDomain
 import SwiftUI
 
+/// A semana e as refeições de cada dia dela.
 struct MenuView: View {
     @Environment(AppModel.self) private var model
     @Environment(PhotoLibrary.self) private var photos
     /// Sem toque, o dia de hoje.
     @State private var picked: Weekday?
-    @State private var sheet: (draft: PhotoDraft, dishes: [MealOption?])?
-    @State private var isUnreadable = false
-    @State private var editing: MealEditing?
-    @State private var pending: PendingSwitch?
-    @State private var isShowingReminders = false
+    @State private var sheet: Sheet?
     let onImport: () -> Void
+
+    private enum Sheet: Identifiable {
+        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders
+
+        var id: String {
+            switch self {
+            case .plan: "cardápio"
+            case .meal(let id): "refeição \(id)"
+            case .edit(let editing): "editar \(editing.id)"
+            case .photos: "fotos"
+            case .reminders: "lembretes"
+            }
+        }
+    }
 
     private var weekday: Weekday { picked ?? model.today.weekday }
 
     var body: some View {
         let plan = model.diary.weeklyPlan(on: weekday, today: model.today)
+        let day = plan.map { DayOverview(plan: $0, weekday: weekday, log: DayLog()) }
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: "Cardápio") {
-                    Menu {
-                        Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
-                        Button("Lembretes", systemImage: "bell") { isShowingReminders = true }
-                    } label: {
-                        Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
-                            .frame(width: 44, height: 44).background(.white, in: .circle)
-                    }
-                    .accessibilityLabel("Mais opções")
-                }
+            VStack(alignment: .leading, spacing: 16) {
+                header.padding(.horizontal, 4)
                 WeekStrip(selection: weekday) { picked = $0 }
-                if model.diet?.plans.count ?? 0 > 1 { planPicker(selected: plan) }
-                if let plan {
-                    content(DayOverview(plan: plan, weekday: weekday, log: DayLog()))
-                } else {
-                    Text("Nenhum cardápio para \(weekday.name.lowercased()). Escolha um acima.")
-                        .foregroundStyle(.muted)
-                }
+                planTitle(plan).padding(.horizontal, 4)
+                if let plan, let day { meals(of: day, plan) }
             }
-            .padding(20)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
         }
         .scrollIndicators(.hidden)
-        .fullScreenCover(isPresented: Binding { sheet != nil } set: { if !$0 { sheet = nil } }) {
-            if let sheet {
-                PhotoSheetView(image: sheet.draft.image, dishes: sheet.dishes) { crops async throws(PhotoLibrary.Failure) in
-                    try await photos.set(sheet.draft.content, crops: crops)
+        .sheet(item: $sheet) { content(of: $0, day) }
+    }
+
+    private var header: some View {
+        ScreenHeader(title: "Cardápio") {
+            Menu {
+                Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
+                Button("Lembretes", systemImage: "bell") { sheet = .reminders }
+            } label: {
+                Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
+                    .frame(width: 44, height: 44).background(.white, in: .circle)
+            }
+            .accessibilityLabel("Mais opções")
+        }
+    }
+
+    /// O tipo do dia. Só é um botão quando há outro para escolher.
+    @ViewBuilder private func planTitle(_ plan: DayPlan?) -> some View {
+        let canSwitch = model.diet?.plans.count ?? 0 > 1 || plan == nil
+        let title = HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(plan?.name ?? "Sem cardápio").display(.title2)
+                Text(plan.map(summary) ?? "Escolha o cardápio de \(weekday.name.lowercased()).")
+                    .font(.subheadline)
+                    .foregroundStyle(.muted)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 12)
+            if canSwitch { Image(systemName: "chevron.down").font(.headline).foregroundStyle(.muted) }
+        }
+        .contentShape(.rect)
+        if canSwitch {
+            Button { sheet = .plan } label: { title }.buttonStyle(.plain).accessibilityHint("Troca o cardápio do dia")
+        } else {
+            title.accessibilityElement(children: .combine)
+        }
+    }
+
+    private func summary(_ plan: DayPlan) -> String {
+        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal, \(plan.proteinG(on: weekday)) g de proteína, \(Format.liters(plan.waterMl)) de água"
+    }
+
+    private func meals(of day: DayOverview, _ plan: DayPlan) -> some View {
+        let missing = model.diet?.dishes.count { photos.image(of: $0) == nil } ?? 0
+        return VStack(spacing: 10) {
+            ForEach(day.meals) { entry in MenuMealCard(meal: entry.meal) { sheet = .meal(entry.meal.id) } }
+            Button { sheet = .edit(MealEditing(plan: plan)) } label: { Label("Adicionar refeição", systemImage: "plus") }
+                .buttonStyle(.pill(.soft))
+            if missing > 0 {
+                Button { sheet = .photos } label: {
+                    Label("Adicionar fotos a \(missing.counted("prato", "pratos"))", systemImage: "photo")
                 }
+                .buttonStyle(.pill(.soft))
             }
         }
-        .sheet(isPresented: $isShowingReminders) { RemindersSheet() }
-        .sheet(item: $editing) { MealEditorView($0, on: weekday) }
-        .alert("Não consegui usar essa imagem", isPresented: $isUnreadable) {
-        } message: {
-            Text("Tente outra imagem.")
-        }
+        .font(.body.weight(.semibold))
     }
 
-    private func review(_ content: Data?, dishes: [MealOption?]) {
-        Task {
-            if let draft = await PhotoDraft(content) { sheet = (draft, dishes) } else { isUnreadable = true }
-        }
-    }
-
-    private func planPicker(selected: DayPlan?) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(weekday.name) é dia de").display(.headline)
-            FlowLayout {
-                ForEach(model.diet?.plans ?? []) { plan in
-                    let isOn = plan.id == selected?.id
-                    Button(plan.name) { pick(plan) }
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.pill(isOn ? .filled : .soft, height: 44, fullWidth: false))
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-            .confirmSwitch($pending) { assign($0) }
-        }
-    }
-
-    private func pick(_ plan: DayPlan) {
-        let lost = model.preview { $0.assignPlan(plan.id, to: weekday, today: $1) }
-        if lost.isEmpty { assign(plan) } else { pending = PendingSwitch(plan: plan, lost: lost) }
-    }
-
-    private func assign(_ plan: DayPlan) {
-        withAnimation(.snappy) { model.edit("mudou a semana") { $0.assignPlan(plan.id, to: weekday, today: $1) } }
-    }
-
-    @ViewBuilder private func content(_ overview: DayOverview) -> some View {
-        let plan = overview.plan
-        let missing = model.diet?.dishes.filter { photos.image(of: $0) == nil } ?? []
-        VStack(alignment: .leading, spacing: 16) {
-            Text(
-                "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(plan.proteinG(on: weekday)) g de proteína com os pratos escolhidos. \(Format.liters(plan.waterMl)) de água."
-            )
-            .font(.subheadline)
-            .foregroundStyle(.muted)
-            if !missing.isEmpty { PhotoRequestCard(request: PhotoRequest(missing: missing), onPick: review) }
-        }
-        VStack(spacing: 0) {
-            ForEach(overview.meals) { entry in
-                MealSection(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
-                    model.edit("preferiu um prato") {
-                        $0.prefer(option: option, meal: entry.meal.id, plan: plan.id, today: $1)
-                    }
+    @ViewBuilder private func content(of sheet: Sheet, _ day: DayOverview?) -> some View {
+        switch sheet {
+        case .plan: PlanSheet(weekday: weekday)
+        case .meal(let id):
+            if let plan = day?.plan, let entry = day?.meals.first(where: { $0.meal.id == id }) {
+                MealSheet(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
+                    model.edit("preferiu um prato") { $0.prefer(option: option, meal: id, plan: plan.id, today: $1) }
                 } onEdit: { dish in
-                    editing = MealEditing(plan: plan, meal: entry.meal, dish: dish)
+                    self.sheet = .edit(MealEditing(plan: plan, meal: entry.meal, dish: dish))
                 }
             }
-            Button { editing = MealEditing(plan: plan) } label: {
-                Label("Adicionar refeição", systemImage: "plus")
-            }
-            .font(.body.weight(.semibold))
-            .buttonStyle(.pill(.soft))
-            .padding(.top, 20)
+        case .edit(let editing): MealEditorView(editing, on: weekday)
+        case .photos: PhotoRequestSheet()
+        case .reminders: RemindersSheet()
         }
     }
 }
