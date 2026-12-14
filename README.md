@@ -7,6 +7,8 @@ xcodegen generate          # cria o projeto do Xcode
 cd Core && swift test      # testa tudo que não é tela, no Mac e sem simulador
 ```
 
+Os caminhos principais das telas (marcar, editar e importar) têm testes em `AppUITests/`: rode com ⌘U no Xcode. Eles usam uma pasta e um relógio próprios (`App/Launch.swift`), então não tocam na dieta de ninguém. O GitHub roda os dois conjuntos a cada push na `main` e em cada pull request.
+
 ## Camadas
 
 Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela, e o compilador garante isso.

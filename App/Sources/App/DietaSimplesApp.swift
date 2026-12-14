@@ -33,8 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     override init() {
         let reminders = ReminderCenter()
         self.reminders = reminders
-        model = AppModel(
-            folder: .applicationSupportDirectory.appending(path: "Dieta"), remind: { reminders.replace(with: $0) })
+        model = AppModel(folder: Launch.folder, now: Launch.now, remind: { reminders.replace(with: $0) })
         super.init()
         reminders.model = model
     }
@@ -42,6 +41,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        Launch.prepare()
         reminders.start()
         return true
     }

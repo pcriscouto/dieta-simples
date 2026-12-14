@@ -1,0 +1,43 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Um push novo na mesma branch cancela a rodada anterior.
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  regras:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: Core
+
+  telas:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Testar no simulador
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available iPhone -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-(2[6-9]|[3-9][0-9])")) | .value[]][0].udid // empty')
+          test -n "$id" || { echo "Nenhum iPhone com iOS 26 ou mais novo"; exit 1; }
+          xcodebuild test -project DietaSimples.xcodeproj -scheme DietaSimples \
+            -destination "id=$id" -resultBundlePath Testes.xcresult
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Testes.xcresult
+          path: Testes.xcresult

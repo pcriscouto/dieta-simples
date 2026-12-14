@@ -38,3 +38,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.liferoutine.dietasimples
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  DietaSimplesUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    dependencies:
+      - target: DietaSimples
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liferoutine.dietasimples.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+schemes:
+  DietaSimples:
+    build:
+      targets:
+        DietaSimples: all
+        DietaSimplesUITests: [test]
+    test:
+      targets: [DietaSimplesUITests]
