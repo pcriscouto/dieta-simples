@@ -48,6 +48,8 @@ struct TodayStateTests {
         diary.addWater(1000, on: today)
         diary.toggleVitamin(vitamins[0], on: today)
         #expect(state(diary).ending == .init(title: "Dia completo", message: "Amanhã é descanso. Começa às 08:00."))
+        // Voltar para uma refeição não apaga o fim do dia: ele é a página seguinte.
+        #expect(state(diary, opened: "lunch").focus?.id == "lunch" && state(diary, opened: "lunch").ending != nil)
         diary.skipMeal("dinner", on: today)
         #expect(state(diary).ending?.title == "Dia fechado")
     }

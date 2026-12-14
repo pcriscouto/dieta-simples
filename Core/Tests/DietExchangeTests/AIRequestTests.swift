@@ -19,6 +19,13 @@ struct AIRequestTests {
         }
     }
 
+    /// A IA copia o exemplo: ele precisa ser válido e trazer a sobremesa à parte.
+    @Test func exampleInTheRequestKeepsDessertApart() throws {
+        let line = try #require(Resource.text("pedido").split(separator: "\n").first { $0.hasPrefix("{\"format\"") })
+        let meals = try DietImporter.read(String(line)).plans[0].meals
+        #expect(meals.map(\.name) == ["Café da manhã", "Almoço", "Sobremesa"])
+    }
+
     @Test(arguments: [1, 2, 5, 6, 9]) func photoRequestFitsOneImage(count: Int) {
         let dishes = Array(Diet.example.dishes.prefix(count))
         let text = AIRequest.photos(of: dishes)

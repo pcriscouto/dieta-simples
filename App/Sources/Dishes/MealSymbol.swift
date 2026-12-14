@@ -8,6 +8,7 @@ extension Meal {
         case .lunch: "fork.knife"
         case .morningSnack, .afternoonSnack: "carrot"
         case .dinner, .eveningSnack: "moon"
+        case .custom where name.localizedCaseInsensitiveContains("sobremesa"): "birthday.cake"
         case .custom:
             switch minutes / 60 {
             case ..<11: "cup.and.saucer"

@@ -65,6 +65,24 @@ struct DayOverviewTests {
         #expect(next(eating(5), at: 20) == nil)
     }
 
+    /// A sobremesa vem logo depois do almoço: não pode passar na frente dele, e pular uma não mexe na outra.
+    @Test func dessertWaitsForLunch() throws {
+        let dish = MealOption(name: "Banana", items: [])
+        let meals = [("Almoço", MealType.lunch, 750), ("Sobremesa", .custom, 780), ("Lanche", .afternoonSnack, 960)]
+            .map { Meal(id: $0.0, type: $0.1, name: $0.0, minutes: $0.2, options: [dish]) }
+        let plan = DayPlan(id: "p", name: "Todo dia", meals: meals)
+        func next(_ log: DayLog, at minutes: Int) -> String? {
+            DayOverview(plan: plan, weekday: .monday, log: log).nextMeal(at: minutes)?.meal.name
+        }
+        let day = DayOverview(plan: plan, weekday: .monday, log: DayLog())
+        var log = DayLog()
+        #expect(next(log, at: 755) == "Almoço" && next(log, at: 800) == "Almoço" && next(log, at: 940) == "Lanche")
+        log.meals = [eaten(day.meals[0])]
+        #expect(next(log, at: 755) == "Sobremesa")
+        log.meals.append(.init(day.meals[1].planned, eaten: nil))
+        #expect(next(log, at: 755) == "Lanche")
+    }
+
     @Test func skippingMovesOnWithoutCountingAgainstTheDay() {
         let ids = overview().meals.map(\.id)
         var log = DayLog()

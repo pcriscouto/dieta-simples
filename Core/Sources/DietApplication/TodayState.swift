@@ -14,6 +14,8 @@ public struct TodayState: Equatable {
     public let overview: DayOverview?
     /// A refeição em destaque: a aberta pelo toque ou a da vez. `nil` quando todas foram resolvidas.
     public let focus: DayOverview.MealEntry?
+    /// A refeição da vez, mesmo com outra aberta. `nil` quando todas foram resolvidas.
+    public let turn: DayOverview.MealEntry?
     /// Se há outro cardápio para escolher.
     public let canSwitch: Bool
     public let waterMl: Int
@@ -30,7 +32,8 @@ public struct TodayState: Equatable {
         isToday = day == today
         overview = diary.overview(of: day)
         // Num dia que já passou, a hora não importa: vale a primeira que falta.
-        focus = overview?.meals.first { $0.id == opened } ?? overview?.nextMeal(at: day == today ? minutes : nil)
+        turn = overview?.nextMeal(at: day == today ? minutes : nil)
+        focus = overview?.meals.first { $0.id == opened } ?? turn
         canSwitch = diary.diet(on: day)?.plans.count ?? 0 > 1
         waterMl = diary.waterMl(on: day)
         wantsReminders = diary.wantsReminders
@@ -40,8 +43,9 @@ public struct TodayState: Equatable {
     public var title: String { "\(day.weekday.name), \(day.number)" }
     public var waterGoalMl: Int { overview?.plan.waterMl ?? DayPlan.defaultWaterMl }
 
+    /// Existe assim que não falta nenhuma refeição, mesmo com uma delas aberta.
     public var ending: Ending? {
-        guard let overview, focus == nil else { return nil }
+        guard let overview, turn == nil else { return nil }
         guard overview.isComplete else { return Ending(title: "Falta pouco", message: missing(in: overview)) }
         return Ending(
             title: overview.skippedCount > 0 ? "Dia fechado" : "Dia completo",

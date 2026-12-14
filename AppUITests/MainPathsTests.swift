@@ -55,6 +55,22 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi, 410 kcal"])
     }
 
+    @MainActor func testSwipingBetweenMeals() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        // Às 9h, a tela abre no café da manhã, e não na primeira refeição.
+        expect(app.buttons["Comi, 410 kcal"])
+        app.staticTexts["Ovos com pão"].swipeLeft()
+        expect(app.staticTexts["Almoço, 12:30"])
+        XCTAssertTrue(app.buttons["Almoço, 12:30, Frango com arroz"].isSelected)
+        tap(app.buttons["Comi, 610 kcal"])
+        tap(app.buttons["Agora não"])
+        // Marcar passa sozinho para a próxima.
+        expect(app.staticTexts["Lanche, 16:00"])
+        app.staticTexts["Iogurte com aveia"].swipeRight()
+        expect(app.buttons["Desmarcar"])
+    }
+
     @MainActor func testChangingAMealAndDrinkingWater() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])

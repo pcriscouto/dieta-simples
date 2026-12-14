@@ -160,6 +160,7 @@ public struct DayOverview: Equatable, Sendable {
     }
 
     /// A refeição da vez. Uma refeição esquecida não segura as seguintes: só volta quando não há outra depois dela.
+    /// As que vêm logo em seguida, como almoço e sobremesa, são uma vez só e seguem a ordem.
     ///
     /// - Parameter minutes: a hora de agora; `nil` num dia que já passou.
     public func nextMeal(at minutes: Int?) -> MealEntry? {
@@ -169,6 +170,8 @@ public struct DayOverview: Equatable, Sendable {
         let last = meals.last { $0.isEaten || $0.isSkipped && $0.meal.minutes <= minutes + Self.lead }?.meal.minutes ?? -1
         let ahead = left.filter { $0.meal.minutes > last }
         let candidates = ahead.isEmpty ? left : ahead
-        return candidates.last { $0.meal.minutes <= minutes + Self.lead } ?? candidates.first
+        guard var turn = candidates.lastIndex(where: { $0.meal.minutes <= minutes + Self.lead }) else { return candidates.first }
+        while turn > 0, candidates[turn].meal.minutes - candidates[turn - 1].meal.minutes <= DayPlan.nearby { turn -= 1 }
+        return candidates[turn]
     }
 }

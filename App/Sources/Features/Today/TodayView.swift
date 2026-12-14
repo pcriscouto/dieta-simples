@@ -8,7 +8,7 @@ struct TodayView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
     /// Dia aberto para corrigir; sem ele, hoje.
     @State private var picked: CalendarDay?
-    /// Refeição aberta pelo toque; sem ela, a da vez.
+    /// Refeição aberta pelo toque ou pelo gesto; sem ela, a da vez.
     @State private var opened: DayOverview.MealEntry.ID?
     @State private var sheet: Sheet?
     @State private var unmarking: Unmark?
@@ -46,7 +46,7 @@ struct TodayView: View {
                         DayStrip(meals: overview.meals, selection: state.focus?.id, size: isCompact ? 50 : 62) { entry in
                             withAnimation(.spring(duration: 0.4)) { opened = entry.id }
                         }
-                        card(state, overview)
+                        pager(state, overview)
                     } else {
                         noPlan(isToday: state.isToday)
                     }
@@ -98,24 +98,35 @@ struct TodayView: View {
         .buttonStyle(.pill(.white, height: 44))
     }
 
-    @ViewBuilder private func card(_ state: TodayState, _ overview: DayOverview) -> some View {
-        let day = state.day
-        if let focus = state.focus {
-            MealCard(
-                entry: focus, isCompact: isCompact, onToggle: { toggle(focus, on: day) }, onChange: { sheet = .change(focus) },
-                onVitamins: {
-                    let change = { edit("vitamina") { $0.toggleVitamins(of: focus, on: day) } }
-                    if focus.pendingVitamins.isEmpty {
-                        unmarking = Unmark(name: focus.vitamins.map(\.vitamin.name).joinedInPortuguese, action: change)
-                    } else {
-                        change()
-                    }
-                })
-        } else if let ending = state.ending {
-            EndingCard(ending: ending, day: overview, repeated: state.repeatedDoses) { vitamin in
-                edit("vitamina") { $0.toggleVitamin(vitamin, on: day) }
+    private func pager(_ state: TodayState, _ overview: DayOverview) -> some View {
+        // Voltar para a refeição da vez é como não ter aberto nenhuma: ela continua seguindo a hora.
+        let selection = Binding { state.focus?.id } set: { opened = $0 == state.turn?.id ? nil : $0 }
+        return MealPager(meals: overview.meals, selection: selection, hasEnding: state.ending != nil) { entry in
+            card(entry, on: state.day)
+        } ending: {
+            if let ending = state.ending {
+                EndingCard(ending: ending, day: overview, repeated: state.repeatedDoses) { vitamin in
+                    edit("vitamina") { $0.toggleVitamin(vitamin, on: state.day) }
+                }
             }
         }
+        // Outro dia ou outro cardápio: outras páginas, sem deslizar entre elas.
+        .id("\(state.day)-\(overview.plan.id)")
+        // Até a borda da tela, por cima da margem das outras partes.
+        .padding(.horizontal, -16)
+    }
+
+    private func card(_ entry: DayOverview.MealEntry, on day: CalendarDay) -> some View {
+        MealCard(
+            entry: entry, isCompact: isCompact, onToggle: { toggle(entry, on: day) }, onChange: { sheet = .change(entry) },
+            onVitamins: {
+                let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
+                if entry.pendingVitamins.isEmpty {
+                    unmarking = Unmark(name: entry.vitamins.map(\.vitamin.name).joinedInPortuguese, action: change)
+                } else {
+                    change()
+                }
+            })
     }
 
     private func noPlan(isToday: Bool) -> some View {

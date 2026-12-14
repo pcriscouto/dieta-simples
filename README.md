@@ -34,7 +34,7 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
 
-A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
+A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Arrastar para os lados passa de uma refeição para outra (`MealPager`). Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
 
 A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodayState`, `PhotoRequest` e `MealEditorState`: valores sem SwiftUI, testados no Mac. As outras telas não precisam disso.
 
