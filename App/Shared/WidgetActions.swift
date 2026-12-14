@@ -16,7 +16,10 @@ nonisolated enum WidgetAction: Codable {
 
     /// Só o app grava o diário, então o botão roda no processo do app, sem abrir nenhuma tela.
     var intent: any AppIntent {
-        if #available(iOS 27.0, *) { WidgetTap(self) } else { SlowWidgetTap(self) }
+        #if compiler(>=6.4)
+            if #available(iOS 27.0, *) { return WidgetTap(self) }
+        #endif
+        return SlowWidgetTap(self)
     }
 
     fileprivate var text: String { (try? String(decoding: JSONEncoder().encode(self), as: UTF8.self)) ?? "" }
@@ -27,6 +30,8 @@ nonisolated enum WidgetAction: Codable {
     }
 }
 
+// O Xcode 26, que o GitHub usa nos testes, não conhece `allowedExecutionTargets`.
+#if compiler(>=6.4)
 struct WidgetTap: AppIntent {
     static let title: LocalizedStringResource = "Botão do widget"
     static let isDiscoverable = false
@@ -42,6 +47,7 @@ struct WidgetTap: AppIntent {
         return .result()
     }
 }
+#endif
 
 /// `LiveActivityIntent` também roda no app, mas o iOS espera 3 segundos por uma Atividade ao Vivo antes de
 /// redesenhar o widget tocado. Serve ao iOS 26 e à Central de Controle, que não aceita um tipo para cada versão.
