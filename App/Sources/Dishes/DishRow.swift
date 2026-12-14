@@ -23,6 +23,6 @@ struct DishRow: View {
     private var detail: String {
         let kcal = "\(Format.number(dish.kcal)) kcal"
         // De um alimento só, a quantidade basta: o nome já está em cima.
-        return showsAmount && dish.items.count == 1 ? "\(dish.items[0].amount), \(kcal)" : kcal
+        return showsAmount && dish.items.count == 1 ? "\(dish.items[0].amount.text), \(kcal)" : kcal
     }
 }

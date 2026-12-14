@@ -1,0 +1,1493 @@
+2026-11-06 Descanso, 1590 de 1610 kcal, água 0 de 3000
+  480 Café da manhã: Ovos com pão (3 ovos, 2 fatias de pão integral e 1 banana), 410 kcal, comida
+  750 Almoço: Carne com batata-doce (250 g de batata-doce, 130 g de patinho moído, 80 g de salada e 10 ml de azeite), 580 kcal, comida
+  960 Lanche: Iogurte com aveia (170 g de iogurte natural e 30 g de aveia), 190 kcal, comida
+  1170 Jantar: Frango com batata-doce (200 g de batata-doce, 150 g de frango e 100 g de salada), 410 kcal, comida
+  480 Creatina, 5 g, tomada
+  480 Multivitamínico, 1 comprimido
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula, tomada
+  1170 Ômega 3, 1 cápsula, tomada
+2026-11-07 Descanso, 1230 de 1610 kcal, água 500 de 3000
+  480 Café da manhã: Ovos com pão (3 ovos, 2 fatias de pão integral e 1 banana), 410 kcal, pulada
+  750 Almoço: Frango com arroz (150 g de arroz, 100 g de feijão, 150 g de frango, 80 g de salada e 10 ml de azeite), 610 kcal, comida
+  960 Lanche: Iogurte com aveia (170 g de iogurte natural e 30 g de aveia), 190 kcal
+  1170 Jantar: Omelete com salada (4 ovos, 100 g de salada e 2 fatias de pão integral), 430 kcal, comida
+  480 Creatina, 5 g, tomada
+  480 Multivitamínico, 1 comprimido, tomada
+  750 Vitamina D3, 2.000 UI, tomada
+  750 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-11-08 Treino à tarde, 2470 de 1770 kcal, água 0 de 3500
+  420 Café da manhã: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  720 Almoço: Frango com arroz (150 g de arroz, 100 g de feijão, 150 g de frango, 80 g de salada e 10 ml de azeite), 610 kcal, pulada
+  930 Pré-treino: Whey com banana (1 dose de whey e 1 banana), 190 kcal, comida
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  420 Creatina, 5 g
+  420 Multivitamínico, 1 comprimido, tomada
+  720 Vitamina D3, 2.000 UI, tomada
+  720 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-11-09 Descanso, 1740 de 1610 kcal, água 0 de 3000
+  480 Café da manhã: Ovos com pão (3 ovos, 2 fatias de pão integral e 1 banana), 410 kcal, comida
+  750 Almoço: Frango com arroz (150 g de arroz, 100 g de feijão, 150 g de frango, 80 g de salada e 10 ml de azeite), 610 kcal, pulada
+  960 Lanche: Iogurte com aveia (170 g de iogurte natural e 30 g de aveia), 190 kcal, comida
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  480 Creatina, 5 g
+  480 Multivitamínico, 1 comprimido, tomada
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula
+  1170 Ômega 3, 1 cápsula
+2026-11-10 Treino de manhã, 1770 de 1810 kcal, água 250 de 3500
+  375 Pré-treino: Banana com aveia (1 banana e 30 g de aveia), 190 kcal, pulada
+  510 Café da manhã: Mingau de aveia (50 g de aveia, 1 dose de whey e 1 banana), 390 kcal, comida
+  750 Almoço: Frango com arroz (150 g de arroz, 100 g de feijão, 150 g de frango, 80 g de salada e 10 ml de azeite), 610 kcal, comida
+  960 Lanche: Iogurte com aveia (170 g de iogurte natural e 30 g de aveia), 190 kcal
+  1170 Jantar: Carne com batata-doce (), 580 kcal, comida
+  510 Creatina, 5 g
+  510 Multivitamínico, 1 comprimido, tomada
+  750 Vitamina D3, 2.000 UI
+  750 Ômega 3, 1 cápsula, tomada
+  1170 Ômega 3, 1 cápsula, tomada
+2026-11-11 Treino à tarde, 1910 de 1770 kcal, água 250 de 3500
+  420 Café da manhã: Mingau de aveia (50 g de aveia, 1 dose de whey e 1 banana), 390 kcal
+  720 Almoço: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  930 Pré-treino: Whey com banana (1 dose de whey e 1 banana), 190 kcal, comida
+  1170 Jantar: Carne com batata-doce (250 g de batata-doce, 130 g de patinho moído, 80 g de salada e 10 ml de azeite), 580 kcal, comida
+  420 Creatina, 5 g
+  420 Multivitamínico, 1 comprimido
+  720 Vitamina D3, 2.000 UI
+  720 Ômega 3, 1 cápsula, tomada
+  1170 Ômega 3, 1 cápsula, tomada
+2026-11-12 Descanso, 1640 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  840 Segundo almoço: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-13 Descanso, 1970 de 3360 kcal, água 500 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1, tomada
+2026-11-14 Descanso, 4280 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-15 Treino, 3670 de 4500 kcal, água 0 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1, tomada
+  1170 Ômega 3, 1, tomada
+2026-11-16 Treino, 1640 de 4500 kcal, água 750 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-17 Descanso, 2830 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-18 Treino, 3140 de 4500 kcal, água 0 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-19 Descanso, 3110 de 3360 kcal, água 750 de 2000
+  480 Refeição 1: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  765 Refeição 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1200 Refeição 3: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-20 Descanso, 2250 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, pulada
+  200 Ferro, 1, tomada
+  480 Creatina, 1
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-21 Treino, 2530 de 4500 kcal, água 250 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, pulada
+  600 Lanche 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-22 Treino, 3030 de 4500 kcal, água 0 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-23 Treino, 2000 de 4500 kcal, água 500 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-24 Descanso, 1640 de 3360 kcal, água 500 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, pulada
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, pulada
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-25 Descanso, 2280 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-11-26 Treino, 4280 de 5640 kcal, água 250 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Pães (), 860 kcal, comida
+  200 Ferro, 1, tomada
+  480 Creatina, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1, tomada
+  1170 Ômega 3, 1, tomada
+2026-11-27 Treino, 3390 de 5640 kcal, água 250 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Ômega 3, 1
+2026-11-28 Treino, 2000 de 5640 kcal, água 250 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Ômega 3, 1
+2026-11-29 Treino, 2530 de 5640 kcal, água 250 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1020 Lanche: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-11-30 Treino, 3670 de 5640 kcal, água 250 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Arroz e feijão (), 250 kcal, comida
+  1020 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  480 Creatina, 1
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-12-01 Descanso, 1140 de 3360 kcal, água 500 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Ômega 3, 1, tomada
+2026-12-02 Treino, 2860 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1, tomada
+  1170 Ômega 3, 1
+2026-12-03 Treino, 1360 de 5640 kcal, água 750 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  600 Lanche 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Arroz e feijão (), 250 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Ômega 3, 1
+2026-12-04 Descanso, 3390 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  840 Segundo almoço: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  930 Terceiro: Vitamina de banana (), 1140 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1, tomada
+  480 Creatina, 1, tomada
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-12-05 Treino, 3140 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  200 Ferro, 1, tomada
+  480 Creatina, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Ômega 3, 1, tomada
+2026-12-06 Treino, 1140 de 5640 kcal, água 500 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  200 Ferro, 1
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas, tomada
+  1170 Ômega 3, 1, tomada
+2026-12-07 Descanso, 1110 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1, tomada
+  745 Ômega 3, 1
+  840 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas, tomada
+  1170 Ômega 3, 1, tomada
+2026-12-08 Descanso, 2280 de 3360 kcal, água 750 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  1200 Refeição 3: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1, tomada
+2026-12-09 Treino, 3140 de 5640 kcal, água 500 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  750 Almoço: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  200 Ferro, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1, tomada
+2026-12-10 Treino, 2250 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Arroz e feijão (), 250 kcal, comida
+  1020 Lanche: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1, tomada
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1, tomada
+2026-12-11 Descanso, 6530 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  930 Terceiro: Vitamina de banana (), 1140 kcal, comida
+  1200 Refeição 3: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas, tomada
+  1170 Ômega 3, 1, tomada
+2026-12-12 Treino, 6530 de 5640 kcal, água 250 de 2000
+  450 Café: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  900 Lanche: Arroz e feijão (), 250 kcal, comida
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  200 Ferro, 1
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-13 Descanso, 3140 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal, comida
+  930 Terceiro: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1, tomada
+  745 Ômega 3, 1
+  840 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas, tomada
+  1170 Ômega 3, 1
+2026-12-14 Descanso, 1640 de 3360 kcal, água 250 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1200 Refeição 3: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  200 Ferro, 1
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas, tomada
+  1170 Ômega 3, 1, tomada
+2026-12-15 Descanso, 1390 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, pulada
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal, comida
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1, tomada
+  745 Ômega 3, 1, tomada
+  840 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1, tomada
+2026-12-16 Treino, 2280 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1020 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, comida
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  1170 Jantar: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal, pulada
+  200 Ferro, 1, tomada
+  745 Ômega 3, 1, tomada
+  750 Ômega 3, 1, tomada
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1, tomada
+2026-12-17 Descanso, 0 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-18 Treino, 0 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-19 Descanso, 0 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-20 Treino, 0 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-21 Treino, 0 de 5640 kcal, água 0 de 2000
+  450 Café: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  600 Lanche 2: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  750 Almoço: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  900 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1020 Lanche: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  1100 Lanche: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  1170 Jantar: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  750 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+2026-12-22 Descanso, 0 de 3360 kcal, água 0 de 2000
+  480 Refeição 1: Vitamina de banana (1.500 ml de leite, 1/2 xícara de aveia e 1 unidade média de banana), 1140 kcal
+  765 Refeição 2: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  840 Segundo almoço: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  930 Terceiro: Arroz e feijão (150 g de arroz, 2 colheres de sopa de feijão e a gosto de sal), 250 kcal
+  1200 Refeição 3: Pães (2 pães de pão francês, 2,5 ovos, 1 L de suco e 0,5 colher de chá de mel), 860 kcal
+  200 Ferro, 1
+  745 Ômega 3, 1
+  840 Ômega 3, 1
+  1170 Magnésio, 2 cápsulas
+  1170 Ômega 3, 1
+{
+ "format": "liferoutine.diet",
+ "version": 4,
+ "foods": [
+  {
+   "key": "ovo",
+   "name": "Ovo",
+   "basis": "per100g",
+   "kcal": 143,
+   "proteinG": 13,
+   "carbsG": 1.6,
+   "fatG": 8.9,
+   "servingDescription": "1 ovo",
+   "servingSize": 50
+  },
+  {
+   "key": "pao-integral",
+   "name": "Pão integral",
+   "basis": "per100g",
+   "kcal": 253,
+   "proteinG": 9.4,
+   "carbsG": 49.9,
+   "fatG": 3.7,
+   "servingDescription": "1 fatia",
+   "servingSize": 25
+  },
+  {
+   "key": "banana",
+   "name": "Banana",
+   "basis": "per100g",
+   "kcal": 98,
+   "proteinG": 1.3,
+   "carbsG": 26,
+   "fatG": 0.1,
+   "servingDescription": "1 banana",
+   "servingSize": 70
+  },
+  {
+   "key": "aveia",
+   "name": "Aveia",
+   "basis": "per100g",
+   "kcal": 394,
+   "proteinG": 13.9,
+   "carbsG": 66.6,
+   "fatG": 8.5
+  },
+  {
+   "key": "whey",
+   "name": "Whey",
+   "basis": "perServing",
+   "kcal": 120,
+   "proteinG": 24,
+   "carbsG": 3,
+   "fatG": 1.5,
+   "servingDescription": "1 dose",
+   "servingSize": 30
+  },
+  {
+   "key": "arroz",
+   "name": "Arroz",
+   "basis": "per100g",
+   "kcal": 128,
+   "proteinG": 2.5,
+   "carbsG": 28.1,
+   "fatG": 0.2
+  },
+  {
+   "key": "feijao",
+   "name": "Feijão",
+   "basis": "per100g",
+   "kcal": 76,
+   "proteinG": 4.8,
+   "carbsG": 13.6,
+   "fatG": 0.5
+  },
+  {
+   "key": "frango",
+   "name": "Frango",
+   "basis": "per100g",
+   "kcal": 159,
+   "proteinG": 32,
+   "carbsG": 0,
+   "fatG": 2.5
+  },
+  {
+   "key": "patinho",
+   "name": "Patinho moído",
+   "basis": "per100g",
+   "kcal": 219,
+   "proteinG": 35.9,
+   "carbsG": 0,
+   "fatG": 7.3
+  },
+  {
+   "key": "batata-doce",
+   "name": "Batata-doce",
+   "basis": "per100g",
+   "kcal": 77,
+   "proteinG": 0.6,
+   "carbsG": 18.4,
+   "fatG": 0.1
+  },
+  {
+   "key": "salada",
+   "name": "Salada",
+   "basis": "per100g",
+   "kcal": 15,
+   "proteinG": 1.3,
+   "carbsG": 2.5,
+   "fatG": 0.2
+  },
+  {
+   "key": "azeite",
+   "name": "Azeite",
+   "basis": "per100ml",
+   "kcal": 884,
+   "proteinG": 0,
+   "carbsG": 0,
+   "fatG": 100
+  },
+  {
+   "key": "iogurte",
+   "name": "Iogurte natural",
+   "basis": "per100g",
+   "kcal": 42,
+   "proteinG": 4.2,
+   "carbsG": 5.8,
+   "fatG": 0.2
+  }
+ ],
+ "plans": [
+  {
+   "plan": {
+    "name": "Treino de manhã"
+   },
+   "days": [
+    1,
+    3,
+    6
+   ],
+   "hydration": {
+    "dailyMl": 3500
+   },
+   "meals": [
+    {
+     "key": "pre",
+     "type": "custom",
+     "name": "Pré-treino",
+     "time": "06:15",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Banana com aveia",
+       "items": [
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "aveia",
+         "quantity": 30,
+         "unit": "grams"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "cafe",
+     "type": "breakfast",
+     "name": "Café da manhã",
+     "time": "08:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Ovos com pão",
+       "items": [
+        {
+         "food": "ovo",
+         "quantity": 3,
+         "unit": "servings"
+        },
+        {
+         "food": "pao-integral",
+         "quantity": 2,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      },
+      {
+       "name": "Mingau de aveia",
+       "items": [
+        {
+         "food": "aveia",
+         "quantity": 50,
+         "unit": "grams"
+        },
+        {
+         "food": "whey",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "almoco",
+     "type": "lunch",
+     "name": "Almoço",
+     "time": "12:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Frango com arroz",
+       "items": [
+        {
+         "food": "arroz",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "feijao",
+         "quantity": 100,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      },
+      {
+       "name": "Carne com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 250,
+         "unit": "grams"
+        },
+        {
+         "food": "patinho",
+         "quantity": 130,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "lanche",
+     "type": "afternoonSnack",
+     "name": "Lanche",
+     "time": "16:00",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Iogurte com aveia",
+       "items": [
+        {
+         "food": "iogurte",
+         "quantity": 170,
+         "unit": "grams"
+        },
+        {
+         "food": "aveia",
+         "quantity": 30,
+         "unit": "grams"
+        }
+       ]
+      },
+      {
+       "name": "Whey com banana",
+       "items": [
+        {
+         "food": "whey",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "jantar",
+     "type": "dinner",
+     "name": "Jantar",
+     "time": "19:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Frango com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 200,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 100,
+         "unit": "grams"
+        }
+       ]
+      },
+      {
+       "name": "Omelete com salada",
+       "items": [
+        {
+         "food": "ovo",
+         "quantity": 4,
+         "unit": "servings"
+        },
+        {
+         "food": "salada",
+         "quantity": 100,
+         "unit": "grams"
+        },
+        {
+         "food": "pao-integral",
+         "quantity": 2,
+         "unit": "servings"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "supplements": [
+    {
+     "name": "Creatina",
+     "dose": 5,
+     "doseUnit": "g",
+     "schedules": [
+      {
+       "time": "08:30",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Multivitamínico",
+     "dose": 1,
+     "doseUnit": "tablet",
+     "schedules": [
+      {
+       "time": "08:30",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Vitamina D3",
+     "dose": 2000,
+     "doseUnit": "iu",
+     "schedules": [
+      {
+       "time": "12:30",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Ômega 3",
+     "dose": 1,
+     "doseUnit": "capsule",
+     "schedules": [
+      {
+       "time": "12:30",
+       "days": "daily"
+      },
+      {
+       "time": "19:30",
+       "days": "daily"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "plan": {
+    "name": "Treino à tarde"
+   },
+   "days": [
+    2,
+    5
+   ],
+   "hydration": {
+    "dailyMl": 3500
+   },
+   "meals": [
+    {
+     "key": "cafe",
+     "type": "breakfast",
+     "name": "Café da manhã",
+     "time": "07:00",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Mingau de aveia",
+       "items": [
+        {
+         "food": "aveia",
+         "quantity": 50,
+         "unit": "grams"
+        },
+        {
+         "food": "whey",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      },
+      {
+       "name": "Ovos com pão",
+       "items": [
+        {
+         "food": "ovo",
+         "quantity": 3,
+         "unit": "servings"
+        },
+        {
+         "food": "pao-integral",
+         "quantity": 2,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "almoco",
+     "type": "lunch",
+     "name": "Almoço",
+     "time": "12:00",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Frango com arroz",
+       "items": [
+        {
+         "food": "arroz",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "feijao",
+         "quantity": 100,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      },
+      {
+       "name": "Carne com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 250,
+         "unit": "grams"
+        },
+        {
+         "food": "patinho",
+         "quantity": 130,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pre",
+     "type": "custom",
+     "name": "Pré-treino",
+     "time": "15:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Whey com banana",
+       "items": [
+        {
+         "food": "whey",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      },
+      {
+       "name": "Banana com aveia",
+       "items": [
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "aveia",
+         "quantity": 30,
+         "unit": "grams"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "jantar",
+     "type": "dinner",
+     "name": "Jantar",
+     "time": "19:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Carne com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 250,
+         "unit": "grams"
+        },
+        {
+         "food": "patinho",
+         "quantity": 130,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      },
+      {
+       "name": "Frango com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 200,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 100,
+         "unit": "grams"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "supplements": [
+    {
+     "name": "Creatina",
+     "dose": 5,
+     "doseUnit": "g",
+     "schedules": [
+      {
+       "time": "07:00",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Multivitamínico",
+     "dose": 1,
+     "doseUnit": "tablet",
+     "schedules": [
+      {
+       "time": "07:00",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Vitamina D3",
+     "dose": 2000,
+     "doseUnit": "iu",
+     "schedules": [
+      {
+       "time": "12:00",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Ômega 3",
+     "dose": 1,
+     "doseUnit": "capsule",
+     "schedules": [
+      {
+       "time": "12:00",
+       "days": "daily"
+      },
+      {
+       "time": "19:30",
+       "days": "daily"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "plan": {
+    "name": "Descanso"
+   },
+   "days": [
+    4,
+    7
+   ],
+   "hydration": {
+    "dailyMl": 3000
+   },
+   "meals": [
+    {
+     "key": "cafe",
+     "type": "breakfast",
+     "name": "Café da manhã",
+     "time": "08:00",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Ovos com pão",
+       "items": [
+        {
+         "food": "ovo",
+         "quantity": 3,
+         "unit": "servings"
+        },
+        {
+         "food": "pao-integral",
+         "quantity": 2,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      },
+      {
+       "name": "Mingau de aveia",
+       "items": [
+        {
+         "food": "aveia",
+         "quantity": 50,
+         "unit": "grams"
+        },
+        {
+         "food": "whey",
+         "quantity": 1,
+         "unit": "servings"
+        },
+        {
+         "food": "banana",
+         "quantity": 1,
+         "unit": "servings"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "almoco",
+     "type": "lunch",
+     "name": "Almoço",
+     "time": "12:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Carne com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 250,
+         "unit": "grams"
+        },
+        {
+         "food": "patinho",
+         "quantity": 130,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      },
+      {
+       "name": "Frango com arroz",
+       "items": [
+        {
+         "food": "arroz",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "feijao",
+         "quantity": 100,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 80,
+         "unit": "grams"
+        },
+        {
+         "food": "azeite",
+         "quantity": 10,
+         "unit": "milliliters"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "lanche",
+     "type": "afternoonSnack",
+     "name": "Lanche",
+     "time": "16:00",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Iogurte com aveia",
+       "items": [
+        {
+         "food": "iogurte",
+         "quantity": 170,
+         "unit": "grams"
+        },
+        {
+         "food": "aveia",
+         "quantity": 30,
+         "unit": "grams"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "jantar",
+     "type": "dinner",
+     "name": "Jantar",
+     "time": "19:30",
+     "days": "daily",
+     "options": [
+      {
+       "name": "Omelete com salada",
+       "items": [
+        {
+         "food": "ovo",
+         "quantity": 4,
+         "unit": "servings"
+        },
+        {
+         "food": "salada",
+         "quantity": 100,
+         "unit": "grams"
+        },
+        {
+         "food": "pao-integral",
+         "quantity": 2,
+         "unit": "servings"
+        }
+       ]
+      },
+      {
+       "name": "Frango com batata-doce",
+       "items": [
+        {
+         "food": "batata-doce",
+         "quantity": 200,
+         "unit": "grams"
+        },
+        {
+         "food": "frango",
+         "quantity": 150,
+         "unit": "grams"
+        },
+        {
+         "food": "salada",
+         "quantity": 100,
+         "unit": "grams"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "supplements": [
+    {
+     "name": "Creatina",
+     "dose": 5,
+     "doseUnit": "g",
+     "schedules": [
+      {
+       "time": "08:00",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Multivitamínico",
+     "dose": 1,
+     "doseUnit": "tablet",
+     "schedules": [
+      {
+       "time": "08:00",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Vitamina D3",
+     "dose": 2000,
+     "doseUnit": "iu",
+     "schedules": [
+      {
+       "time": "12:30",
+       "days": "daily"
+      }
+     ]
+    },
+    {
+     "name": "Ômega 3",
+     "dose": 1,
+     "doseUnit": "capsule",
+     "schedules": [
+      {
+       "time": "12:30",
+       "days": "daily"
+      },
+      {
+       "time": "19:30",
+       "days": "daily"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

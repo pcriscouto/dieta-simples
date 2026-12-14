@@ -37,7 +37,7 @@ struct FocusedMeal: View {
             }
             .display(.title3)
             .buttonStyle(.pill(entry.isSettled ? .soft : .filled))
-            if entry.meal.options.count > 1, !entry.isSkipped, entry.eaten?.other == nil {
+            if entry.meal.options.count > 1, !entry.isSkipped, entry.eaten?.isOther != true {
                 Button { withAnimation(.spring(duration: 0.4), onSwap) } label: {
                     Label("Trocar", systemImage: "arrow.left.arrow.right").font(.callout.weight(.semibold))
                 }

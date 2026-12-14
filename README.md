@@ -35,7 +35,8 @@ Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisa
 ## Onde mexer
 
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
-- **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado à refeição ou dose do mesmo horário.
+- **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado (`Planned`: o lugar no dia e o horário) à refeição ou dose do mesmo horário.
+- **Quantidade de um alimento:** `Amount`, com valor e unidade. O texto só é lido na importação e no que a pessoa escreve.
 - **Mudança que pode esconder uma marca:** a tela pergunta antes, com `Diary.marksLost`. Desmarcar também pede confirmação (`Unmark`).
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
@@ -43,7 +44,7 @@ Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisa
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
 - **Lembretes:** o que avisar e quando, em `Reminder`; a entrega ao iOS e as respostas, em `App/ReminderCenter`.
-- **O que é gravado:** leia o comentário de `DiaryFile`. O teste com `dieta-v1.json` protege quem já usa o app.
+- **O que é gravado:** leia o comentário de `DiaryFile`. Os testes com `dieta-v1*.json` e `dieta-v2.json` protegem quem já usa o app: antes de mudar o formato, grave um arquivo e o que cada dia mostra (`Summary.swift`) com o código antigo.
 
 ## Dados
 

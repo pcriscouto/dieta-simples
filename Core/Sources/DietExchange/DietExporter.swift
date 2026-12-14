@@ -119,15 +119,15 @@ private struct Writer {
 
     private mutating func item(of portion: FoodPortion) -> JSON {
         for food in foods where food.name == portion.name {
-            let quantity = portion.quantity ?? 1
+            let quantity = portion.amount.quantity ?? 1
             // "4 fatias" pode ser 4 porções de "1 fatia" ou 2 de "2 fatias".
-            let base = FoodPortion(name: "", amount: food.servingDescription ?? "", kcal: 0, proteinG: 0).quantity ?? 1
+            let base = Amount(food.servingDescription ?? "").quantity ?? 1
             for (unit, quantity) in [
                 ("grams", quantity), ("milliliters", quantity), ("servings", quantity), ("servings", quantity / max(base, 0.01)),
             ] {
                 let item = DietFile.Item(food: food.key, quantity: quantity, unit: unit)
-                if let same = DietBuilder.portion(of: food, item), same.unit == portion.unit,
-                    same.quantity == portion.quantity, abs(same.kcal - portion.kcal) < 0.5
+                if let same = DietBuilder.portion(of: food, item), same.amount.text == portion.amount.text,
+                    abs(same.kcal - portion.kcal) < 0.5
                 {
                     return ["food": food.key, "quantity": quantity, "unit": unit]
                 }
@@ -139,10 +139,10 @@ private struct Writer {
         foods.append(
             .init(
                 key: key, name: portion.name, basis: "perServing", kcal: portion.kcal, proteinG: portion.proteinG,
-                servingDescription: portion.amount))
+                servingDescription: portion.amount.text))
         newFoods.append([
             "key": key, "name": portion.name, "basis": "perServing", "kcal": portion.kcal, "proteinG": portion.proteinG,
-            "servingDescription": portion.amount,
+            "servingDescription": portion.amount.text,
         ])
         return ["food": key, "quantity": 1, "unit": "servings"]
     }

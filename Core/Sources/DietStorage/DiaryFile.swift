@@ -4,10 +4,11 @@ import Foundation
 /// O diário num único arquivo JSON, com a versão do formato.
 ///
 /// Ao mudar o que é gravado: se um arquivo antigo deixar de abrir, aumente `currentVersion` e converta em `read`.
-/// Os testes com `dieta-v1*.json` acusam quando isso for preciso.
+/// Os testes com `dieta-v*.json` acusam quando isso for preciso.
 ///
 /// - Versão 1: uma dieta só, e os cardápios dos últimos dias fixados em `past` (`DiaryV1`).
-/// - Versão 2: a dieta em versões com data.
+/// - Versão 2: a dieta em versões com data; quantidades e chaves das marcas em texto (`DiaryV2`).
+/// - Versão 3: quantidades com valor e unidade; marcas com campos e o prato inteiro.
 public struct DiaryFile: Sendable {
     public enum Loaded: Equatable, Sendable {
         case diary(Diary)
@@ -24,7 +25,7 @@ public struct DiaryFile: Sendable {
         var diary: Diary
     }
 
-    static let currentVersion = 2
+    static let currentVersion = 3
     let folder: URL
     var file: URL { folder.appending(path: "dieta.json") }
     var backup: URL { folder.appending(path: "dieta-copia.json") }
@@ -57,7 +58,8 @@ public struct DiaryFile: Sendable {
     /// De qualquer versão conhecida. `nil` quando o arquivo está danificado.
     private static func read(_ data: Data) -> Diary? {
         switch version(of: data) {
-        case 1: (try? JSONDecoder().decode(DiaryV1.Content.self, from: data))?.diary.converted
+        case 1: (try? JSONDecoder().decode(DiaryV1.Content.self, from: data))?.diary.converted.converted
+        case 2: (try? JSONDecoder().decode(DiaryV2.Content.self, from: data))?.diary.converted
         case currentVersion: (try? JSONDecoder().decode(Content.self, from: data))?.diary
         default: nil
         }

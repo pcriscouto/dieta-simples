@@ -161,8 +161,8 @@ struct DietBuilder {
         guard let factor else { return nil }
         let amount =
             switch item.unit {
-            case "grams": Format.number(item.quantity) + " g"
-            case "milliliters": Format.number(item.quantity) + " ml"
+            case "grams": Amount(item.quantity, .grams)
+            case "milliliters": Amount(item.quantity, .milliliters)
             default: Measure.serving(item.quantity, food.servingDescription)
             }
         return FoodPortion(name: food.name, amount: amount, kcal: food.kcal * factor, proteinG: food.proteinG * factor)

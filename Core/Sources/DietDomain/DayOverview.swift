@@ -1,10 +1,11 @@
 /// Um cardápio aplicado a um dia e combinado com o registro dele. Só leitura: quem muda o dia é o `Diary`.
 public struct DayOverview: Equatable, Sendable {
     public struct MealEntry: Equatable, Identifiable, Sendable {
-        /// O tipo da refeição ("lunch", "lunch-2"), igual nos vários cardápios.
-        public let id: String
-        /// A chave em `DayLog`: a da marca que já existe ou a de uma nova.
-        let recordID: String
+        /// "lunch", "lunch-2"
+        public var id: String { slot.text }
+        public let slot: MealSlot
+        /// Em `DayLog`: o da marca que já existe ou o de uma nova.
+        let planned: Planned<MealSlot>
         public let meal: Meal
         public let optionIndex: Int
         public let eaten: DayLog.Eaten?
@@ -12,12 +13,13 @@ public struct DayOverview: Equatable, Sendable {
         public let vitamins: [VitaminEntry]
 
         public var option: MealOption { meal.options[optionIndex] }
-        /// O que mostrar: o que foi comido ou, em aberto, o prato da dieta. De um prato que saiu do cardápio só resta o nome.
+        /// O que mostrar: o que foi comido ou, em aberto, o prato da dieta. Uma marca antiga só tem o nome: os alimentos vêm
+        /// do cardápio, se o prato ainda estiver nele.
         public var dish: MealOption {
-            guard let eaten, eaten.option != option.name || eaten.other != nil else { return option }
-            return eaten.other ?? MealOption(name: eaten.option, items: [])
+            guard let eaten else { return option }
+            return eaten.dish.items.isEmpty && !eaten.isOther && eaten.dish.name == option.name ? option : eaten.dish
         }
-        public var optionName: String { eaten?.option ?? option.name }
+        public var optionName: String { eaten?.dish.name ?? option.name }
         public var kcal: Int { eaten?.kcal ?? option.kcal }
         public var isEaten: Bool { eaten != nil }
         /// Comida ou pulada: não há mais o que decidir.
@@ -26,13 +28,16 @@ public struct DayOverview: Equatable, Sendable {
     }
 
     public struct VitaminEntry: Equatable, Identifiable, Sendable {
-        /// A vitamina e a refeição ("omega-3/lunch"). Excluir uma dose não mexe na outra.
-        public let id: String
-        /// A chave em `DayLog`: a da marca que já existe ou a de uma nova.
-        let recordID: String
+        /// A vitamina e a refeição. Excluir uma dose não mexe na outra.
+        public let slot: DoseSlot
+        /// Em `DayLog`: o da marca que já existe ou o de uma nova.
+        let planned: Planned<DoseSlot>
         public let vitamin: Vitamin
         public let minutes: Int
         public let isTaken: Bool
+
+        /// "omega-3/lunch"
+        public var id: String { slot.text }
     }
 
     public struct VitaminGroup: Equatable, Identifiable, Sendable {
@@ -69,52 +74,46 @@ public struct DayOverview: Equatable, Sendable {
     public let waterMl: Int
 
     public init(plan: DayPlan, weekday: Weekday, log: DayLog) {
-        var keys = UniqueKeys()
-        let planned = plan.meals(on: weekday).map { meal in
-            (key: keys.next(meal.type == .custom ? "custom-" + meal.name.slug : meal.type.rawValue), meal: meal)
-        }
+        var slots = UniqueSlots()
+        let planned = plan.meals(on: weekday).map { (slot: slots.next(MealSlot($0)), meal: $0) }
 
-        var byMeal: [String: [VitaminEntry]] = [:]
+        var byMeal: [MealSlot: [VitaminEntry]] = [:]
         var loose: [Int: [VitaminEntry]] = [:]
         let doses = Self.doses(plan.vitamins, on: weekday, meals: planned.map(\.meal)).map { vitamin, minutes in
             let closest = planned.min { abs($0.meal.minutes - minutes) < abs($1.meal.minutes - minutes) }
-            let meal = closest.flatMap { abs($0.meal.minutes - minutes) <= DayPlan.nearby ? $0.key : nil }
-            return (id: keys.next("\(vitamin.slug)/\(meal ?? "solta")"), vitamin: vitamin, minutes: minutes, meal: meal)
+            let meal = closest.flatMap { abs($0.meal.minutes - minutes) <= DayPlan.nearby ? $0.slot : nil }
+            return (slot: slots.next(DoseSlot(vitamin: vitamin.slug, meal: meal)), vitamin: vitamin, minutes: minutes)
         }
         // Uma marca só vale para a mesma vitamina.
-        var taken: [String: String] = [:]
-        let records = Dictionary(grouping: log.taken) { String($0.prefix { $0 != "/" }) }
-        for (slug, doses) in Dictionary(grouping: doses, by: \.vitamin.slug) {
-            let found = RecordMatcher.match(
-                (records[slug] ?? []).map(log.record), to: doses.map { .init(id: $0.id, minutes: $0.minutes) },
-                window: Self.doseWindow)
-            for (index, key) in found { taken[doses[index].id] = key }
+        var taken: [DoseSlot: Planned<DoseSlot>] = [:]
+        for (vitamin, doses) in Dictionary(grouping: doses, by: \.slot.vitamin) {
+            let marks = log.doses.filter { $0.slot.vitamin == vitamin }
+            let found = RecordMatcher.match(marks, to: doses.map { ($0.slot, $0.minutes) }, window: Self.doseWindow)
+            for (index, mark) in found { taken[doses[index].slot] = marks[mark] }
         }
-        for (id, vitamin, minutes, meal) in doses {
+        for (slot, vitamin, minutes) in doses {
             let entry = VitaminEntry(
-                id: id, recordID: taken[id] ?? log.freeKey(id, at: minutes), vitamin: vitamin, minutes: minutes,
-                isTaken: taken[id] != nil)
-            if let meal { byMeal[meal, default: []].append(entry) } else { loose[minutes, default: []].append(entry) }
+                slot: slot, planned: taken[slot] ?? Planned(slot, at: minutes), vitamin: vitamin, minutes: minutes,
+                isTaken: taken[slot] != nil)
+            if let meal = slot.meal { byMeal[meal, default: []].append(entry) } else { loose[minutes, default: []].append(entry) }
         }
 
         let settled = RecordMatcher.match(
-            log.skipped.union(log.eaten.keys).map(log.record),
-            to: planned.map { .init(id: $0.key, minutes: $0.meal.minutes) }, window: Self.mealWindow)
+            log.meals.map(\.planned), to: planned.map { ($0.slot, $0.meal.minutes) }, window: Self.mealWindow)
 
         self.plan = plan
         meals = planned.enumerated().map { index, item in
-            let (key, meal) = item
-            let record = settled[index]
-            let eaten = record.flatMap { log.eaten[$0] }
+            let (slot, meal) = item
+            let mark = settled[index].map { log.meals[$0] }
             // Trocar o preferido depois de comer não muda o que foi comido.
-            let had = eaten.flatMap { eaten in
-                eaten.other == nil ? meal.options.firstIndex { $0.name == eaten.option } : nil
+            let had = mark?.eaten.flatMap { eaten in
+                eaten.isOther ? nil : meal.options.firstIndex { $0.name == eaten.dish.name }
             }
             let chosen = log.choices[meal.id].flatMap { meal.options.indices.contains($0) ? $0 : nil }
             return MealEntry(
-                id: key, recordID: record ?? log.freeKey(key, at: meal.minutes), meal: meal,
-                optionIndex: had ?? chosen ?? meal.preferredIndex, eaten: eaten,
-                isSkipped: record.map(log.skipped.contains) ?? false, vitamins: byMeal[key] ?? [])
+                slot: slot, planned: mark?.planned ?? Planned(slot, at: meal.minutes), meal: meal,
+                optionIndex: had ?? chosen ?? meal.preferredIndex, eaten: mark?.eaten,
+                isSkipped: mark.map { $0.eaten == nil } ?? false, vitamins: byMeal[slot] ?? [])
         }
         let withMeals = meals.filter { !$0.vitamins.isEmpty }
             .map { VitaminGroup(title: $0.meal.name, minutes: $0.meal.minutes, entries: $0.vitamins, isOutsideMeals: false) }
@@ -123,7 +122,7 @@ public struct DayOverview: Equatable, Sendable {
         }
         vitaminGroups = (withMeals + alone).sorted { $0.minutes < $1.minutes }
         kcalGoal = plan.kcalGoal(on: weekday)
-        kcalEaten = log.eaten.values.reduce(0) { $0 + $1.kcal }
+        kcalEaten = log.eaten.reduce(0) { $0 + $1.kcal }
         waterMl = log.waterMl
     }
 
@@ -139,12 +138,12 @@ public struct DayOverview: Equatable, Sendable {
             .sorted { ($0.1, $0.0.name) < ($1.1, $1.0.name) }
     }
 
-    /// O que está marcado, pela chave em `DayLog`.
-    var marks: [String: String] {
-        let meals = meals.filter(\.isSettled).map { ($0.recordID, $0.meal.name) }
+    /// O que está marcado em `DayLog` e o nome com que aparece.
+    var marks: [AnyHashable: String] {
+        let meals = meals.filter(\.isSettled).map { (AnyHashable($0.planned), $0.meal.name) }
         let taken = vitaminGroups.flatMap { group in
             group.entries.filter(\.isTaken).map {
-                ($0.recordID, group.isOutsideMeals ? $0.vitamin.name : "\($0.vitamin.name) (\(group.title.lowercasedFirst))")
+                (AnyHashable($0.planned), group.isOutsideMeals ? $0.vitamin.name : "\($0.vitamin.name) (\(group.title.lowercasedFirst))")
             }
         }
         return Dictionary(uniqueKeysWithValues: meals + taken)
@@ -198,24 +197,5 @@ public struct DayOverview: Equatable, Sendable {
             defer { position += weight / total }
             return Arc(entry: entry, start: position, end: position + weight / total)
         }
-    }
-}
-
-extension DayLog {
-    fileprivate func record(_ key: String) -> RecordMatcher.Record { .init(key: key, minutes: plannedMinutes[key]) }
-
-    /// A chave de uma marca nova. A de costume pode já ser de uma marca feita em outro horário.
-    fileprivate func freeKey(_ id: String, at minutes: Int) -> String {
-        eaten[id] != nil || skipped.contains(id) || taken.contains(id) ? "\(id)@\(minutes)" : id
-    }
-}
-
-/// "lunch", "lunch-2", "lunch-3"…
-private struct UniqueKeys {
-    private var seen: [String: Int] = [:]
-
-    mutating func next(_ base: String) -> String {
-        seen[base, default: 0] += 1
-        return seen[base]! == 1 ? base : "\(base)-\(seen[base]!)"
     }
 }

@@ -83,7 +83,7 @@ struct DietImporterTests {
         (0.5, "1 pão", "0,5 pão"), (3, "1 pão", "3 pães"),
     ])
     func writesHomeMeasures(quantity: Double, description: String?, expected: String) {
-        #expect(Measure.serving(quantity, description) == expected)
+        #expect(Measure.serving(quantity, description).text == expected)
     }
 }
 

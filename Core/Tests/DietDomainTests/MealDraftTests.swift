@@ -20,20 +20,28 @@ struct MealDraftTests {
         ("2 filés médios", 1, "1 filé médio"), ("2 unidades médias", 1, "1 unidade média"),
     ])
     func quantityChangesTheWords(from: String, to: Double, expected: String) {
-        #expect(FoodPortion(name: "X", amount: from, kcal: 100, proteinG: 10).with(quantity: to).amount == expected)
+        #expect(FoodPortion(name: "X", amount: Amount(from), kcal: 100, proteinG: 10).with(quantity: to).amount.text == expected)
+    }
+
+    @Test(arguments: [
+        ("1.5 fatias", 1.5, "1,5 fatias"), ("1/2 xícara", 0.5, "0,5 xícara"), ("1 1/2 xícara", 1.5, "1,5 xícaras"),
+        ("30g", 30, "30 g"), ("1.500 ml", 1500, "1.500 ml"), ("a gosto", nil, "a gosto"), ("1/0 x", nil, "1/0 x"),
+    ])
+    func readsWhatIsWritten(written: String, quantity: Double?, shown: String) {
+        #expect(Amount(written).quantity == quantity && Amount(written).text == shown)
     }
 
     @Test func caloriesFollowTheQuantity() {
-        let rice = FoodPortion(name: "Arroz", amount: "150 g", kcal: 192, proteinG: 3.75)
+        let rice = FoodPortion(name: "Arroz", amount: Amount("150 g"), kcal: 192, proteinG: 3.75)
         #expect(rice.with(quantity: 75).kcal == 96)
         #expect(rice.with(quantity: 0) == rice)
-        #expect(rice.stepped(up: true).amount == "160 g" && rice.stepped(up: false).amount == "140 g")
-        #expect(rice.with(quantity: 5).stepped(up: false).amount == "5 g")
-        let egg = FoodPortion(name: "Ovo", amount: "1 ovo", kcal: 70, proteinG: 6)
-        #expect(egg.stepped(up: true).amount == "2 ovos")
-        #expect(egg.stepped(up: false).amount == "0,5 ovo")
-        #expect(egg.stepped(up: false).stepped(up: false).amount == "0,5 ovo")
-        #expect(egg.stepped(up: false).stepped(up: true).amount == "1 ovo")
+        #expect(rice.stepped(up: true).amount.text == "160 g" && rice.stepped(up: false).amount.text == "140 g")
+        #expect(rice.with(quantity: 5).stepped(up: false).amount.text == "5 g")
+        let egg = FoodPortion(name: "Ovo", amount: Amount("1 ovo"), kcal: 70, proteinG: 6)
+        #expect(egg.stepped(up: true).amount.text == "2 ovos")
+        #expect(egg.stepped(up: false).amount.text == "0,5 ovo")
+        #expect(egg.stepped(up: false).stepped(up: false).amount.text == "0,5 ovo")
+        #expect(egg.stepped(up: false).stepped(up: true).amount.text == "1 ovo")
     }
 
     @Test func untouchedDraftIsTheSameMeal() {
@@ -74,7 +82,7 @@ struct MealDraftTests {
         draft.dishes.append(DishDraft())
         let plan = try #require(diary.diet?.plans[0])
         #expect(draft.meal == nil && draft.problem(in: plan) == .emptyDish("Prato novo"))
-        let egg = FoodPortion(name: "Ovo mexido", amount: "2 ovos", kcal: 180, proteinG: 12)
+        let egg = FoodPortion(name: "Ovo mexido", amount: Amount("2 ovos"), kcal: 180, proteinG: 12)
         draft.dishes[draft.dishes.count - 1].foods.append(.init(egg))
         #expect(draft.problem(in: plan) == nil)
         #expect(draft.meal?.options.last?.name == "Ovo mexido")

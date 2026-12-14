@@ -126,8 +126,9 @@ public final class AppModel {
 
     private func note(_ action: String) {
         let log = diary.logs[today.key] ?? DayLog()
+        let slots = { (marks: [DayLog.MealMark]) in marks.map(\.planned.slot.text).sorted() }
         writer.note(
-            "\(now().formatted(.iso8601)) \(action) | \(today.key) comidas: \(log.eaten.keys.sorted()), puladas: \(log.skipped.sorted()), tomadas: \(log.taken.sorted()), água: \(log.waterMl)")
+            "\(now().formatted(.iso8601)) \(action) | \(today.key) comidas: \(slots(log.meals.filter { $0.eaten != nil })), puladas: \(slots(log.meals.filter { $0.eaten == nil })), tomadas: \(log.doses.map(\.slot.text).sorted()), água: \(log.waterMl)")
     }
 
     private func downloadPhotos() { photos.download(for: diet?.dishes ?? []) }

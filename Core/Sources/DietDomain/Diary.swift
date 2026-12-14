@@ -49,7 +49,7 @@ public struct Diary: Codable, Equatable, Sendable {
 
     /// Se esta dose foi tomada em outro dia, que pode ter outro cardápio: vale a do horário mais próximo.
     public func isTaken(_ dose: DayOverview.VitaminEntry, on day: CalendarDay) -> Bool {
-        guard logs[day.key]?.taken.isEmpty == false, let overview = overview(of: day) else { return false }
+        guard logs[day.key]?.doses.isEmpty == false, let overview = overview(of: day) else { return false }
         let distance = { (other: DayOverview.VitaminEntry) in abs(other.minutes - dose.minutes) }
         let same = overview.vitamins.filter { $0.vitamin.slug == dose.vitamin.slug && distance($0) <= DayOverview.doseWindow }
         return same.min { distance($0) < distance($1) }?.isTaken == true
@@ -67,7 +67,7 @@ public struct Diary: Codable, Equatable, Sendable {
     public func otherDishes(limit: Int = 6) -> [MealOption] {
         var seen = Set<String>()
         let all = logs.sorted { $0.key > $1.key }
-            .flatMap { $0.value.eaten.sorted { $0.key < $1.key }.compactMap(\.value.other) }
+            .flatMap { $0.value.meals.sorted { $0.planned.slot.text < $1.planned.slot.text }.compactMap(\.eaten).filter(\.isOther).map(\.dish) }
             .filter { seen.insert($0.slug).inserted }
         return Array(all.prefix(limit))
     }
@@ -80,30 +80,24 @@ public struct Diary: Codable, Equatable, Sendable {
 
     /// Marca como comida ou, se ela já foi comida ou pulada, volta a deixar em aberto.
     public mutating func toggleMeal(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
-        record(entry.isSettled ? nil : .init(entry.option), for: entry, on: day)
+        if entry.isSettled { log(day) { $0.unmark(entry.planned) } } else { record(.init(entry.option), for: entry, on: day) }
     }
 
     /// Registra outra coisa no lugar do prato da dieta, que continua igual nos outros dias.
     public mutating func eat(_ other: MealOption, insteadOf entry: DayOverview.MealEntry, on day: CalendarDay) {
-        record(.init(other, insteadOfPlanned: true), for: entry, on: day)
+        record(.init(other, isOther: true), for: entry, on: day)
     }
 
     /// As vitaminas da refeição continuam pendentes.
     public mutating func skipMeal(_ id: DayOverview.MealEntry.ID, on day: CalendarDay) {
         guard let entry = overview(of: day)?.meals.first(where: { $0.id == id }) else { return }
-        log(day) {
-            $0.eaten[entry.recordID] = nil
-            $0.skipped.insert(entry.recordID)
-            $0.plannedMinutes[entry.recordID] = entry.meal.minutes
-        }
+        record(nil, for: entry, on: day)
     }
 
+    /// - Parameter eaten: `nil` quando foi pulada.
     private mutating func record(_ eaten: DayLog.Eaten?, for entry: DayOverview.MealEntry, on day: CalendarDay) {
-        log(day) {
-            $0.eaten[entry.recordID] = eaten
-            $0.skipped.remove(entry.recordID)
-            $0.plannedMinutes[entry.recordID] = eaten == nil ? nil : entry.meal.minutes
-        }
+        let planned = Planned(entry.planned.slot, at: entry.meal.minutes)
+        log(day) { $0.mark(entry.planned, as: .init(planned, eaten: eaten)) }
     }
 
     public mutating func toggleVitamin(_ entry: DayOverview.VitaminEntry, on day: CalendarDay) {
@@ -113,8 +107,8 @@ public struct Diary: Codable, Equatable, Sendable {
     private mutating func setTaken(_ isTaken: Bool, _ entries: [DayOverview.VitaminEntry], on day: CalendarDay) {
         log(day) {
             for entry in entries {
-                if isTaken { $0.taken.insert(entry.recordID) } else { $0.taken.remove(entry.recordID) }
-                $0.plannedMinutes[entry.recordID] = isTaken ? entry.minutes : nil
+                $0.doses.removeAll { $0 == entry.planned }
+                if isTaken { $0.doses.append(Planned(entry.planned.slot, at: entry.minutes)) }
             }
         }
     }
@@ -131,10 +125,8 @@ public struct Diary: Codable, Equatable, Sendable {
     /// Passa para a próxima opção, só neste dia.
     public mutating func swapOption(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
         let next = (entry.optionIndex + 1) % entry.meal.options.count
-        log(day) {
-            $0.choices[entry.meal.id] = next
-            if entry.isEaten { $0.eaten[entry.recordID] = .init(entry.meal.options[next]) }
-        }
+        log(day) { $0.choices[entry.meal.id] = next }
+        if entry.isEaten { record(.init(entry.meal.options[next]), for: entry, on: day) }
     }
 
     public mutating func usePlan(_ id: DayPlan.ID, onlyOn day: CalendarDay) {

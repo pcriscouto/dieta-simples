@@ -35,7 +35,7 @@ import Testing
         func lunch(_ model: AppModel) throws -> DayOverview.MealEntry {
             try #require(model.todayOverview?.meals.first { $0.id == "lunch" })
         }
-        let pizza = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: "1 porção", kcal: 800, proteinG: 0)])
+        let pizza = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: Amount("1 porção"), kcal: 800, proteinG: 0)])
         let planned = try lunch(model).option
         model.skip(try lunch(model), on: model.today)
         #expect(try lunch(model).isSkipped)
@@ -222,7 +222,7 @@ import Testing
                 model.flush()
                 model = AppModel(folder: folder)
             }
-            taken = model.diary.logs[model.today.key]?.taken.count ?? 0
+            taken = model.diary.logs[model.today.key]?.doses.count ?? 0
             #expect(taken == expected)
         }
     }

@@ -51,12 +51,12 @@ struct DiaryTests {
     }
 
     @Test func stepsStaySensible() {
-        let liter = FoodPortion(name: "Leite", amount: "1 l", kcal: 600, proteinG: 30)
-        #expect(liter.stepped(up: true).amount == "2 l")
-        let pinch = FoodPortion(name: "Mel", amount: "0,25 colher", kcal: 10, proteinG: 0)
+        let liter = FoodPortion(name: "Leite", amount: Amount("1 l"), kcal: 600, proteinG: 30)
+        #expect(liter.stepped(up: true).amount.text == "2 l")
+        let pinch = FoodPortion(name: "Mel", amount: Amount("0,25 colher"), kcal: 10, proteinG: 0)
         #expect(pinch.stepped(up: false) == pinch)
         #expect("pastel".plural == "pastéis")
-        #expect(FoodPortion(name: "Pastel", amount: "2 pastéis", kcal: 400, proteinG: 8).with(quantity: 1).amount == "1 pastel")
+        #expect(FoodPortion(name: "Pastel", amount: Amount("2 pastéis"), kcal: 400, proteinG: 8).with(quantity: 1).amount.text == "1 pastel")
     }
 
     @Test func switchingThePlanKeepsWhatWasDone() throws {

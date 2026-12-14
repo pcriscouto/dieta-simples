@@ -20,7 +20,10 @@ let package = Package(
             name: "DietExchangeTests", dependencies: ["DietExchange"], resources: [.process("no-pique-v2.json")]),
         .testTarget(
             name: "DietStorageTests", dependencies: ["DietStorage", "DietExchange"],
-            resources: [.process("dieta-v1.json"), .process("dieta-v1-editada.json"), .process("dieta-v1-editada.txt")]),
+            resources: [
+                .process("dieta-v1.json"), .process("dieta-v1-editada.json"), .process("dieta-v1-editada.txt"),
+                .process("dieta-v2.json"), .process("dieta-v2.txt"),
+            ]),
         .testTarget(name: "DietApplicationTests", dependencies: ["DietApplication", "DietExchange"]),
     ]
 )

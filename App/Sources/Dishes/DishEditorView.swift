@@ -103,8 +103,8 @@ private struct FoodLine: View {
                     .contentShape(.rect)
                     .buttonStyle(.plain)
             }
-            if portion.quantity == nil {
-                Text(portion.amount)
+            if portion.amount.quantity == nil {
+                Text(portion.amount.text)
             } else {
                 HStack(spacing: 8) {
                     step("minus", "Diminuir \(portion.name)", up: false)
@@ -123,7 +123,7 @@ private struct FoodLine: View {
         }
         .padding(.vertical, 12)
         .onAppear(perform: show)
-        .onChange(of: portion.quantity) { if !isTyping { show() } }
+        .onChange(of: portion.amount.quantity) { if !isTyping { show() } }
         .onChange(of: text) { _, text in
             guard isTyping, let quantity = number(in: text), quantity > 0, quantity <= 10_000 else { return }
             portion = portion.with(quantity: quantity)
@@ -148,7 +148,7 @@ private struct FoodLine: View {
                 show()
             } label: {
                 HStack(spacing: 4) {
-                    Text(portion.unit).multilineTextAlignment(.leading)
+                    Text(portion.amount.unitText).multilineTextAlignment(.leading)
                     Image(systemName: "arrow.left.arrow.right").font(.caption.weight(.semibold))
                 }
                 .foregroundStyle(.leaf)
@@ -156,9 +156,9 @@ private struct FoodLine: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(portion.unit). Trocar para \(other.amount)")
+            .accessibilityLabel("\(portion.amount.unitText). Trocar para \(other.amount.text)")
         } else {
-            Text(portion.unit)
+            Text(portion.amount.unitText)
         }
     }
 
@@ -175,9 +175,9 @@ private struct FoodLine: View {
         .disabled(next == portion)
         .opacity(next == portion ? 0.4 : 1)
         .accessibilityLabel(label)
-        .accessibilityValue(portion.amount)
+        .accessibilityValue(portion.amount.text)
     }
 
-    private func show() { text = portion.quantity.map(Format.number) ?? "" }
+    private func show() { text = portion.amount.quantity.map(Format.number) ?? "" }
     private func number(in text: String) -> Double? { Double(text.replacing(",", with: ".")) }
 }

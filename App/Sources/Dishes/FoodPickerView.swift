@@ -103,7 +103,7 @@ struct FoodPickerView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name).font(.body.weight(.semibold))
-                    Text("\(food.amount), \(Format.number(food.kcal.rounded())) kcal").font(.subheadline).foregroundStyle(.muted)
+                    Text("\(food.amount.text), \(Format.number(food.kcal.rounded())) kcal").font(.subheadline).foregroundStyle(.muted)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
@@ -135,13 +135,10 @@ private struct NewFoodView: View {
     private var food: FoodPortion? {
         let clean = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
         guard !clean(name).isEmpty, let calories = number(kcal) else { return nil }
-        let written = clean(amount).isEmpty ? "porção" : clean(amount)
-        let portion = FoodPortion(
-            name: clean(name), amount: written, kcal: calories, proteinG: number(protein) ?? 0)
-        guard let quantity = portion.quantity else {
-            return FoodPortion(name: portion.name, amount: "1 \(written)", kcal: calories, proteinG: portion.proteinG)
-        }
-        return quantity > 0 ? portion : nil
+        var written = Amount(clean(amount).isEmpty ? "1 porção" : clean(amount))
+        if written.quantity == nil { written = Amount("1 \(written.text)") }
+        guard written.value > 0 else { return nil }
+        return FoodPortion(name: clean(name), amount: written, kcal: calories, proteinG: number(protein) ?? 0)
     }
 
     var body: some View {

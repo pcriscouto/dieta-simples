@@ -139,7 +139,7 @@ struct OtherMealView: View {
             }
             Button("Comi, \(Format.number(total)) kcal") {
                 let title = name.uppercasedFirst
-                finish(MealOption(name: title, items: [FoodPortion(name: title, amount: "1 porção", kcal: Double(total), proteinG: 0)]))
+                finish(MealOption(name: title, items: [FoodPortion(name: title, amount: Amount("1 porção"), kcal: Double(total), proteinG: 0)]))
             }
             .display(.title3)
             .buttonStyle(.pill(.filled))

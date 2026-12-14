@@ -18,11 +18,11 @@ public enum FoodCatalog {
         /// Na medida caseira, quando há uma, e em gramas ou mililitros.
         var portions: [FoodPortion] {
             let base = FoodPortion(
-                name: name, amount: isLiquid == true ? "100 ml" : "100 g", kcal: kcal, proteinG: proteinG)
+                name: name, amount: Amount(100, isLiquid == true ? .milliliters : .grams), kcal: kcal, proteinG: proteinG)
             let whole = base.with(quantity: isLiquid == true ? 200 : usualG ?? 100)
             guard let serving, let servingG else { return [whole] }
             return [
-                FoodPortion(name: name, amount: serving, kcal: kcal * servingG / 100, proteinG: proteinG * servingG / 100),
+                FoodPortion(name: name, amount: Amount(serving), kcal: kcal * servingG / 100, proteinG: proteinG * servingG / 100),
                 whole,
             ]
         }
@@ -50,10 +50,10 @@ public enum FoodCatalog {
     /// A mesma comida na outra medida, com cerca das mesmas calorias. `nil` quando só há uma.
     public static func otherMeasure(of food: FoodPortion) -> FoodPortion? {
         guard let portions = common.first(where: { $0[0].name == food.name }), portions.count > 1 else { return nil }
-        let isWhole = food.unit == portions[1].unit
-        guard isWhole || food.unit == portions[0].unit || food.unit == portions[0].unit.plural else { return nil }
+        let isWhole = food.amount.unit == portions[1].amount.unit
+        guard isWhole || food.amount.unit == portions[0].amount.unit else { return nil }
         let other = portions[isWhole ? 0 : 1]
-        guard let quantity = other.quantity, other.kcal > 0 else { return nil }
+        guard let quantity = other.amount.quantity, other.kcal > 0 else { return nil }
         let step = isWhole ? 0.5 : 5
         return other.with(quantity: max((quantity * food.kcal / other.kcal / step).rounded() * step, step))
     }

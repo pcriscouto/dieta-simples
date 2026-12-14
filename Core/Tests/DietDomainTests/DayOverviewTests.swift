@@ -8,9 +8,11 @@ struct DayOverviewTests {
     func overview(_ log: DayLog = DayLog(), plan: DayPlan = Diet.example.plans[0]) -> DayOverview {
         DayOverview(plan: plan, weekday: .wednesday, log: log)
     }
+    func eaten(_ entry: DayOverview.MealEntry) -> DayLog.MealMark { .init(entry.planned, eaten: .init(entry.option)) }
+    func skipped(_ index: Int) -> DayLog.MealMark { .init(overview().meals[index].planned, eaten: nil) }
     func eating(_ count: Int) -> DayLog {
         var log = DayLog()
-        for entry in overview().meals.prefix(count) { log.eaten[entry.id] = .init(entry.option) }
+        for entry in overview().meals.prefix(count) { log.meals.append(eaten(entry)) }
         return log
     }
 
@@ -36,7 +38,7 @@ struct DayOverviewTests {
         var day = overview(log)
         #expect(day.kcalEaten == day.kcalGoal)
         #expect(!day.isComplete)
-        log.taken = Set(day.vitamins.map(\.id))
+        log.doses = day.vitamins.map(\.planned)
         log.waterMl = day.plan.waterMl - 250
         day = overview(log)
         #expect(!day.isComplete && day.missingWaterMl == 250)
@@ -59,9 +61,9 @@ struct DayOverviewTests {
         #expect(next(at: 22) == ids[4])
         // Pulou o pré-treino e o café: depois do almoço vem o lanche, não o que ficou para trás.
         var log = DayLog()
-        log.eaten[ids[2]] = .init(overview().meals[2].option)
+        log.meals = [eaten(overview().meals[2])]
         #expect(next(log, at: 12, 40) == ids[3])
-        log.eaten[ids[4]] = .init(overview().meals[4].option)
+        log.meals.append(eaten(overview().meals[4]))
         #expect(next(log, at: 20) == ids[3])
         #expect(next(eating(5), at: 20) == nil)
     }
@@ -69,18 +71,18 @@ struct DayOverviewTests {
     @Test func skippingMovesOnWithoutCountingAgainstTheDay() {
         let ids = overview().meals.map(\.id)
         var log = DayLog()
-        log.skipped = [ids[2]]
+        log.meals = [skipped(2)]
         #expect(overview(log).nextMeal(at: 12 * 60 + 40)?.id == ids[3])
         // Pular o jantar ao meio-dia não tira o almoço da vez.
-        log.skipped = [ids[4]]
+        log.meals = [skipped(4)]
         #expect(overview(log).nextMeal(at: 12 * 60 + 40)?.id == ids[2])
 
         log = eating(4)
-        log.skipped = [ids[4]]
-        log.taken = Set(overview().vitamins.map(\.id))
+        log.meals.append(skipped(4))
+        log.doses = overview().vitamins.map(\.planned)
         log.waterMl = overview().plan.waterMl
         #expect(overview(log).isComplete && overview(log).nextMeal(at: nil) == nil)
-        log.taken = []
+        log.doses = []
         #expect(!overview(log).isComplete)
         #expect(overview(log).others(than: nil).contains { $0.isSkipped && !$0.pendingVitamins.isEmpty })
     }
@@ -91,11 +93,11 @@ struct DayOverviewTests {
         let doses = overview().vitamins.filter { $0.vitamin.slug == "omega-3" }
         #expect(doses.map(\.id) == ["omega-3/lunch", "omega-3/dinner"])
         var log = DayLog()
-        log.taken = ["omega-3/dinner"]
+        log.doses = [doses[1].planned]
         plan.vitamins.removeAll { $0.id == doses[0].vitamin.id }
         let left = overview(log, plan: plan).vitamins.filter { $0.vitamin.slug == "omega-3" }
         #expect(left.map(\.isTaken) == [true])
-        log.taken = ["omega-3/lunch"]
+        log.doses = [doses[0].planned]
         #expect(overview(log, plan: plan).takenCount == 0)
     }
 

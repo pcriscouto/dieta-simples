@@ -4,7 +4,7 @@ import Testing
 
 /// Uma marca feita não pode sumir porque o cardápio do dia mudou.
 struct RecordKeepingTests {
-    static let dish = MealOption(name: "Prato", items: [FoodPortion(name: "Arroz", amount: "100 g", kcal: 130, proteinG: 2)])
+    static let dish = MealOption(name: "Prato", items: [FoodPortion(name: "Arroz", amount: Amount("100 g"), kcal: 130, proteinG: 2)])
     let today = day(14)
 
     func meal(_ type: MealType, _ name: String, _ minutes: Int) -> Meal {
@@ -46,7 +46,7 @@ struct RecordKeepingTests {
         // Desmarcar no outro cardápio vale para os dois.
         diary.toggleVitamin(other.vitamins[0], on: today)
         diary.toggleMeal(other.meals[1], on: today)
-        #expect(diary.logs[today.key]?.taken == [] && diary.logs[today.key]?.eaten == [:])
+        #expect(diary.logs[today.key]?.meals == [] && diary.logs[today.key]?.doses == [])
         diary.usePlan("rest", onlyOn: today)
         #expect(taken(diary) == [false, false])
     }
@@ -72,7 +72,7 @@ struct RecordKeepingTests {
 
     @Test func keepsPrepositionsOutOfThePlural() {
         #expect("ovo sem casca".plural == "ovos sem casca")
-        let eggs = FoodPortion(name: "Ovo de galinha", amount: "2 ovos sens cascas", kcal: 140, proteinG: 12)
+        let eggs = FoodPortion(name: "Ovo de galinha", amount: Amount("2 ovos sem casca"), kcal: 140, proteinG: 12)
         #expect(eggs.text.replacing("\u{00A0}", with: " ") == "2 ovos sem casca")
     }
 
@@ -86,6 +86,29 @@ struct RecordKeepingTests {
         #expect(diary.marksLost(on: today) { $0.usePlan("training", onlyOn: today) } == ["Jantar"])
         diary.toggleVitamin(day.vitamins[1], on: today)
         #expect(diary.marksLost(on: today) { $0.removeVitamin(day.vitamins[1].vitamin, today: today) } == ["Maca peruana 600 mg (almoço)"])
+    }
+
+    /// O prato comido aparece inteiro mesmo depois de sair da dieta.
+    @Test func whatWasEatenKeepsItsFoods() throws {
+        var diary = started()
+        diary.toggleMeal(try #require(diary.overview(of: today)).meals[0], on: today)
+        var changed = try #require(diary.diet?.plans[0].meals[0])
+        changed = Meal(
+            id: changed.id, type: changed.type, name: changed.name, minutes: changed.minutes,
+            options: [MealOption(name: "Outro", items: [])])
+        diary.save(changed, in: "rest", today: today)
+        #expect(diary.overview(of: today)?.meals[0].dish == Self.dish)
+    }
+
+    /// Dois toques rápidos chegam com a mesma leitura do dia, de antes do primeiro.
+    @Test func markingTwiceFromTheSameReadingLeavesOneMark() throws {
+        var diary = started()
+        let day = try #require(diary.overview(of: today))
+        for _ in 1...2 {
+            diary.toggleMeal(day.meals[0], on: today)
+            diary.toggleVitamin(day.vitamins[0], on: today)
+        }
+        #expect(diary.logs[today.key]?.meals.count == 1 && diary.logs[today.key]?.doses.count == 1)
     }
 
     /// Nada do que se faz com a dieta muda como um dia passado aparece.

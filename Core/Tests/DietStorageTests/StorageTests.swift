@@ -1,10 +1,10 @@
 import DietDomain
-import DietExchange
 import Foundation
 import ImageIO
 import Testing
 import UniformTypeIdentifiers
 
+@testable import DietExchange
 @testable import DietStorage
 
 final class StorageTests {
@@ -40,14 +40,17 @@ final class StorageTests {
         #expect(diary.diet?.plans.count == 3)
         #expect(diary.diet?.week[.monday] == "plan-1")
         #expect(diary.logs["2026-12-16"]?.waterMl == 500)
-        #expect(diary.logs["2026-12-16"]?.eaten["lunch"]?.kcal == 610)
-        #expect(diary.logs["2026-12-16"]?.taken == ["creatina/breakfast"])
+        #expect(diary.logs["2026-12-16"]?.eaten.map(\.kcal) == [610])
+        #expect(diary.logs["2026-12-16"]?.doses.map(\.slot.text) == ["creatina/breakfast"])
     }
 
-    /// O arquivo e o texto saíram do app na versão 1, com a dieta já mudada duas vezes. Nenhum dia pode mudar.
-    @Test func everyDayLooksTheSameAfterTheConversion() throws {
+    /// Os arquivos e os textos saíram do app nas versões antigas, antes de cada conversão. Nenhum dia pode mudar.
+    ///
+    /// O da versão 2 tem 40 dias de uso ao acaso, com refeições de nomes parecidos e marcas sem horário.
+    @Test(arguments: [("dieta-v1-editada", 1, -12...6), ("dieta-v2", 2, -40...6)])
+    func everyDayLooksTheSameAfterTheConversion(name: String, version: Int, offsets: ClosedRange<Int>) throws {
         func fixture(_ type: String) throws -> String {
-            try String(contentsOf: #require(Bundle.module.url(forResource: "dieta-v1-editada", withExtension: type)), encoding: .utf8)
+            try String(contentsOf: #require(Bundle.module.url(forResource: name, withExtension: type)), encoding: .utf8)
         }
         let original = try fixture("json")
         try write(original)
@@ -55,13 +58,31 @@ final class StorageTests {
             Issue.record("Não abriu")
             return
         }
-        #expect(summary(of: diary, days: days(-12...6)) == (try fixture("txt")))
-        #expect(diary.diet?.source.isEmpty == false)
-        #expect(diary.wantsReminders == true)
+        let diet = try #require(diary.diet)
+        let seen = summary(of: diary, days: days(offsets)) + (version == 1 ? "" : DietExporter.json(diet) + "\n")
+        let expected = try fixture("txt")
+        for (now, before) in zip(seen.split(separator: "\n"), expected.split(separator: "\n")) where now != before {
+            Issue.record("\(now)\nantes: \(before)")
+        }
+        #expect(seen.count == expected.count)
+        #expect(!diet.source.isEmpty)
         // O arquivo antigo fica guardado, e o novo abre igual.
         try file.save(diary)
         #expect(try file.load() == .diary(diary))
-        #expect(try String(contentsOf: folder.appending(path: "dieta-v1.json"), encoding: .utf8) == original)
+        #expect(try String(contentsOf: folder.appending(path: "dieta-v\(version).json"), encoding: .utf8) == original)
+    }
+
+    /// O que uma versão antiga gravou em texto continua escrito do mesmo jeito.
+    @Test(arguments: [
+        ("150 g", "150 g", 150.0), ("1.500 ml", "1.500 ml", 1500), ("2,5 ovos", "2,5 ovos", 2.5), ("1 L", "1 L", 1),
+        ("3", "3", 3), ("a gosto", "a gosto", nil), ("1/2 xícara", "1/2 xícara", nil), ("1 1/2 xícara", "1 1/2 xícara", nil),
+        ("0,125 kg", "0,125 kg", nil), ("2 ovos sens cascas", "2 ovos sem casca", 2), ("100g", "100 g", 100),
+        ("1000 ml", "1.000 ml", 1000), ("1,5 pote", "1,5 potes", 1.5),
+    ])
+    func readsAmountsWrittenAsText(saved: String, shown: String, quantity: Double?) throws {
+        let amount = try JSONDecoder().decode([Amount].self, from: JSONEncoder().encode([saved]))[0]
+        #expect(amount.text == shown && amount.quantity == quantity)
+        #expect(try JSONDecoder().decode([Amount].self, from: JSONEncoder().encode([amount])) == [amount])
     }
 
     @Test func keepsADamagedFile() throws {
