@@ -7,6 +7,8 @@ public struct Diary: Codable, Equatable, Sendable {
     public private(set) var diet: Diet?
     /// `CalendarDay.key` → registro.
     public private(set) var logs: [String: DayLog] = [:]
+    /// `nil` enquanto a pessoa não decidiu.
+    public private(set) var wantsReminders: Bool?
 
     public init() {}
 
@@ -40,6 +42,14 @@ public struct Diary: Codable, Equatable, Sendable {
         log(day) { $0.taken.formSymmetricDifference([id]) }
     }
 
+    /// Marca o que ainda falta, sem desmarcar nada. Sem `meal`, só as vitaminas.
+    public mutating func complete(meal: String?, vitamins: [String], on day: CalendarDay) {
+        guard let overview = overview(of: day) else { return }
+        if let entry = overview.meals.first(where: { $0.id == meal }), !entry.isEaten { toggleMeal(entry, on: day) }
+        let known = Set(overview.vitamins.map(\.id)).intersection(vitamins)
+        if !known.isEmpty { log(day) { $0.taken.formUnion(known) } }
+    }
+
     /// Passa para a próxima opção, só neste dia.
     public mutating func swapOption(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
         let next = (entry.optionIndex + 1) % entry.meal.options.count
@@ -70,6 +80,19 @@ public struct Diary: Codable, Equatable, Sendable {
         log(today) { $0.choices[meal] = nil }
     }
 
+    /// Guarda uma refeição nova ou mudada, só neste cardápio. O que já foi comido não muda.
+    public mutating func save(_ meal: Meal, in plan: DayPlan.ID, today: CalendarDay) {
+        guard let index = diet?.plans.firstIndex(where: { $0.id == plan }) else { return }
+        diet?.plans[index].save(meal)
+        log(today) { $0.choices[meal.id] = nil }
+    }
+
+    /// As vitaminas da refeição continuam no cardápio.
+    public mutating func remove(_ meal: Meal.ID, from plan: DayPlan.ID) {
+        guard let index = diet?.plans.firstIndex(where: { $0.id == plan }) else { return }
+        diet?.plans[index].meals.removeAll { $0.id == meal }
+    }
+
     // MARK: Vitaminas
 
     /// Entra em todos os cardápios.
@@ -83,6 +106,10 @@ public struct Diary: Codable, Equatable, Sendable {
     public mutating func removeVitamin(_ vitamin: Vitamin) {
         updatePlans { $0.vitamins.removeAll { $0.slug == vitamin.slug } }
     }
+
+    // MARK: Lembretes
+
+    public mutating func setReminders(_ isOn: Bool) { wantsReminders = isOn }
 
     // MARK: Dieta nova
 

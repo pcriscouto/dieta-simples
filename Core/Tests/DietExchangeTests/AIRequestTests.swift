@@ -19,9 +19,21 @@ struct AIRequestTests {
         }
     }
 
-    @Test func photoRequestListsTheFood() {
-        #expect(
-            AIRequest.photos(of: Diet.example.dishes).contains("- Frango com arroz: arroz, feijão, frango, salada e azeite"))
+    @Test(arguments: [1, 2, 5, 6, 9]) func photoRequestFitsOneImage(count: Int) {
+        let dishes = Array(Diet.example.dishes.prefix(count))
+        let text = AIRequest.photos(of: dishes)
+        #expect(!text.contains("{{"))
+        let included = min(count, PhotoGrid.capacity)
+        for (index, dish) in dishes.enumerated() {
+            let line = (count > 1 ? "\n\(index + 1). " : "\n") + dish.name + ": "
+            #expect(text.contains(line) == (index < included))
+        }
+        #expect(text.contains("vazia") == (count > 1 && included < PhotoGrid.capacity))
+    }
+
+    @Test func photoRequestListsTheFood() throws {
+        let dish = try #require(Diet.example.dishes.first { $0.name == "Frango com arroz" })
+        #expect(AIRequest.photos(of: [dish]).hasSuffix("\nFrango com arroz: arroz, feijão, frango, salada e azeite"))
     }
 
     @Test func untouchedDietGoesAndComesBackTheSame() throws {
@@ -47,5 +59,42 @@ struct AIRequestTests {
         #expect(again.plans[0].meals[2].options[0].name == "Carne com batata-doce")
         #expect(!again.plans.flatMap(\.vitamins).contains { $0.slug == "creatina" })
         #expect(text.contains("- Magnésio, 1 cápsula, junto com: jantar"))
+    }
+
+    /// O que foi mudado à mão volta igual pela IA, e o resto fica como veio.
+    @Test func adjustCarriesEditedMeals() throws {
+        var diary = Diary()
+        diary.use(.example, today: today)
+        let plan = Diet.example.plans[0]
+
+        var lunch = MealDraft(plan.meals[2])
+        lunch.minutes += 30
+        lunch.dishes[0].foods[0].portion = lunch.dishes[0].foods[0].portion.with(quantity: 200)
+        let cheese = try #require(FoodCatalog.search("queijo mus", in: []).first ?? FoodCatalog.search("queijo", in: []).first)
+        lunch.dishes[0].foods.append(.init(cheese))
+        lunch.dishes.append(DishDraft(plan.meals[0].options[0]))
+        diary.save(try #require(lunch.meal), in: plan.id, today: today)
+
+        var snack = MealDraft(newIn: plan)
+        snack.name = "Lanche extra"
+        snack.minutes = 22 * 60 + 45
+        snack.dishes = [DishDraft(plan.meals[1].options[0])]
+        diary.save(try #require(snack.meal), in: plan.id, today: today)
+        diary.remove(plan.meals[0].id, from: plan.id)
+
+        let diet = try #require(diary.diet)
+        let again = try DietImporter.read(DietExporter.json(diet))
+        let (sent, read) = (diet.plans[0], again.plans[0])
+        #expect(read.meals.map(\.name) == sent.meals.map(\.name))
+        #expect(read.meals.map(\.minutes) == sent.meals.map(\.minutes))
+        for (a, b) in zip(sent.meals.flatMap(\.options), read.meals.flatMap(\.options)) {
+            #expect(a.name == b.name && a.kcal == b.kcal)
+            #expect(a.items.map(\.text) == b.items.map(\.text))
+        }
+        #expect(read.vitamins.map(\.moment) == sent.vitamins.map(\.moment))
+        #expect(Array(again.plans.dropFirst()) == Array(Diet.example.plans.dropFirst()))
+        // Só o queijo é novo: o arroz em outra quantidade continua sendo o mesmo alimento.
+        let foods = { (text: String) in try JSONDecoder().decode(DietFile.self, from: Data(text.utf8)).foods?.count ?? 0 }
+        #expect(try foods(again.source) == foods(Diet.example.source) + 1)
     }
 }

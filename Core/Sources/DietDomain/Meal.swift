@@ -41,7 +41,8 @@ public struct Meal: Codable, Equatable, Identifiable, Sendable {
     public private(set) var preferredIndex = 0
 
     public init(
-        id: String, type: MealType, name: String, minutes: Int, days: Set<Weekday> = .everyDay, options: [MealOption]
+        id: String, type: MealType, name: String, minutes: Int, days: Set<Weekday> = .everyDay, options: [MealOption],
+        preferredIndex: Int = 0
     ) {
         precondition(!options.isEmpty, "Refeição sem opções")
         self.id = id
@@ -50,6 +51,7 @@ public struct Meal: Codable, Equatable, Identifiable, Sendable {
         self.minutes = minutes
         self.days = days
         self.options = options
+        prefer(preferredIndex)
     }
 
     mutating func prefer(_ index: Int) {
@@ -92,6 +94,43 @@ public struct FoodPortion: Codable, Equatable, Sendable {
         self.amount = amount
         self.kcal = kcal
         self.proteinG = proteinG
+    }
+
+    /// O número no começo de `amount`. `nil` em "a gosto".
+    public var quantity: Double? {
+        amount.prefixMatch(of: /\d[\d.]*(,\d+)?/).flatMap {
+            Double($0.output.0.replacing(".", with: "").replacing(",", with: "."))
+        }
+    }
+
+    /// A medida sem o número: "g", "fatias".
+    public var unit: String {
+        amount.replacing(/^\d[\d.]*(,\d+)?\s*/, with: "")
+    }
+
+    private var isWeighed: Bool { ["g", "ml", "kg", "l", "mg"].contains(unit.lowercased()) }
+
+    /// A mesma comida em outra quantidade, com as calorias na proporção.
+    public func with(quantity new: Double) -> FoodPortion {
+        guard let quantity, quantity > 0, new > 0 else { return self }
+        let single = quantity > 1 ? unit.singular : unit
+        let name = isWeighed ? unit : new > 1 ? single.plural : single
+        return FoodPortion(
+            name: self.name, amount: name.isEmpty ? Format.number(new) : "\(Format.number(new)) \(name)",
+            kcal: kcal * new / quantity, proteinG: proteinG * new / quantity)
+    }
+
+    /// Um toque em + ou −: de 10 em 10 gramas (5 nas porções pequenas) ou uma medida por vez, com meia no fim.
+    public func stepped(up: Bool) -> FoodPortion {
+        guard let quantity else { return self }
+        let next: Double
+        if isWeighed {
+            let step: Double = quantity < 30 || (quantity == 30 && !up) ? 5 : 10
+            next = up ? (quantity / step).rounded(.down) * step + step : (quantity / step).rounded(.up) * step - step
+        } else {
+            next = up ? quantity.rounded(.down) + 1 : quantity > 1 ? quantity.rounded(.up) - 1 : 0.5
+        }
+        return next > 0 ? with(quantity: next) : self
     }
 
     /// Espaços inseparáveis mantêm a quantidade junto do alimento na quebra de linha.

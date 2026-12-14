@@ -67,6 +67,29 @@ struct ChoiceRow: View {
     }
 }
 
+/// Ao lado de um título que pode ser reescrito.
+struct PencilMark: View {
+    var body: some View {
+        Image(systemName: "pencil").font(.body.weight(.semibold)).foregroundStyle(.leaf).accessibilityHidden(true)
+    }
+}
+
+struct LabeledField: View {
+    let title: String
+    let prompt: String
+    @Binding var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
+            TextField(title, text: $text, prompt: Text(prompt))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 52)
+                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.muted.opacity(0.7), lineWidth: 1.5) }
+        }
+    }
+}
+
 /// O conteúdo de uma folha que sobe de baixo, com a altura do próprio conteúdo.
 struct FittedSheet<Content: View>: View {
     @ViewBuilder let content: Content

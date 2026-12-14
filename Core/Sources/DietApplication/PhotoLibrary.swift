@@ -24,9 +24,18 @@ public final class PhotoLibrary {
 
     public func url(of dish: MealOption) -> URL? { photos[dish.slug] }
 
-    public func set(_ content: Data, for dish: MealOption) async throws(Failure) {
+    public func set(_ content: Data, crop: PhotoCrop = PhotoCrop(), for dish: MealOption) async throws(Failure) {
+        try await set(content, crops: [(dish, crop)])
+    }
+
+    /// Vários pratos da mesma imagem. A tela só muda no fim, com todas as fotos de uma vez.
+    public func set(_ content: Data, crops: [(dish: MealOption, crop: PhotoCrop)]) async throws(Failure) {
+        var saved: [String: URL] = [:]
+        defer { photos.merge(saved) { $1 } }
         do {
-            photos[dish.slug] = try await folder.save(content, for: dish.slug)
+            for (dish, crop) in crops {
+                saved[dish.slug] = try await folder.save(content, crop: crop, for: dish.slug)
+            }
         } catch is PhotoFolder.NotAnImage {
             throw .notAnImage
         } catch {

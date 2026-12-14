@@ -7,6 +7,9 @@ struct MenuView: View {
     @Environment(PhotoLibrary.self) private var photos
     /// Sem toque, o dia de hoje.
     @State private var picked: Weekday?
+    @State private var sheet: (draft: PhotoDraft, dishes: [MealOption?])?
+    @State private var isUnreadable = false
+    @State private var editing: MealEditing?
     let onImport: () -> Void
 
     private var weekday: Weekday { picked ?? model.today.weekday }
@@ -33,6 +36,24 @@ struct MenuView: View {
             .padding(20)
         }
         .scrollIndicators(.hidden)
+        .fullScreenCover(isPresented: Binding { sheet != nil } set: { if !$0 { sheet = nil } }) {
+            if let sheet {
+                PhotoSheetView(image: sheet.draft.image, dishes: sheet.dishes) { crops async throws(PhotoLibrary.Failure) in
+                    try await photos.set(sheet.draft.content, crops: crops)
+                }
+            }
+        }
+        .sheet(item: $editing) { MealEditorView($0, on: weekday) }
+        .alert("Não consegui usar essa imagem", isPresented: $isUnreadable) {
+        } message: {
+            Text("Tente outra imagem.")
+        }
+    }
+
+    private func review(_ content: Data?, dishes: [MealOption?]) {
+        Task {
+            if let draft = await PhotoDraft(content) { sheet = (draft, dishes) } else { isUnreadable = true }
+        }
     }
 
     private func planPicker(selected: DayPlan?) -> some View {
@@ -59,14 +80,22 @@ struct MenuView: View {
             )
             .font(.subheadline)
             .foregroundStyle(.muted)
-            if !missing.isEmpty { PhotoRequestCard(dishes: missing) }
+            if !missing.isEmpty { PhotoRequestCard(missing: missing, onPick: review) }
         }
         VStack(spacing: 0) {
             ForEach(overview.meals) { entry in
                 MealSection(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
                     model.prefer(option, for: entry.meal, in: plan)
+                } onEdit: { dish in
+                    editing = MealEditing(plan: plan, meal: entry.meal, dish: dish)
                 }
             }
+            Button { editing = MealEditing(plan: plan) } label: {
+                Label("Adicionar refeição", systemImage: "plus")
+            }
+            .font(.body.weight(.semibold))
+            .buttonStyle(.pill(.soft))
+            .padding(.top, 20)
         }
     }
 }

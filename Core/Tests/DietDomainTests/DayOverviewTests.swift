@@ -23,19 +23,47 @@ struct DayOverviewTests {
     }
 
     @Test func eatingAdvancesAndKeepsMissedVitaminsVisible() {
-        #expect(overview().nextMeal?.meal.name == "Pré-treino")
+        #expect(overview().nextMeal(at: nil)?.meal.name == "Pré-treino")
         let day = overview(eating(2))
         #expect(day.kcalEaten == 600)
-        #expect(day.nextMeal?.meal.name == "Almoço")
-        let first = day.others(than: day.nextMeal?.id).first
+        #expect(day.nextMeal(at: nil)?.meal.name == "Almoço")
+        let first = day.others(than: day.nextMeal(at: nil)?.id).first
         #expect(first?.pendingVitamins.map(\.vitamin.name) == ["Creatina", "Multivitamínico"])
     }
 
     @Test func completesTheDay() {
-        let day = overview(eating(5))
-        #expect(day.isComplete && day.kcalEaten == day.kcalGoal)
+        var log = eating(5)
+        var day = overview(log)
+        #expect(day.kcalEaten == day.kcalGoal)
+        #expect(!day.isComplete)
+        log.taken = Set(day.vitamins.map(\.id))
+        log.waterMl = day.plan.waterMl - 250
+        day = overview(log)
+        #expect(!day.isComplete && day.missingWaterMl == 250)
+        log.waterMl += 500
+        day = overview(log)
+        #expect(day.isComplete && day.missingWaterMl == 0)
         #expect(abs(day.arcs.last!.end - 1) < 0.0001)
         #expect(zip(day.arcs, day.arcs.dropFirst()).allSatisfy { $0.end == $1.start })
+    }
+
+    /// Pré-treino 06:15, café 08:30, almoço 12:30, lanche 16:00, jantar 19:30.
+    @Test func focusFollowsTheClock() {
+        func next(_ log: DayLog = DayLog(), at hour: Int, _ minute: Int = 0) -> String? {
+            overview(log).nextMeal(at: hour * 60 + minute)?.id
+        }
+        let ids = overview().meals.map(\.id)
+        #expect(next(at: 5) == ids[0])
+        #expect(next(at: 8) == ids[1])
+        #expect(next(at: 14) == ids[2])
+        #expect(next(at: 22) == ids[4])
+        // Pulou o pré-treino e o café: depois do almoço vem o lanche, não o que ficou para trás.
+        var log = DayLog()
+        log.eaten[ids[2]] = .init(overview().meals[2].option)
+        #expect(next(log, at: 12, 40) == ids[3])
+        log.eaten[ids[4]] = .init(overview().meals[4].option)
+        #expect(next(log, at: 20) == ids[3])
+        #expect(next(eating(5), at: 20) == nil)
     }
 
     /// A marca pertence à dose do jantar, exista ou não a do almoço.

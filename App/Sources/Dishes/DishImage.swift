@@ -1,22 +1,77 @@
 import DietApplication
 import DietDomain
+import ImageIO
 import UIKit
 
-/// A foto de um prato: a da pessoa ou da dieta e, na falta delas, uma das que vêm no app com o mesmo nome.
-extension PhotoLibrary {
-    func image(of dish: MealOption) -> UIImage? {
-        url(of: dish).flatMap(ImageCache.image) ?? UIImage(named: "prato-" + dish.slug)
+/// De onde vem a foto de um prato: a da pessoa ou da dieta e, na falta delas, uma das que vêm no app com o mesmo nome.
+enum DishImage: Hashable, Sendable {
+    case file(URL)
+    case bundled(String)
+
+    /// O maior prato do app, na tela mais densa. Decodificar além disso só gastaria memória.
+    private static let maxPixels = 640
+    private static let cache = NSCache<NSString, UIImage>()
+
+    /// Um endereço sempre aponta para a mesma imagem, então nada precisa expirar.
+    private var key: NSString {
+        switch self {
+        case .file(let url): url.path as NSString
+        case .bundled(let name): name as NSString
+        }
+    }
+
+    /// Pronta para desenhar; `nil` se ainda não foi carregada.
+    var loaded: UIImage? { Self.cache.object(forKey: key) }
+
+    /// Lê e decodifica fora da thread principal, para a rolagem nunca esperar uma foto.
+    @discardableResult func load() async -> UIImage? {
+        if let loaded { return loaded }
+        let image: UIImage? =
+            switch self {
+            case .file(let url): await UIImage.reduced(from: url, maxPixels: Self.maxPixels)
+            case .bundled(let name): await UIImage(named: name)?.byPreparingForDisplay()
+            }
+        if let image { Self.cache.setObject(image, forKey: key) }
+        return image
     }
 }
 
-/// Evita ler o disco a cada quadro. Um endereço sempre aponta para a mesma imagem, então nada precisa expirar.
-private enum ImageCache {
-    private static let images = NSCache<NSURL, UIImage>()
+extension UIImage {
+    /// Decodifica fora da thread principal, já no tamanho em que vai aparecer.
+    @concurrent nonisolated static func reduced(from content: Data, maxPixels: Int) async -> UIImage? {
+        decode(CGImageSourceCreateWithData(content as CFData, nil), maxPixels: maxPixels)
+    }
 
-    static func image(at url: URL) -> UIImage? {
-        if let image = images.object(forKey: url as NSURL) { return image }
-        guard let image = UIImage(contentsOfFile: url.path) else { return nil }
-        images.setObject(image, forKey: url as NSURL)
-        return image
+    @concurrent nonisolated static func reduced(from file: URL, maxPixels: Int) async -> UIImage? {
+        decode(CGImageSourceCreateWithURL(file as CFURL, nil), maxPixels: maxPixels)
+    }
+
+    private nonisolated static func decode(_ source: CGImageSource?, maxPixels: Int) -> UIImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+        ]
+        guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        else { return nil }
+        return UIImage(cgImage: image)
+    }
+}
+
+extension PhotoLibrary {
+    /// Só diz qual é a foto; não lê nem decodifica nada.
+    func image(of dish: MealOption) -> DishImage? {
+        if let url = url(of: dish) { return .file(url) }
+        let name = "prato-" + dish.slug
+        return UIImage(named: name) == nil ? nil : .bundled(name)
+    }
+
+    /// Deixa as fotos prontas antes de aparecerem.
+    func preload(_ dishes: [MealOption]) async {
+        for dish in dishes {
+            guard !Task.isCancelled else { return }
+            await image(of: dish)?.load()
+        }
     }
 }

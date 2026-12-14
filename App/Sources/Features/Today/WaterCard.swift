@@ -4,6 +4,8 @@ import SwiftUI
 /// A faixa de água, que enche conforme a meta.
 struct WaterCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Alterna a cada gole: a onda corre para um lado e depois para o outro.
+    @State private var isShifted = false
     let amount: Int
     let goal: Int
     let onAdd: (Int) -> Void
@@ -43,35 +45,33 @@ struct WaterCard: View {
     }
 
     private var water: some View {
-        ZStack {
-            Color.white
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000)
-                Wave(level: min(Double(amount) / Double(max(goal, 1)), 1), phase: reduceMotion ? 0 : time)
-                    .fill(Color.water)
-                    .animation(.spring(duration: 0.9, bounce: 0.35), value: amount)
-            }
+        GeometryReader { proxy in
+            let level = min(Double(amount) / Double(max(goal, 1)), 1)
+            // Cheia ou vazia, a crista fica fora do cartão.
+            let top = level >= 1 ? -Wave.height * 2 : level <= 0 ? proxy.size.height : proxy.size.height * (1 - level)
+            Wave()
+                .fill(Color.water)
+                .frame(width: proxy.size.width + Wave.length, height: proxy.size.height + Wave.height * 4)
+                .offset(y: top)
+                .animation(.spring(duration: 0.9, bounce: 0.35), value: amount)
+                .offset(x: isShifted ? -Wave.length : 0)
+                .animation(.easeOut(duration: 2), value: isShifted)
         }
+        .background(.white)
+        .onChange(of: amount) { if !reduceMotion { isShifted.toggle() } }
     }
 }
 
+/// O desenho é feito uma vez; o movimento só o desloca. Parada, a água não gasta nada.
 private nonisolated struct Wave: Shape {
-    var level: Double
-    let phase: Double
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
-    }
+    static let length = 240.0
+    static let height = 2.5
 
     func path(in rect: CGRect) -> Path {
-        guard level > 0.001 else { return Path() }
-        let top = rect.height * (1 - level)
-        // Cheia, a água fica lisa.
-        let height = level > 0.995 ? 0 : 2.5
-        return Path { path in
+        Path { path in
             path.move(to: CGPoint(x: 0, y: rect.height))
             for x in stride(from: 0, through: rect.width + 6, by: 6) {
-                path.addLine(to: CGPoint(x: x, y: top + sin(x / 38 + phase * 1.8) * height))
+                path.addLine(to: CGPoint(x: x, y: Self.height * (1 + sin(x / Self.length * 2 * .pi))))
             }
             path.addLine(to: CGPoint(x: rect.width + 6, y: rect.height))
             path.closeSubpath()

@@ -18,8 +18,8 @@ struct NewVitaminView: View {
         FittedSheet {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Nova vitamina").display(.title2)
-                field("Nome", "Magnésio", text: $name)
-                field("Dose", "1 cápsula", text: $dose)
+                LabeledField(title: "Nome", prompt: "Magnésio", text: $name)
+                LabeledField(title: "Dose", prompt: "1 cápsula", text: $dose)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Tomar com").font(.subheadline.weight(.semibold))
                     mealPicker
@@ -47,15 +47,5 @@ struct NewVitaminView: View {
         }
         .padding(4)
         .background(Color.soft, in: .capsule)
-    }
-
-    private func field(_ title: String, _ prompt: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
-            TextField(title, text: text, prompt: Text(prompt))
-                .padding(.horizontal, 16)
-                .frame(minHeight: 52)
-                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.muted.opacity(0.7), lineWidth: 1.5) }
-        }
     }
 }

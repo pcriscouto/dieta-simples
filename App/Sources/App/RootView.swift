@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(ReminderCenter.self) private var reminders
     @State private var tab = AppTab.today
     @State private var isImporting = false
 
@@ -22,6 +23,12 @@ struct RootView: View {
         .fullScreenCover(isPresented: $isImporting) {
             ImportView { tab = .today }
         }
+        .task(id: model.diet?.source) {
+            // As de hoje primeiro: são as que aparecem ao abrir.
+            let today = model.todayOverview?.meals.map(\.option) ?? []
+            await model.photos.preload(today + (model.diet?.dishes ?? []))
+        }
+        .onChange(of: reminders.openings) { tab = .today }
         .alert(
             model.notice?.title ?? "", isPresented: Binding { model.notice != nil } set: { if !$0 { model.notice = nil } },
             presenting: model.notice
@@ -39,7 +46,8 @@ struct RootView: View {
 
     @ViewBuilder private var screen: some View {
         switch tab {
-        case .today: TodayView()
+        // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
+        case .today: TodayView().id(reminders.openings)
         case .menu: MenuView { isImporting = true }
         case .vitamins: VitaminsView()
         }

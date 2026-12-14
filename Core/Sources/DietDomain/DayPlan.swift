@@ -42,6 +42,41 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
         meals(on: weekday).reduce(0) { $0 + $1.options[$1.preferredIndex].proteinG }
     }
 
+    /// As calorias do dia com os pratos preferidos.
+    public func kcalPlanned(on weekday: Weekday) -> Int {
+        meals(on: weekday).reduce(0) { $0 + $1.options[$1.preferredIndex].kcal }
+    }
+
+    /// Distância máxima, em minutos, entre a vitamina e a refeição para aparecerem juntas.
+    static let nearby = 45
+
+    /// As vitaminas com hora marcada que são tomadas nesta refeição.
+    public func timedVitamins(with meal: Meal) -> [Vitamin] {
+        vitamins.filter { vitamin in
+            guard case .time(let minutes) = vitamin.moment, let day = vitamin.days.intersection(meal.days).min()
+            else { return false }
+            let distance = { (meal: Meal) in abs(meal.minutes - minutes) }
+            return distance(meal) <= Self.nearby
+                && meals(on: day).min { distance($0) < distance($1) }?.id == meal.id
+        }
+    }
+
+    /// Guarda a refeição, nova ou mudada. As vitaminas tomadas com ela acompanham o horário novo.
+    mutating func save(_ meal: Meal) {
+        guard let index = meals.firstIndex(where: { $0.id == meal.id }) else {
+            meals.append(meal)
+            return
+        }
+        let shift = meal.minutes - meals[index].minutes
+        let together = Set(timedVitamins(with: meals[index]).map(\.id))
+        for v in vitamins.indices where together.contains(vitamins[v].id) {
+            if case .time(let minutes) = vitamins[v].moment {
+                vitamins[v].moment = .time(min(max(minutes + shift, 0), 24 * 60 - 1))
+            }
+        }
+        meals[index] = meal
+    }
+
     public var kind: Kind {
         let text = name.slug
         if ["descanso", "sem-treino", "folga"].contains(where: text.contains) { return .rest }

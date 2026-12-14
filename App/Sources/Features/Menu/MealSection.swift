@@ -6,6 +6,8 @@ struct MealSection: View {
     let meal: Meal
     let vitamins: [String]
     let onPrefer: (Int) -> Void
+    /// Sem posição, a refeição; com ela, um dos pratos.
+    let onEdit: (Int?) -> Void
 
     private let columns = Array(repeating: GridItem(spacing: 8, alignment: .top), count: 2)
 
@@ -14,12 +16,21 @@ struct MealSection: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(meal.name).display(.title3).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(Format.time(meal.minutes)).display(.body).foregroundStyle(.muted)
+                Button { onEdit(nil) } label: {
+                    HStack(spacing: 8) {
+                        Text(Format.time(meal.minutes)).display(.body)
+                        Image(systemName: "pencil").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                    }
+                }
+                .buttonStyle(.pill(.soft, height: 44, fullWidth: false))
+                .accessibilityLabel("Editar \(meal.name), \(Format.time(meal.minutes))")
             }
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(Array(meal.options.enumerated()), id: \.offset) { index, option in
                     DishCard(dish: option, isOn: index == meal.preferredIndex) {
                         withAnimation(.snappy) { onPrefer(index) }
+                    } onEdit: {
+                        onEdit(index)
                     }
                 }
                 // Com um prato só, os ingredientes ocupam o lugar do segundo.

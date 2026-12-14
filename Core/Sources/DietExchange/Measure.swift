@@ -14,22 +14,7 @@ enum Measure {
             noun = String(match.2)
             if base > 1 { return "\(Format.number(total)) \(noun)" }
         }
-        return "\(Format.number(total)) \(total > 1 ? plural(noun) : noun)"
-    }
-
-    /// Flexiona até a primeira preposição: "colher de sopa" → "colheres de sopa".
-    static func plural(_ text: String) -> String {
-        var stopped = false
-        return text.split(separator: " ").map { word in
-            if ["de", "do", "da", "com", "em"].contains(word) { stopped = true }
-            if stopped || word.hasSuffix("s") { return String(word) }
-            if word == "pão" { return "pães" }
-            if word.hasSuffix("ão") { return word.dropLast(2) + "ões" }
-            if word.hasSuffix("r") || word.hasSuffix("z") { return word + "es" }
-            if word.hasSuffix("m") { return word.dropLast() + "ns" }
-            if word.hasSuffix("l") { return word.dropLast() + "is" }
-            return word + "s"
-        }.joined(separator: " ")
+        return "\(Format.number(total)) \(total > 1 ? noun.plural : noun)"
     }
 
     static func dose(_ dose: Double, _ unit: String) -> String {

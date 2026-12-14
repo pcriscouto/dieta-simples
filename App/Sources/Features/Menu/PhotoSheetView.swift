@@ -1,0 +1,100 @@
+import DietApplication
+import DietDomain
+import SwiftUI
+
+/// Confere as fotos separadas de uma imagem só, antes de salvar.
+struct PhotoSheetView: View {
+    private struct Piece: Identifiable {
+        let dish: MealOption
+        var crop: PhotoCrop
+        var id: String { dish.slug }
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    let image: UIImage
+    let onUse: ([(dish: MealOption, crop: PhotoCrop)]) async throws(PhotoLibrary.Failure) -> Void
+
+    @State private var pieces: [Piece]
+    @State private var adjusting: Piece?
+    @State private var isSaving = false
+    @State private var problem: PhotoLibrary.Failure?
+
+    init(
+        image: UIImage, dishes: [MealOption?],
+        onUse: @escaping ([(dish: MealOption, crop: PhotoCrop)]) async throws(PhotoLibrary.Failure) -> Void
+    ) {
+        self.image = image
+        self.onUse = onUse
+        let grid = PhotoGrid(dishes: dishes.count)
+        _pieces = State(
+            initialValue: dishes.enumerated().compactMap { index, dish in
+                guard let dish else { return nil }
+                return Piece(dish: dish, crop: grid.crop(of: index, in: image.size))
+            })
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                VStack(spacing: 6) {
+                    Text("Confira as fotos").display(.title2).accessibilityAddTraits(.isHeader)
+                    Text("Toque em uma foto para ajustar.").font(.subheadline).foregroundStyle(.muted)
+                }
+                LazyVGrid(columns: [GridItem(spacing: 16, alignment: .top), GridItem(alignment: .top)], spacing: 22) {
+                    ForEach(pieces) { piece in
+                        Button { adjusting = piece } label: { label(piece) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Ajustar a foto")
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 10) {
+                Button("Cancelar") { dismiss() }.buttonStyle(.pill(.soft))
+                Button(pieces.count == 1 ? "Usar foto" : "Usar \(pieces.count) fotos", action: use)
+                    .buttonStyle(.pill(.filled))
+            }
+            .display(.headline)
+            .disabled(isSaving)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(.ground)
+        }
+        .foregroundStyle(.ink)
+        .background(.ground)
+        .fullScreenCover(item: $adjusting) { piece in
+            PhotoFramingView(dish: piece.dish.name, image: image, crop: piece.crop) { crop in
+                if let index = pieces.firstIndex(where: { $0.id == piece.id }) { pieces[index].crop = crop }
+            }
+        }
+        .photoProblem($problem)
+    }
+
+    private func label(_ piece: Piece) -> some View {
+        VStack(spacing: 8) {
+            Color.soft
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    GeometryReader { CroppedImage(image: image, crop: piece.crop, side: $0.size.width) }
+                }
+                .clipShape(.circle)
+            Text(piece.dish.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+        }
+        .contentShape(.rect)
+    }
+
+    private func use() {
+        isSaving = true
+        Task {
+            do throws(PhotoLibrary.Failure) {
+                try await onUse(pieces.map { ($0.dish, $0.crop) })
+                dismiss()
+            } catch {
+                problem = error
+                isSaving = false
+            }
+        }
+    }
+}

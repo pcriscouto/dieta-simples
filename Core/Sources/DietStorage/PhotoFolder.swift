@@ -1,3 +1,4 @@
+import DietDomain
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -22,9 +23,9 @@ public struct PhotoFolder: Sendable {
         }
     }
 
-    /// Reduz, grava e apaga a foto anterior do prato.
-    public func save(_ content: Data, for slug: String) async throws -> URL {
-        let jpeg = try Self.reduced(content)
+    /// Recorta, reduz, grava e apaga a foto anterior do prato.
+    public func save(_ content: Data, crop: PhotoCrop = PhotoCrop(), for slug: String) async throws -> URL {
+        let jpeg = try Self.reduced(content, to: crop)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let old = all()[slug]
         let new = folder.appending(path: "\(slug)~\(UUID().uuidString.prefix(8)).jpg")
@@ -37,19 +38,46 @@ public struct PhotoFolder: Sendable {
         if let photo = all()[slug] { try FileManager.default.removeItem(at: photo) }
     }
 
-    private static func reduced(_ content: Data) throws -> Data {
+    /// Só o recorte, em quadrado, sem transparência e com no máximo `maxPixels` de lado.
+    private static func reduced(_ content: Data, to crop: PhotoCrop) throws -> Data {
+        guard let source = CGImageSourceCreateWithData(content as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Double,
+            let height = properties[kCGImagePropertyPixelHeight] as? Double, width > 0, height > 0
+        else { throw NotAnImage() }
+        // O bastante para o recorte, e não a imagem inteira, chegar a `maxPixels`.
+        let needed = Double(maxPixels) * max(width, height) / min(width, height) * crop.zoom
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceThumbnailMaxPixelSize: Int(min(needed.rounded(.up), max(width, height))),
         ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw NotAnImage()
+        }
+        let size = CGSize(width: image.width, height: image.height)
+        let rect = crop.rect(in: size)
+        let side = max(1, min(Int(rect.width.rounded()), maxPixels))
         let result = NSMutableData()
-        guard let source = CGImageSourceCreateWithData(content as CFData, nil),
-            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+        guard
+            let context = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
             let destination = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil)
         else { throw NotAnImage() }
+        let scale = Double(side) / rect.width
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        context.interpolationQuality = .high
+        // O Core Graphics conta o eixo vertical de baixo para cima.
+        context.draw(
+            image,
+            in: CGRect(
+                x: -rect.minX * scale, y: -(size.height - rect.maxY) * scale,
+                width: size.width * scale, height: size.height * scale))
+        guard let square = context.makeImage() else { throw NotAnImage() }
         CGImageDestinationAddImage(
-            destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+            destination, square, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw NotAnImage() }
         return result as Data
     }

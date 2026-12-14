@@ -87,6 +87,10 @@ struct DietBuilder {
         }
     }
 
+    static func vitaminID(plan: String, supplement: Int, schedule: Int) -> String {
+        "\(plan)/vit-\(supplement + 1)-\(schedule + 1)"
+    }
+
     private mutating func vitamins(_ supplements: [DietFile.Supplement], id: String, plan: String) -> [Vitamin] {
         var vitamins: [Vitamin] = []
         for (index, supplement) in supplements.enumerated() {
@@ -94,7 +98,7 @@ struct DietBuilder {
                 guard let minutes = minutes(schedule.time, at: "\(plan), \(supplement.name)") else { continue }
                 vitamins.append(
                     Vitamin(
-                        id: "\(id)/vit-\(index + 1)-\(turn + 1)", name: supplement.name,
+                        id: Self.vitaminID(plan: id, supplement: index, schedule: turn), name: supplement.name,
                         dose: Measure.dose(supplement.dose, supplement.doseUnit), moment: .time(minutes),
                         days: schedule.days.weekdays))
             }
@@ -133,7 +137,7 @@ struct DietBuilder {
         return MealOption(name: option.name, items: portions, imageURL: image)
     }
 
-    private static func portion(of food: DietFile.Food, _ item: DietFile.Item) -> FoodPortion? {
+    static func portion(of food: DietFile.Food, _ item: DietFile.Item) -> FoodPortion? {
         guard item.quantity > 0 else { return nil }
         // Quantas vezes a base (100 g, 100 ml ou uma porção) cabe na quantidade.
         let factor: Double? =

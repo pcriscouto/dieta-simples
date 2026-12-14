@@ -10,6 +10,39 @@ extension String {
     }
 
     public var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    public var uppercasedFirst: String { prefix(1).uppercased() + dropFirst() }
+
+    /// Uma medida no plural: "colher de sopa" → "colheres de sopa".
+    public var plural: String {
+        inflected { word in
+            if word.hasSuffix("s") { return word }
+            if word == "pão" { return "pães" }
+            if word.hasSuffix("ão") { return word.dropLast(2) + "ões" }
+            if word.hasSuffix("r") || word.hasSuffix("z") { return word + "es" }
+            if word.hasSuffix("m") { return word.dropLast() + "ns" }
+            if word.hasSuffix("l") { return word.dropLast() + "is" }
+            return word + "s"
+        }
+    }
+
+    /// O caminho de volta de `plural`.
+    var singular: String {
+        inflected { word in
+            if !word.hasSuffix("s") || word.hasSuffix("ês") || ["pires", "lápis"].contains(word) { return word }
+            for (end, single) in [("ões", "ão"), ("ães", "ão"), ("res", "r"), ("zes", "z"), ("ns", "m"), ("ais", "al")]
+            where word.hasSuffix(end) { return word.dropLast(end.count) + single }
+            return String(word.dropLast())
+        }
+    }
+
+    /// Flexiona até a primeira preposição.
+    private func inflected(_ change: (String) -> String) -> String {
+        var stopped = false
+        return split(separator: " ").map { word in
+            if ["de", "do", "da", "com", "em"].contains(word) || word.hasPrefix("(") { stopped = true }
+            return stopped ? String(word) : change(String(word))
+        }.joined(separator: " ")
+    }
 }
 
 extension [String] {

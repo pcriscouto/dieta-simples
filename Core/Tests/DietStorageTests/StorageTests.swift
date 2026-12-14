@@ -75,15 +75,58 @@ final class StorageTests {
         #expect(photos.all().isEmpty)
     }
 
-    func picture(side: Int) -> Data {
+    /// Uma imagem deitada, metade vermelha e metade azul: o recorte decide qual cor fica.
+    @Test func keepsOnlyTheChosenSquare() async throws {
+        let size = CGSize(width: 800, height: 400)
+        let content = png(width: 800, height: 400) { context in
+            context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 400, height: 400))
+            // No Core Graphics, y = 200 é a metade de cima.
+            context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+            context.fill(CGRect(x: 400, y: 200, width: 400, height: 200))
+        }
+        let photos = PhotoFolder(folder: folder)
+        var crop = PhotoCrop()
+        crop.move(by: CGSize(width: 900, height: 0), frame: 300, in: size)
+        let left = try await photos.save(content, crop: crop, for: "prato")
+        #expect(try width(of: left) == 400)
+        #expect(try color(of: left) == [255, 0, 0])
+
+        crop.setZoom(2, in: size)
+        crop.move(by: CGSize(width: -9000, height: 9000), frame: 300, in: size)
+        let topRight = try await photos.save(content, crop: crop, for: "prato")
+        #expect(try width(of: topRight) == 200)
+        #expect(try color(of: topRight) == [0, 0, 255])
+
+        // O que era transparente vira branco, e não preto.
+        crop.move(by: CGSize(width: 0, height: -9000), frame: 300, in: size)
+        #expect(try color(of: await photos.save(content, crop: crop, for: "prato")) == [255, 255, 255])
+    }
+
+    func picture(side: Int) -> Data { png(width: side, height: side) { _ in } }
+
+    func png(width: Int, height: Int, draw: (CGContext) -> Void) -> Data {
         let context = CGContext(
-            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        draw(context)
         let data = NSMutableData()
         let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(destination, context.makeImage()!, nil)
         CGImageDestinationFinalize(destination)
         return data as Data
+    }
+
+    /// A cor do meio, arredondada para o JPEG não atrapalhar.
+    func color(of url: URL) throws -> [Int] {
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel.prefix(3).map { $0 < 8 ? 0 : $0 > 247 ? 255 : Int($0) }
     }
 
     func width(of url: URL) throws -> Int {

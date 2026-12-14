@@ -61,15 +61,24 @@ struct VitaminsView: View {
     private func group(_ group: DayOverview.VitaminGroup) -> some View {
         VStack(spacing: 6) {
             HStack {
-                Text(group.title).display(.headline).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(group.title).display(.headline).accessibilityAddTraits(.isHeader)
+                    Text(Format.time(group.minutes)).font(.subheadline).foregroundStyle(.muted)
+                }
                 Spacer()
-                Text(Format.time(group.minutes)).display(.callout)
+                if group.entries.count > 1, !group.isTaken {
+                    Button("Tomei todas") { withAnimation(.snappy) { model.take(group, on: model.today) } }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.leaf)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Tomei todas, \(group.title)")
+                }
             }
             .padding(.bottom, 2)
             ForEach(group.entries) { entry in
                 VitaminRow(
                     entry: entry, week: model.week.map { model.diary.isTaken(entry.id, on: $0) },
-                    onToggle: { model.toggle(entry) }, onRemove: { removing = entry.vitamin })
+                    onToggle: { model.toggle(entry, on: model.today) }, onRemove: { removing = entry.vitamin })
             }
         }
     }

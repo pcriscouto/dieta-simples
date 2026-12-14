@@ -23,12 +23,27 @@ public enum AIRequest: CaseIterable, Sendable {
         }
     }
 
-    /// Pedido de fotos, no mesmo estilo para todos os pratos.
+    /// Pedido de uma imagem só, com até `PhotoGrid.capacity` pratos; `PhotoGrid` sabe recortar o resultado.
     public static func photos(of dishes: [MealOption]) -> String {
-        let list = dishes.map { dish in
-            "- \(dish.name): " + dish.items.map(\.name.lowercasedFirst).joinedInPortuguese
+        let dishes = dishes.prefix(PhotoGrid.capacity)
+        let grid = PhotoGrid(dishes: dishes.count)
+        let list = dishes.enumerated().map { index, dish in
+            (grid.cells > 1 ? "\(index + 1). " : "") + "\(dish.name): "
+                + dish.items.map(\.name.lowercasedFirst).joinedInPortuguese
         }
-        return Resource.text("pedido-fotos").replacing("{{PRATOS}}", with: list.joined(separator: "\n"))
+        let empty =
+            switch grid.cells - dishes.count {
+            case 0: ""
+            case 1: " A última célula fica vazia, só com o fundo."
+            case let count: " As últimas \(count) células ficam vazias, só com o fundo."
+            }
+        return Resource.text(grid.cells > 1 ? "pedido-fotos" : "pedido-foto")
+            .replacing("{{QUANTOS}}", with: "\(dishes.count)")
+            .replacing("{{COLUNAS}}", with: "\(grid.columns)")
+            .replacing("{{LINHAS}}", with: "\(grid.rows)")
+            .replacing("{{CELULAS}}", with: "\(grid.cells)")
+            .replacing("{{VAZIAS}}", with: empty)
+            .replacing("{{PRATOS}}", with: list.joined(separator: "\n"))
     }
 
     /// Devolve os problemas da importação para a IA corrigir.

@@ -19,7 +19,7 @@ Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela,
 | `DietExchange` | Conversa com a IA: pedidos, importação, exportação | `DietDomain` |
 | `DietDomain` | Regras: dieta, dia, vitaminas, textos em português | nada |
 
-O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary` e grava, e a tela lê de volta um `DayOverview`.
+O caminho de uma ação: a tela chama o `AppModel`, ele muda o `Diary`, e a tela lê de volta um `DayOverview`. A gravação vem depois, fora da thread principal (`DiaryWriter`).
 
 ## Telas
 
@@ -34,11 +34,14 @@ Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisa
 
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro: `Diary`.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
+- **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
+- **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
+- **Lembretes:** o que avisar e quando, em `Reminder`; a entrega ao iOS e as respostas, em `App/ReminderCenter`.
 - **O que é gravado:** leia o comentário de `DiaryFile`. O teste com `dieta-v1.json` protege quem já usa o app.
 
 ## Dados
 
-`dieta.json` guarda a dieta e o histórico. A pasta `fotos` guarda as fotos próprias, e o nome do arquivo diz de que prato é. Um arquivo ilegível é guardado, nunca sobrescrito.
+`dieta.json` guarda a dieta e o histórico. A pasta `fotos` guarda as fotos próprias, já recortadas em quadrado (`PhotoCrop`; `PhotoGrid` separa uma imagem com vários pratos), e o nome do arquivo diz de que prato é. Um arquivo ilegível é guardado, nunca sobrescrito.
 
 A dieta entra por um JSON `liferoutine.diet`, versões 1 a 4, o mesmo do No Pique.

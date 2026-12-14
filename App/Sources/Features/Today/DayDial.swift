@@ -1,10 +1,11 @@
 import DietDomain
 import SwiftUI
 
-/// O prato da vez dentro do aro do dia. Sem prato, a meta foi batida.
+/// O prato da vez dentro do aro do dia. Sem prato, todas as refeições foram feitas.
 struct DayDial: View {
     let day: DayOverview
     let dish: MealOption?
+    let size: CGFloat
 
     var body: some View {
         ZStack {
@@ -19,21 +20,21 @@ struct DayDial: View {
                     goalReached.transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
-            .containerRelativeFrame(.horizontal) { width, _ in size(in: width) * 0.74 }
+            .frame(width: size * 0.74)
         }
-        .containerRelativeFrame(.horizontal) { width, _ in size(in: width) }
+        .frame(width: size)
     }
 
-    private func size(in width: CGFloat) -> CGFloat { min(width - 90, 300) }
-
     private var goalReached: some View {
-        Circle().fill(Color.leaf).overlay {
-            VStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 52, weight: .bold))
-                Text("Meta batida").display(.title2)
+        Circle().fill(day.isComplete ? Color.leaf : .white).overlay {
+            VStack(spacing: size * 0.03) {
+                Image(systemName: day.isComplete ? "checkmark" : "fork.knife").font(.system(size: size * 0.17, weight: .bold))
+                Text(day.isComplete ? "Meta batida" : "Tudo comido").display(.title3).lineLimit(1).minimumScaleFactor(0.5)
             }
-            .foregroundStyle(.white)
+            .padding(.horizontal, size * 0.09)
+            .foregroundStyle(day.isComplete ? .white : .leaf)
         }
+        .animation(.spring(duration: 0.5), value: day.isComplete)
     }
 }
 

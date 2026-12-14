@@ -28,8 +28,10 @@ public struct DayOverview: Equatable, Sendable {
         public let title: String
         public let minutes: Int
         public let entries: [VitaminEntry]
+        public let isOutsideMeals: Bool
 
         public var id: String { "\(minutes)-\(title)" }
+        public var isTaken: Bool { entries.allSatisfy(\.isTaken) }
     }
 
     /// Um pedaço do aro do dia, em frações da volta.
@@ -39,8 +41,8 @@ public struct DayOverview: Equatable, Sendable {
         public let end: Double
     }
 
-    /// Distância máxima, em minutos, entre a vitamina e a refeição para aparecerem juntas.
-    static let nearby = 45
+    /// Antecedência, em minutos, com que a próxima refeição já entra em destaque.
+    static let lead = 30
 
     public let plan: DayPlan
     public let meals: [MealEntry]
@@ -49,6 +51,7 @@ public struct DayOverview: Equatable, Sendable {
     public let kcalGoal: Int
     /// Inclui refeições marcadas que o cardápio atual não tem, para a conta do dia não encolher numa troca.
     public let kcalEaten: Int
+    public let waterMl: Int
 
     public init(plan: DayPlan, weekday: Weekday, log: DayLog) {
         var keys = UniqueKeys()
@@ -60,7 +63,7 @@ public struct DayOverview: Equatable, Sendable {
         var loose: [Int: [VitaminEntry]] = [:]
         for (vitamin, minutes) in Self.doses(plan.vitamins, on: weekday, meals: planned.map(\.meal)) {
             let closest = planned.min { abs($0.meal.minutes - minutes) < abs($1.meal.minutes - minutes) }
-            let meal = closest.flatMap { abs($0.meal.minutes - minutes) <= Self.nearby ? $0.key : nil }
+            let meal = closest.flatMap { abs($0.meal.minutes - minutes) <= DayPlan.nearby ? $0.key : nil }
             let id = keys.next("\(vitamin.slug)/\(meal ?? "solta")")
             let entry = VitaminEntry(id: id, vitamin: vitamin, minutes: minutes, isTaken: log.taken.contains(id))
             if let meal { byMeal[meal, default: []].append(entry) } else { loose[minutes, default: []].append(entry) }
@@ -74,11 +77,14 @@ public struct DayOverview: Equatable, Sendable {
                 vitamins: byMeal[key] ?? [])
         }
         let withMeals = meals.filter { !$0.vitamins.isEmpty }
-            .map { VitaminGroup(title: $0.meal.name, minutes: $0.meal.minutes, entries: $0.vitamins) }
-        let alone = loose.map { VitaminGroup(title: "Fora das refeições", minutes: $0, entries: $1) }
+            .map { VitaminGroup(title: $0.meal.name, minutes: $0.meal.minutes, entries: $0.vitamins, isOutsideMeals: false) }
+        let alone = loose.map {
+            VitaminGroup(title: "Fora das refeições", minutes: $0, entries: $1, isOutsideMeals: true)
+        }
         vitaminGroups = (withMeals + alone).sorted { $0.minutes < $1.minutes }
         kcalGoal = plan.kcalGoal(on: weekday)
         kcalEaten = log.eaten.values.reduce(0) { $0 + $1.kcal }
+        waterMl = log.waterMl
     }
 
     /// As vitaminas do dia com o horário resolvido, em ordem.
@@ -96,8 +102,29 @@ public struct DayOverview: Equatable, Sendable {
     public var vitamins: [VitaminEntry] { vitaminGroups.flatMap(\.entries) }
     public var takenCount: Int { vitamins.count { $0.isTaken } }
     public var eatenCount: Int { meals.count { $0.isEaten } }
-    public var nextMeal: MealEntry? { meals.first { !$0.isEaten } }
-    public var isComplete: Bool { !meals.isEmpty && nextMeal == nil }
+    public var pendingVitamins: [VitaminEntry] { vitamins.filter { !$0.isTaken } }
+    public var missingWaterMl: Int { max(plan.waterMl - waterMl, 0) }
+
+    /// Refeições, vitaminas e água: o dia só fecha com as três.
+    public var isComplete: Bool { progress == 1 }
+
+    /// De 0 a 1. Cada refeição e cada vitamina vale um; a água vale um, na proporção do que foi bebido.
+    public var progress: Double {
+        let water = plan.waterMl > 0 ? min(Double(waterMl) / Double(plan.waterMl), 1) : 1
+        return (Double(eatenCount + takenCount) + water) / Double(meals.count + vitamins.count + 1)
+    }
+
+    /// A refeição da vez. Uma refeição pulada não segura as seguintes: só volta quando não há outra depois dela.
+    ///
+    /// - Parameter minutes: a hora de agora; `nil` num dia que já passou.
+    public func nextMeal(at minutes: Int?) -> MealEntry? {
+        let left = meals.filter { !$0.isEaten }
+        guard let minutes else { return left.first }
+        let lastEaten = meals.last { $0.isEaten }?.meal.minutes ?? -1
+        let ahead = left.filter { $0.meal.minutes > lastEaten }
+        let candidates = ahead.isEmpty ? left : ahead
+        return candidates.last { $0.meal.minutes <= minutes + Self.lead } ?? candidates.first
+    }
 
     /// As demais refeições: primeiro as que deixaram vitamina para trás, depois as que faltam, por fim as concluídas.
     public func others(than id: MealEntry.ID?) -> [MealEntry] {

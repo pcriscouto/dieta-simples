@@ -2,16 +2,19 @@ import DietApplication
 import DietDomain
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Um prato do cardápio. Cuida também da foto dele: escolher, colar e remover.
+/// Um prato do cardápio. Cuida também da foto dele: escolher, colar, encaixar e remover.
 struct DishCard: View {
     @Environment(PhotoLibrary.self) private var photos
     @State private var isPickingPhoto = false
     @State private var pickedItem: PhotosPickerItem?
-    @State private var photoProblem: PhotoLibrary.Failure?
+    @State private var draft: PhotoDraft?
+    @State private var isUnreadable = false
     let dish: MealOption
     let isOn: Bool
     let onPick: () -> Void
+    let onEdit: () -> Void
 
     private let shape = RoundedRectangle(cornerRadius: 26)
 
@@ -41,10 +44,11 @@ struct DishCard: View {
         .overlay { if isOn { shape.strokeBorder(.leaf, lineWidth: 2.5) } }
         .contentShape(.contextMenuPreview, shape)
         .contextMenu {
+            Button("Editar prato", systemImage: "pencil", action: onEdit)
             Button("Escolher foto", systemImage: "photo") { isPickingPhoto = true }
             Button("Colar foto", systemImage: "doc.on.clipboard") {
-                let content = UIPasteboard.general.image?.jpegData(compressionQuality: 0.95)
-                Task { await setPhoto(content) }
+                let content = UIPasteboard.general.photo
+                Task { await frame(content) }
             }
             if photos.url(of: dish) != nil {
                 Button("Remover foto", systemImage: "trash", role: .destructive) { photos.remove(dish) }
@@ -54,22 +58,30 @@ struct DishCard: View {
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
             pickedItem = nil
-            Task { await setPhoto(try? await item.loadTransferable(type: Data.self)) }
+            Task { await frame(try? await item.loadTransferable(type: Data.self)) }
         }
-        .alert(
-            "Não consegui usar essa foto",
-            isPresented: Binding { photoProblem != nil } set: { if !$0 { photoProblem = nil } }, presenting: photoProblem
-        ) { _ in
+        .fullScreenCover(item: $draft) { draft in
+            PhotoFramingView(dish: dish.name, image: draft.image) { crop async throws(PhotoLibrary.Failure) in
+                try await photos.set(draft.content, crop: crop, for: dish)
+            }
+        }
+        .alert("Não consegui usar essa foto", isPresented: $isUnreadable) {
         } message: {
-            Text($0 == .cannotSave ? "Verifique se há espaço livre no iPhone." : "Tente outra imagem.")
+            Text("Tente outra imagem.")
         }
     }
 
-    private func setPhoto(_ content: Data?) async {
-        guard let content else {
-            photoProblem = .notAnImage
-            return
-        }
-        do { try await photos.set(content, for: dish) } catch { photoProblem = error }
+    /// Abre a imagem para a pessoa encaixar o prato no círculo.
+    private func frame(_ content: Data?) async {
+        draft = await PhotoDraft(content)
+        isUnreadable = draft == nil
+    }
+}
+
+extension UIPasteboard {
+    /// O arquivo como foi copiado; só converte quando não há um formato pronto.
+    fileprivate var photo: Data? {
+        data(forPasteboardType: UTType.png.identifier) ?? data(forPasteboardType: UTType.jpeg.identifier)
+            ?? image?.jpegData(compressionQuality: 0.95)
     }
 }

@@ -16,7 +16,7 @@ struct FocusedMeal: View {
             Text(entry.option.name).display(.title).accessibilityAddTraits(.isHeader)
             Text(entry.option.summary).font(.subheadline).foregroundStyle(.muted)
             actions.padding(.top, 8)
-            if !entry.vitamins.isEmpty { vitamins.padding(.top, 4) }
+            VitaminChips(entries: entry.vitamins, onToggle: onVitamin).padding(.top, 4)
         }
         .multilineTextAlignment(.center)
     }
@@ -37,17 +37,31 @@ struct FocusedMeal: View {
             }
         }
     }
+}
 
-    private var vitamins: some View {
-        FlowLayout(alignment: .center) {
-            ForEach(entry.vitamins) { vitamin in
-                Button { withAnimation(.snappy) { onVitamin(vitamin) } } label: {
-                    Label(vitamin.vitamin.name, systemImage: vitamin.isTaken ? "checkmark.circle.fill" : "circle")
-                        .font(.subheadline.weight(.semibold))
+/// Vitaminas para marcar com um toque.
+struct VitaminChips: View {
+    let entries: [DayOverview.VitaminEntry]
+    /// Complemento do nome, por dose: "Ômega 3, jantar".
+    var repeated: [DayOverview.VitaminEntry.ID: String] = [:]
+    let onToggle: (DayOverview.VitaminEntry) -> Void
+
+    var body: some View {
+        if !entries.isEmpty {
+            FlowLayout(alignment: .center) {
+                ForEach(entries) { entry in
+                    Button { withAnimation(.snappy) { onToggle(entry) } } label: {
+                        Label(title(entry), systemImage: entry.isTaken ? "checkmark.circle.fill" : "circle")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.pill(entry.isTaken ? .filled : .white, height: 44, fullWidth: false))
+                    .accessibilityAddTraits(entry.isTaken ? .isSelected : [])
                 }
-                .buttonStyle(.pill(vitamin.isTaken ? .filled : .white, height: 44, fullWidth: false))
-                .accessibilityAddTraits(vitamin.isTaken ? .isSelected : [])
             }
         }
+    }
+
+    private func title(_ entry: DayOverview.VitaminEntry) -> String {
+        repeated[entry.id].map { "\(entry.vitamin.name), \($0)" } ?? entry.vitamin.name
     }
 }
