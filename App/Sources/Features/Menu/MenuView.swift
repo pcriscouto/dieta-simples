@@ -14,7 +14,7 @@ struct MenuView: View {
     let onImport: () -> Void
 
     private enum Sheet: Identifiable {
-        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders, chatGPT
+        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders, chatGPT, about
 
         var id: String {
             switch self {
@@ -24,6 +24,7 @@ struct MenuView: View {
             case .photos: "fotos"
             case .reminders: "lembretes"
             case .chatGPT: "ChatGPT"
+            case .about: "sobre"
             }
         }
     }
@@ -53,6 +54,7 @@ struct MenuView: View {
                 Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
                 Button("Lembretes", systemImage: "bell") { sheet = .reminders }
                 if chatGPT.isConnected { Button("Conta do ChatGPT", systemImage: "person.crop.circle") { sheet = .chatGPT } }
+                Button("Sobre o app", systemImage: "info.circle") { sheet = .about }
             } label: {
                 Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
                     .frame(width: 44, height: 44).background(.white, in: .circle)
@@ -118,6 +120,7 @@ struct MenuView: View {
         case .photos: PhotoRequestSheet(dishes: model.diet?.dishes ?? [])
         case .reminders: RemindersSheet()
         case .chatGPT: ChatGPTSheet()
+        case .about: AboutSheet()
         }
     }
 }

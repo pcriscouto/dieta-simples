@@ -166,6 +166,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor private func sendTextToChatGPT(_ app: XCUIApplication) {
         tap(app.buttons["Importar minha dieta"])
         tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Concordar e entrar"])
         tap(app.buttons["Entendi"])
         tap(button(app, "Colar um texto"))
         app.typeText("Café: 2 ovos")
@@ -204,6 +205,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Mais opções"])
         tap(app.buttons["Importar dieta"])
         tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Concordar e entrar"])
         tap(app.buttons["Entendi"])
         tap(app.buttons["Fechar"])
         return app
@@ -378,6 +380,7 @@ final class MainPathsTests: XCTestCase {
         let app = open(["DIETA_CHATGPT": diet(notes: "[\"Usei 2.100 kcal.\"]")])
         tap(app.buttons["Importar minha dieta"])
         tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Concordar e entrar"])
         tap(app.buttons["Entendi"])
         tap(button(app, "Montar do zero"))
         tap(app.buttons["Perder gordura"])
