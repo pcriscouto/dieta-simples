@@ -4,7 +4,7 @@
 Dieta Simples: Cardápio com IA
 
 ## Subtítulo
-Refeições, água e vitaminas
+Simplificando sua dieta com IA
 
 ## Texto promocional
 Mande o PDF da sua dieta e receba o cardápio pronto, com fotos, horários, calorias e macros. Comeu, tocou, pronto.
