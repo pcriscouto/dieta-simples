@@ -1,0 +1,5 @@
+- Esta é uma mensagem única: o app lê a sua resposta sozinho e ninguém vai responder a uma pergunta. Decida o que faltar e conte em "notes".
+- Responda só com o JSON inteiro, do primeiro "{" ao último "}", sem bloco de código e sem texto em volta.
+- JSON estrito: aspas duplas retas, sem comentários, sem reticências, sem vírgula sobrando.
+- "notes", na raiz do JSON e depois de "plans": lista de frases curtas, em português simples, com o que você precisou supor ou não conseguiu ler, por exemplo "O lanche estava sem horário. Usei 16:00.". Fale da dieta, nunca do JSON. Lista vazia quando não houver nada.
+- Se não houver uma dieta para ler, não invente: responda com uma frase curta dizendo o que faltou, sem JSON.

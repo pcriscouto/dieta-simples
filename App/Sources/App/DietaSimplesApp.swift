@@ -1,4 +1,6 @@
+import ChatGPT
 import DietApplication
+import DietExchange
 import SwiftUI
 
 @main
@@ -12,11 +14,16 @@ struct DietaSimplesApp: App {
                 .environment(delegate.model)
                 .environment(delegate.model.photos)
                 .environment(delegate.reminders)
+                .environment(delegate.chatGPT)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { delegate.model.flush() }
                     guard phase == .active else { return }
                     delegate.model.refresh()
+                    delegate.chatGPT.load()
                     delegate.reminders.clearDelivered()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    delegate.chatGPT.resumeSignIn()
                 }
                 // O único endereço é o do toque num widget ou numa Atividade ao Vivo.
                 .onOpenURL { _ in delegate.reminders.openToday() }
@@ -32,11 +39,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     let reminders: ReminderCenter
     private let widgets: WidgetFeed
     let model: AppModel
+    let chatGPT = Launch.chatGPT
 
     override init() {
         let reminders = ReminderCenter()
         self.reminders = reminders
-        model = AppModel(folder: Launch.folder, now: Launch.now)
+        model = AppModel(folder: Launch.folder, now: Launch.now, fetchProduct: Launch.fetchProduct, complete: MacroFiller.fill)
         let widgets = WidgetFeed(model: model)
         self.widgets = widgets
         super.init()

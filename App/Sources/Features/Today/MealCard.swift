@@ -8,6 +8,9 @@ struct MealCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let entry: DayOverview.MealEntry
     let isCompact: Bool
+    let places: PlatePlaces
+    /// O prato saiu daqui e está indo para a faixa do dia.
+    let isLanding: Bool
     let onToggle: () -> Void
     let onChange: () -> Void
     let onVitamins: () -> Void
@@ -80,7 +83,9 @@ struct MealCard: View {
                     Plate(dish: entry.dish)
                         .frame(width: plate, height: plate)
                         .shadow(color: .ink.opacity(0.18), radius: 13, y: 8)
-                        .opacity(entry.isSkipped ? 0.45 : 1)
+                        .opacity(isLanding ? 0 : entry.isSkipped ? 0.45 : 1)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places.inCard[entry.id] = $0 }
+                        .onDisappear { places.inCard[entry.id] = nil }
                         .offset(x: 82)
                         .id(entry.dish.slug)
                         .transition(.scale(scale: 0.9).combined(with: .opacity))

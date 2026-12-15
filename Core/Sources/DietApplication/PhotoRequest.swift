@@ -5,10 +5,15 @@ public struct PhotoRequest: Equatable {
     public let missing: [MealOption]
     /// Os que cabem numa imagem.
     public let batch: [MealOption]
+    /// Os que o iOS cria de uma vez.
+    public let studio: [MealOption]
 
-    public init(missing: [MealOption]) {
+    /// - Parameter refused: os nomes (`slug`) que o iOS recusou. Ficam por último, para não travar os outros.
+    public init(missing: [MealOption], refused: Set<String> = []) {
         self.missing = missing
         batch = Array(missing.prefix(PhotoGrid.capacity))
+        let accepted = missing.filter { !refused.contains($0.slug) }
+        studio = Array((accepted.isEmpty ? missing : accepted).prefix(PhotoGrid.studioCapacity))
     }
 
     /// O que guardar ao copiar o pedido, para reconhecer a imagem quando ela voltar.
@@ -23,6 +28,10 @@ public struct PhotoRequest: Equatable {
     }
 
     public var title: String { missing.count.counted("prato sem foto", "pratos sem foto") }
+
+    public var createTitle: String {
+        studio.count == 1 ? "Criar foto" : "Criar \(studio.count) fotos"
+    }
 
     public var copyTitle: String {
         missing.count > batch.count ? "Copiar pedido de \(batch.count) fotos" : "Copiar pedido"

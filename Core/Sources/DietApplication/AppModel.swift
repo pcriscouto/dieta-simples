@@ -30,9 +30,19 @@ public final class AppModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var effects: [@MainActor (Change) -> Void] = []
     @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private let products: ProductBase
+    @ObservationIgnored private let complete: (inout Diary) -> Void
 
-    public init(folder: URL, now: @escaping () -> Date = { .now }) {
+    /// - Parameters:
+    ///   - fetchProduct: troca a internet nos testes.
+    ///   - complete: preenche, ao abrir, o que um arquivo antigo não guardava. Só é gravado junto com a próxima mudança.
+    public init(
+        folder: URL, now: @escaping () -> Date = { .now }, fetchProduct: ProductBase.Fetch? = nil,
+        complete: @escaping (inout Diary) -> Void = { _ in }
+    ) {
+        self.complete = complete
         self.now = now
+        products = fetchProduct.map(ProductBase.init) ?? ProductBase()
         file = DiaryFile(folder: folder)
         writer = DiaryWriter(file: file)
         photos = PhotoLibrary(folder: folder.appending(path: "fotos", directoryHint: .isDirectory))
@@ -53,6 +63,21 @@ public final class AppModel {
     ///   - opened: a refeição aberta pelo toque.
     public func todayState(on day: CalendarDay?, opened: DayOverview.MealEntry.ID?) -> TodayState {
         TodayState(diary, day: day ?? today, today: today, tomorrow: upcoming[1], minutes: minutes, opened: opened)
+    }
+
+    /// O que se sabe de um código de barras, para conferir antes de adicionar. O que a pessoa já conferiu vem primeiro.
+    public func foodForm(for code: Barcode) async -> FoodForm {
+        if let known = diary.createdFood(code) { return FoodForm(known, code: code) }
+        do {
+            return FoodForm(try await products.product(code), code: code)
+        } catch {
+            return FoodForm(offline: code)
+        }
+    }
+
+    /// Os últimos dias, com hoje no fim.
+    public func lastDays(_ count: Int) -> [CalendarDay] {
+        CalendarDay.days(1 - count...0, from: now(), calendar: Clock.calendar)
     }
 
     // MARK: Ciclo de vida
@@ -84,6 +109,7 @@ public final class AppModel {
                 notice = .recovered
             case .damaged: notice = .startedOver
             }
+            complete(&diary)
             isLoaded = true
             announce(.opened)
         } catch {
@@ -159,7 +185,7 @@ private struct Clock {
     let minutes: Int
 
     /// Sempre o calendário gregoriano: a chave do registro não pode mudar com um ajuste do iPhone.
-    private static var calendar: Calendar {
+    static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         return calendar

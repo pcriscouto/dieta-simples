@@ -1,0 +1,3 @@
+- Converse comigo antes, se precisar. Quando a dieta estiver pronta, responda com o JSON inteiro num único bloco ```json, do primeiro "{" ao último "}".
+- JSON estrito: aspas duplas retas, sem comentários, sem reticências, sem vírgula sobrando.
+- Se eu pedir uma mudança depois, entregue o JSON inteiro de novo, nunca só o trecho.

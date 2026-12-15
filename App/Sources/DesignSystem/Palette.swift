@@ -12,6 +12,13 @@ extension ShapeStyle where Self == Color {
     static var water: Color { Color(hex: 0xB5DCF3) }
     /// O botão da água.
     static var deepWater: Color { Color(hex: 0x14587F) }
+
+    // As da comida, só no prato vivo que aparece enquanto o ChatGPT responde.
+    static var tomato: Color { Color(hex: 0xE8623D) }
+    static var saffron: Color { Color(hex: 0xF4B04A) }
+    static var avocado: Color { Color(hex: 0xA5C66B) }
+    static var beet: Color { Color(hex: 0xB5446E) }
+    static var cream: Color { Color(hex: 0xFFF0D2) }
 }
 
 extension Color {

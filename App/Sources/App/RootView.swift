@@ -1,3 +1,4 @@
+import ChatGPT
 import DietApplication
 import SwiftUI
 
@@ -5,24 +6,35 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(ReminderCenter.self) private var reminders
     @State private var tab = AppTab.today
-    @State private var isImporting = false
+    @Environment(ChatGPTSession.self) private var chatGPT
+    /// Aqui para continuar respondendo com outra aba aberta. Some quando o app fecha.
+    @State private var conversation = Conversation()
+    @State private var importing: Importing?
+
+    /// Trazer uma dieta, ou mudar a atual com um pedido que já vem pronto da Conversa.
+    private struct Importing: Identifiable {
+        let id = UUID()
+        var source: DietSource?
+    }
 
     var body: some View {
         @Bindable var model = model
         Group {
             if model.diet == nil {
-                WelcomeView { isImporting = true }
+                WelcomeView { importing = Importing() }
             } else {
-                screen.safeAreaInset(edge: .bottom, spacing: 0) { TabBar(selection: $tab) }
+                screens
             }
         }
         .background(Color.ground)
         .tint(.leaf)
         .foregroundStyle(.ink)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .fullScreenCover(isPresented: $isImporting) {
-            ImportView { tab = .today }
+        .fullScreenCover(item: $importing) { importing in
+            ImportView(request: importing.source) { tab = .today }
         }
+        // Saiu da conta ou entrou com outra: a conversa era dela.
+        .onChange(of: chatGPT.email) { old, _ in if old != nil { conversation.clear() } }
         .task(id: model.diet?.source) {
             // As de hoje primeiro: são as que aparecem ao abrir.
             let today = model.todayOverview?.meals.map(\.option) ?? []
@@ -44,13 +56,30 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder private var screen: some View {
-        switch tab {
-        // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
-        case .today: TodayView().id(reminders.openings)
-        case .menu: MenuView { isImporting = true }
-        case .vitamins: VitaminsView()
+    /// O menu é o do iOS, de vidro: o conteúdo rola por baixo, e ele se recolhe ao descer.
+    private var screens: some View {
+        TabView(selection: $tab) {
+            Tab(value: AppTab.today) {
+                // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
+                TodayView().id(reminders.openings).background(Color.ground)
+            } label: { AppTab.today.label }
+            Tab(value: AppTab.menu) {
+                MenuView { importing = Importing() }.background(Color.ground)
+            } label: { AppTab.menu.label }
+            Tab(value: AppTab.vitamins) {
+                VitaminsView().background(Color.ground)
+            } label: { AppTab.vitamins.label }
+            // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
+            if chatGPT.isConnected || tab == .chat {
+                Tab(value: AppTab.chat) {
+                    ChatView(conversation: conversation) { request in
+                        if let diet = model.diet { importing = Importing(source: .correction(request, of: diet)) }
+                    }
+                    .toolbarVisibility(conversation.isWriting || conversation.isTalking ? .hidden : .automatic, for: .tabBar)
+                } label: { AppTab.chat.label }
+            }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
     }
 }
 

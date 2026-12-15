@@ -14,6 +14,8 @@ public struct Diary: Codable, Equatable, Sendable {
     public private(set) var wantsReminders: Bool?
     /// `nil` nos arquivos de antes dos ajustes, e enquanto nada foi mudado.
     private var reminderChoices: ReminderSettings?
+    /// `nil` nos arquivos de antes dos alimentos criados, e enquanto não há nenhum.
+    private var ownFoods: [CreatedFood]?
 
     public init() {}
 
@@ -166,6 +168,50 @@ public struct Diary: Codable, Equatable, Sendable {
         log(today) { $0.choices[meal.id] = nil }
     }
 
+    /// Volta um cardápio inteiro a como era. As escolhas de hoje nas refeições que mudam deixam de valer.
+    mutating func replace(_ plan: DayPlan, today: CalendarDay) {
+        let current = diet?.plan(plan.id)?.meals ?? []
+        changePlan(plan.id, from: today) { $0 = plan }
+        log(today) { for meal in current where !plan.meals.contains(meal) { $0.choices[meal.id] = nil } }
+    }
+
+    /// Acrescenta o prato no fim das opções das refeições que ainda não têm um com o mesmo nome.
+    public mutating func add(_ idea: OptionIdea, today: CalendarDay) {
+        changeMeals(of: idea, today: today) { meal in
+            guard !meal.options.contains(where: { $0.slug == idea.dish.slug }) else { return nil }
+            return meal.with(options: meal.options + [idea.dish], preferredIndex: meal.preferredIndex)
+        }
+    }
+
+    /// Tira das opções um prato acrescentado. Se ele já foi mudado ou é o único, fica.
+    public mutating func remove(_ idea: OptionIdea, today: CalendarDay) {
+        var removed: [Meal.ID: Int] = [:]
+        changeMeals(of: idea, today: today) { meal in
+            guard meal.options.count > 1, let index = meal.options.lastIndex(of: idea.dish) else { return nil }
+            removed[meal.id] = index
+            var options = meal.options
+            options.remove(at: index)
+            let preferred = meal.preferredIndex
+            return meal.with(options: options, preferredIndex: preferred == index ? 0 : preferred > index ? preferred - 1 : preferred)
+        }
+        // A escolha de hoje é uma posição: acompanha as que andaram.
+        log(today) { log in
+            for (meal, index) in removed {
+                guard let choice = log.choices[meal], choice >= index else { continue }
+                log.choices[meal] = choice == index ? nil : choice - 1
+            }
+        }
+    }
+
+    private mutating func changeMeals(of idea: OptionIdea, today: CalendarDay, _ change: (Meal) -> Meal?) {
+        for place in idea.places {
+            changePlan(place.plan, from: today) { plan in
+                guard let index = plan.meals.firstIndex(where: { $0.id == place.meal }), let new = change(plan.meals[index]) else { return }
+                plan.meals[index] = new
+            }
+        }
+    }
+
     /// As vitaminas da refeição continuam no cardápio.
     public mutating func remove(_ meal: Meal.ID, from plan: DayPlan.ID, today: CalendarDay) {
         changePlan(plan, from: today) { $0.meals.removeAll { $0.id == meal } }
@@ -183,6 +229,27 @@ public struct Diary: Codable, Equatable, Sendable {
     /// Sai de todos os cardápios e horários. O que já foi tomado continua no registro.
     public mutating func removeVitamin(_ vitamin: Vitamin, today: CalendarDay) {
         changePlans(from: today) { $0.vitamins.removeAll { $0.slug == vitamin.slug } }
+    }
+
+    // MARK: Alimentos criados
+
+    /// Do mais recente ao mais antigo. Continuam quando a dieta é trocada.
+    public var createdFoods: [CreatedFood] { ownFoods ?? [] }
+
+    public func createdFood(_ code: Barcode) -> FoodPortion? { createdFoods.first { $0.code == code.digits }?.food }
+
+    /// Guarda para as próximas buscas, no lugar do que tinha o mesmo código ou, sem código, o mesmo nome.
+    public mutating func remember(_ food: FoodPortion, code: Barcode? = nil) {
+        let others = createdFoods.filter {
+            $0.code == nil ? $0.food.name.slug != food.name.slug : $0.code != code?.digits
+        }
+        ownFoods = [CreatedFood(food: food, code: code?.digits)] + others
+    }
+
+    /// Os pratos que já usam o alimento não mudam.
+    public mutating func forgetFood(named name: String) {
+        let others = createdFoods.filter { $0.food.name.slug != name.slug }
+        ownFoods = others.isEmpty ? nil : others
     }
 
     // MARK: Lembretes
@@ -217,6 +284,39 @@ public struct Diary: Codable, Equatable, Sendable {
     }
 
     // MARK: Apoio
+
+    /// Passa por todos os alimentos guardados, também os dos dias passados.
+    mutating func rewriteFoods(_ change: (FoodPortion) -> FoodPortion) {
+        func dish(_ dish: MealOption) -> MealOption {
+            MealOption(name: dish.name, items: dish.items.map(change), imageURL: dish.imageURL)
+        }
+        func diet(_ diet: Diet) -> Diet {
+            var diet = diet
+            for p in diet.plans.indices {
+                for m in diet.plans[p].meals.indices {
+                    let meal = diet.plans[p].meals[m]
+                    diet.plans[p].meals[m] = meal.with(options: meal.options.map(dish), preferredIndex: meal.preferredIndex)
+                }
+            }
+            return diet
+        }
+        for index in versions.indices { versions[index].diet = diet(versions[index].diet) }
+        previousDiet = previousDiet.map(diet)
+        ownFoods = ownFoods?.map { CreatedFood(food: change($0.food), code: $0.code) }
+        logs = logs.mapValues { log in
+            var log = log
+            for index in log.meals.indices {
+                if let eaten = log.meals[index].eaten { log.meals[index].eaten?.dish = dish(eaten.dish) }
+            }
+            return log
+        }
+    }
+
+    /// Só os da dieta atual, sem começar uma versão nova.
+    mutating func rewritePlans(_ change: (inout DayPlan) -> Void) {
+        guard let last = versions.indices.last else { return }
+        for index in versions[last].diet.plans.indices { change(&versions[last].diet.plans[index]) }
+    }
 
     private mutating func log(_ day: CalendarDay, _ change: (inout DayLog) -> Void) {
         var log = logs[day.key] ?? DayLog()

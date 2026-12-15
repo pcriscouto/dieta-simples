@@ -11,6 +11,8 @@ struct DietFile: Decodable {
         var basis: String
         var kcal: Double
         var proteinG: Double
+        var carbsG: Double?
+        var fatG: Double?
         var servingDescription: String?
         var servingSize: Double?
     }
@@ -43,7 +45,12 @@ struct DietFile: Decodable {
         var schedules: [Schedule]
     }
     struct PlanInfo: Decodable { var name: String }
-    struct Targets: Decodable { var kcal: Double? }
+    struct Targets: Decodable {
+        var kcal: Double?
+        var proteinG: Double?
+        var carbsG: Double?
+        var fatG: Double?
+    }
     struct Hydration: Decodable { var dailyMl: Int }
     struct Body: Decodable {
         var plan: PlanInfo?

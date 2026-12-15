@@ -1,0 +1,149 @@
+import DietDomain
+import Foundation
+
+/// Uma resposta da Conversa: o texto e os cartões que o app desenha embaixo dele.
+public struct ChatAnswer: Equatable, Sendable {
+    public let text: String
+    /// O nome da refeição cujo registro da semana vale mostrar. Os números são do app.
+    public var week: String?
+    /// Uma mudança pronta para aceitar. Vazia quando não há.
+    public var changes: [MealChange] = []
+    /// Pratos para somar às opções de uma refeição, cada um com o próprio botão.
+    public var options: [OptionIdea] = []
+    /// Os alimentos das mudanças e das opções que o app não conhece.
+    public var estimated: [String] = []
+    /// Uma mudança maior, que pede a dieta inteira de novo.
+    public var adjust: String?
+    /// Respostas prontas para a próxima fala.
+    public var replies: [String] = []
+    /// Veio um cartão que não dá para usar.
+    public var isBroken = false
+
+    private static let fence = "```"
+
+    /// O texto de uma resposta que ainda está chegando, sem o trecho que é só para o app.
+    public static func text(of answer: String) -> String {
+        let text = answer.range(of: fence).map { answer[..<$0.lowerBound] } ?? answer[...]
+        return String(text).trimmingCharacters(in: .whitespacesAndNewlines.union(["`"]))
+    }
+
+    public init(_ answer: String, diet: Diet?, own: [FoodPortion]) {
+        text = Self.text(of: answer)
+        guard let fence = answer.range(of: Self.fence) else { return }
+        let rest = answer[fence.upperBound...]
+        guard let start = rest.firstIndex(of: "{"), let end = rest.lastIndex(of: "}"), start < end,
+            let cards = try? JSONDecoder().decode(Cards.self, from: Data(rest[start...end].utf8))
+        else {
+            isBroken = true
+            return
+        }
+        week = cards.week.flatMap(Self.clean)
+        adjust = diet == nil ? nil : cards.adjust.flatMap(Self.clean)
+        replies = Array((cards.replies ?? []).compactMap(Self.clean).filter { $0.count <= 40 }.prefix(3))
+        if let wanted = cards.options {
+            if let diet, let resolved = Self.resolve(wanted, in: diet, own: own) {
+                (options, estimated) = resolved
+            } else {
+                isBroken = true
+            }
+        }
+        guard let wanted = cards.changes, !wanted.isEmpty else { return }
+        if let diet, let resolved = Self.resolve(wanted, in: diet, own: own) {
+            changes = resolved.0
+            estimated += resolved.1.filter { !estimated.contains($0) }
+        } else {
+            isBroken = true
+        }
+    }
+
+    private static func clean(_ text: String) -> String? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    private struct Cards: Decodable {
+        var week: String?
+        var changes: [Change]?
+        var options: Options?
+        var adjust: String?
+        var replies: [String]?
+    }
+
+    private struct Change: Decodable {
+        var plan: String
+        var meal: String
+        var time: String?
+        var replaces: String?
+        var dish: AnsweredDish?
+    }
+
+    private struct Options: Decodable {
+        struct Place: Decodable {
+            var plan: String
+            var meal: String
+        }
+        var meals: [Place]
+        var dishes: [AnsweredDish]
+    }
+
+    private static func resolve(_ wanted: Options, in diet: Diet, own: [FoodPortion]) -> ([OptionIdea], [String])? {
+        let places = wanted.meals.map { OptionIdea.Place(plan: $0.plan, meal: $0.meal) }
+        let exists = { (place: OptionIdea.Place) in diet.plan(place.plan)?.meals.contains { $0.id == place.meal } == true }
+        let read = wanted.dishes.prefix(5).map { $0.read(own: own) }
+        guard !places.isEmpty, places.allSatisfy(exists), !read.isEmpty, !read.contains(where: { $0 == nil }) else { return nil }
+        var seen = Set<String>()
+        var estimated: [String] = []
+        let ideas = read.compactMap { $0 }.filter { seen.insert($0.dish.slug).inserted }.map { dish, unknown in
+            estimated += unknown.filter { !estimated.contains($0) }
+            return OptionIdea(places: places, dish: dish)
+        }
+        return (ideas, estimated)
+    }
+
+    /// Ou todas as mudanças servem, ou nenhuma: aceitar metade surpreenderia.
+    private static func resolve(_ wanted: [Change], in diet: Diet, own: [FoodPortion]) -> ([MealChange], [String])? {
+        var plans = diet.plans
+        var estimated: [String] = []
+        var touched: [(plan: Int, meal: Int)] = []
+        for change in wanted {
+            guard let plan = plans.firstIndex(where: { $0.id == change.plan }),
+                let index = plans[plan].meals.firstIndex(where: { $0.id == change.meal })
+            else { return nil }
+            let meal = plans[plan].meals[index]
+            var minutes = meal.minutes
+            var options = meal.options
+            if let time = change.time {
+                guard let new = Self.minutes(time) else { return nil }
+                minutes = new
+            }
+            if let dish = change.dish {
+                guard let read = dish.read(own: own) else { return nil }
+                let place = change.replaces.flatMap { name in options.firstIndex { $0.slug == name.slug } } ?? meal.preferredIndex
+                options[place] = read.dish
+                estimated += read.estimated.filter { !estimated.contains($0) }
+            }
+            plans[plan].meals[index] = Meal(
+                id: meal.id, type: meal.type, name: meal.name, minutes: minutes, days: meal.days, options: options,
+                preferredIndex: meal.preferredIndex)
+            if !touched.contains(where: { $0 == (plan, index) }) { touched.append((plan, index)) }
+        }
+        let changes = touched.map { plan, meal in
+            MealChange(plan: plans[plan].id, before: diet.plans[plan].meals[meal], after: plans[plan].meals[meal])
+        }.filter { $0.before != $0.after }
+        // Duas refeições na mesma hora não cabem no dia.
+        let clashes = changes.contains { change in
+            change.before.minutes != change.after.minutes
+                && plans.first { $0.id == change.plan }!.meals.contains {
+                    $0.id != change.after.id && $0.minutes == change.after.minutes && !$0.days.isDisjoint(with: change.after.days)
+                }
+        }
+        return changes.isEmpty || clashes ? nil : (changes, estimated)
+    }
+
+    private static func minutes(_ time: String) -> Int? {
+        guard let match = time.wholeMatch(of: /(\d{1,2}):(\d{2})/), let hour = Int(match.1), let minute = Int(match.2),
+            hour < 24, minute < 60
+        else { return nil }
+        return hour * 60 + minute
+    }
+}

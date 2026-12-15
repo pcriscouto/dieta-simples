@@ -6,7 +6,26 @@ public enum AIRequest: CaseIterable, Sendable {
     case transcribe, create, adjust
 
     public func text(for diet: Diet?) -> String {
-        Resource.text("pedido").replacing("{{TAREFA}}", with: task(for: diet))
+        Self.request(task(for: diet), delivery: "entrega-conversa")
+    }
+
+    /// Para o ChatGPT ligado ao app: uma mensagem só, sem conversa. A dieta vai junto, em PDF, foto ou texto.
+    public static let reading = request(Resource.text("pedido-ler"), delivery: "entrega-no-app")
+
+    /// Para o ChatGPT ligado ao app: monta do zero, a partir das respostas da pessoa.
+    public static let creating = request(Resource.text("pedido-montar"), delivery: "entrega-no-app")
+
+    /// Para o ChatGPT ligado ao app. O que mudar vai na mensagem da pessoa.
+    public static func correcting(_ diet: Diet) -> String {
+        request(Resource.text("pedido-corrigir") + attached(diet), delivery: "entrega-no-app")
+    }
+
+    private static func request(_ task: String, delivery: String) -> String {
+        Resource.text("pedido").replacing("{{ENTREGA}}", with: Resource.text(delivery)).replacing("{{TAREFA}}", with: task)
+    }
+
+    private static func attached(_ diet: Diet) -> String {
+        "\n\n```json\n\(DietExporter.json(diet))\n```" + DietExporter.manualVitamins(diet)
     }
 
     static func isRequest(_ text: String) -> Bool {
@@ -18,8 +37,7 @@ public enum AIRequest: CaseIterable, Sendable {
         case .transcribe: Resource.text("pedido-passar")
         case .create: Resource.text("pedido-criar")
         case .adjust:
-            Resource.text("pedido-ajustar")
-                + (diet.map { "\n\n```json\n\(DietExporter.json($0))\n```" + DietExporter.manualVitamins($0) } ?? "")
+            Resource.text("pedido-ajustar") + (diet.map(Self.attached) ?? "")
         }
     }
 

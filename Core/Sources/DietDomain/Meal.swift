@@ -54,6 +54,11 @@ public struct Meal: Codable, Equatable, Identifiable, Sendable {
         prefer(preferredIndex)
     }
 
+    /// A mesma refeição com outros pratos.
+    func with(options: [MealOption], preferredIndex: Int) -> Meal {
+        Meal(id: id, type: type, name: name, minutes: minutes, days: days, options: options, preferredIndex: preferredIndex)
+    }
+
     mutating func prefer(_ index: Int) {
         if options.indices.contains(index) { preferredIndex = index }
     }
@@ -88,19 +93,25 @@ public struct FoodPortion: Codable, Equatable, Sendable {
     public var amount: Amount
     public var kcal: Double
     public var proteinG: Double
+    /// `nil` quando não se sabe: nos arquivos antigos e em alimentos criados sem esse número.
+    public var carbsG: Double?
+    public var fatG: Double?
 
-    public init(name: String, amount: Amount, kcal: Double, proteinG: Double) {
+    public init(name: String, amount: Amount, kcal: Double, proteinG: Double, carbsG: Double? = nil, fatG: Double? = nil) {
         self.name = name
         self.amount = amount
         self.kcal = kcal
         self.proteinG = proteinG
+        self.carbsG = carbsG
+        self.fatG = fatG
     }
 
     /// A mesma comida em outra quantidade, com as calorias na proporção.
     public func with(quantity new: Double) -> FoodPortion {
         guard let quantity = amount.quantity, quantity > 0, new > 0 else { return self }
         return FoodPortion(
-            name: name, amount: Amount(new, amount.unit), kcal: kcal * new / quantity, proteinG: proteinG * new / quantity)
+            name: name, amount: Amount(new, amount.unit), kcal: kcal * new / quantity, proteinG: proteinG * new / quantity,
+            carbsG: carbsG.map { $0 * new / quantity }, fatG: fatG.map { $0 * new / quantity })
     }
 
     public func stepped(up: Bool) -> FoodPortion { with(quantity: amount.stepped(up: up)) }

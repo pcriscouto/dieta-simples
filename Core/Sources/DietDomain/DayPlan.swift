@@ -10,13 +10,15 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var targetKcal: Int?
+    /// As que a dieta declara. `nil` quando ela não declara nenhuma.
+    public var macroGoals: MacroGoals?
     public var waterMl: Int
     public var meals: [Meal]
     public var vitamins: [Vitamin]
 
     public init(
         id: String, name: String, targetKcal: Int? = nil, waterMl: Int = defaultWaterMl, meals: [Meal],
-        vitamins: [Vitamin] = []
+        vitamins: [Vitamin] = [], macroGoals: MacroGoals? = nil
     ) {
         self.id = id
         self.name = name
@@ -24,6 +26,7 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
         self.waterMl = waterMl
         self.meals = meals
         self.vitamins = vitamins
+        self.macroGoals = macroGoals
     }
 
     /// Refeições de um dia da semana, por horário.
@@ -37,9 +40,17 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
         targetKcal ?? meals(on: weekday).reduce(0) { $0 + ($1.options.first?.kcal ?? 0) }
     }
 
-    /// Proteína dos pratos preferidos.
-    public func proteinG(on weekday: Weekday) -> Int {
-        meals(on: weekday).reduce(0) { $0 + $1.options[$1.preferredIndex].proteinG }
+    /// Dos pratos preferidos.
+    public func macros(on weekday: Weekday) -> Macros {
+        meals(on: weekday).reduce(Macros()) { $0 + $1.options[$1.preferredIndex].macros }
+    }
+
+    /// As metas declaradas e, no lugar das que faltam, a soma da opção padrão de cada refeição.
+    public func macroGoals(on weekday: Weekday) -> MacroGoals {
+        let usual = meals(on: weekday).reduce(Macros()) { $0 + $1.options[0].macros }
+        return MacroGoals(
+            proteinG: macroGoals?.proteinG ?? usual.proteinG, carbsG: macroGoals?.carbsG ?? (usual.isComplete ? usual.carbsG : nil),
+            fatG: macroGoals?.fatG ?? (usual.isComplete ? usual.fatG : nil))
     }
 
     /// As calorias do dia com os pratos preferidos.

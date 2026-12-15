@@ -6,6 +6,9 @@ struct DayStrip: View {
     let meals: [DayOverview.MealEntry]
     let selection: DayOverview.MealEntry.ID?
     let size: CGFloat
+    let places: PlatePlaces
+    /// O prato que ainda está a caminho: o lugar dele espera vazio.
+    let landing: DayOverview.MealEntry.ID?
     let onOpen: (DayOverview.MealEntry) -> Void
 
     var body: some View {
@@ -18,7 +21,8 @@ struct DayStrip: View {
         Button { onOpen(entry) } label: {
             VStack(spacing: 4) {
                 Plate(dish: entry.dish, symbol: entry.meal.symbol)
-                    .opacity(entry.isSettled && !isOn ? 0.55 : 1)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places.inStrip[entry.id] = $0 }
+                    .opacity(entry.id == landing ? 0 : entry.isSettled && !isOn ? 0.55 : 1)
                     .padding(size * 0.1)
                     .overlay { Circle().strokeBorder(isOn ? Color.leaf : .clear, lineWidth: 3) }
                     .overlay(alignment: .bottomTrailing) { badge(entry) }
@@ -41,7 +45,7 @@ struct DayStrip: View {
 
     /// Comida, pulada ou, em qualquer dos dois casos, com vitamina para trás.
     @ViewBuilder private func badge(_ entry: DayOverview.MealEntry) -> some View {
-        if entry.isSettled {
+        if entry.isSettled, entry.id != landing {
             let isMissing = !entry.pendingVitamins.isEmpty
             Image(systemName: isMissing ? "pills.fill" : entry.isSkipped ? "minus" : "checkmark")
                 .font(.system(size: 10, weight: .heavy))

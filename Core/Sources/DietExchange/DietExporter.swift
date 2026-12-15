@@ -42,6 +42,8 @@ private struct Writer {
 
     init(root: JSON, foods: [DietFile.Food], original: Diet) {
         self.root = root
+        // Falam da leitura passada, não desta dieta.
+        self.root["notes"] = nil
         self.foods = foods
         self.original = original
         for (plan, body) in zip(original.plans, Self.bodies(of: root)) {
@@ -139,11 +141,14 @@ private struct Writer {
         foods.append(
             .init(
                 key: key, name: portion.name, basis: "perServing", kcal: portion.kcal, proteinG: portion.proteinG,
-                servingDescription: portion.amount.text))
-        newFoods.append([
+                carbsG: portion.carbsG, fatG: portion.fatG, servingDescription: portion.amount.text))
+        var new: JSON = [
             "key": key, "name": portion.name, "basis": "perServing", "kcal": portion.kcal, "proteinG": portion.proteinG,
             "servingDescription": portion.amount.text,
-        ])
+        ]
+        new["carbsG"] = portion.carbsG
+        new["fatG"] = portion.fatG
+        newFoods.append(new)
         return ["food": key, "quantity": 1, "unit": "servings"]
     }
 }

@@ -83,8 +83,18 @@ struct DietBuilder {
         }
         return DayPlan(
             id: id, name: name, targetKcal: target.flatMap { Int(exactly: $0.rounded()) }, waterMl: water, meals: meals,
-            vitamins: vitamins(body.supplements ?? [], id: id, plan: name))
+            vitamins: vitamins(body.supplements ?? [], id: id, plan: name), macroGoals: goals(body.targets))
     }
+
+    private func goals(_ targets: DietFile.Targets?) -> MacroGoals? {
+        let positive = { (value: Double?) in value.flatMap(Self.sane).flatMap { $0 > 0 ? $0 : nil } }
+        let goals = MacroGoals(
+            proteinG: positive(targets?.proteinG), carbsG: positive(targets?.carbsG), fatG: positive(targets?.fatG))
+        return goals == MacroGoals() ? nil : goals
+    }
+
+    /// Um carboidrato ou uma gordura impossível não impede de usar a dieta: só não se sabe quanto é.
+    private static func sane(_ value: Double) -> Double? { saneNumbers.contains(value) ? value : nil }
 
     private mutating func checkTimes(of meals: [Meal], plan: String) {
         for weekday in Weekday.allCases {
@@ -165,7 +175,8 @@ struct DietBuilder {
             case "milliliters": Amount(item.quantity, .milliliters)
             default: Measure.serving(item.quantity, food.servingDescription)
             }
-        return FoodPortion(name: food.name, amount: amount, kcal: food.kcal * factor, proteinG: food.proteinG * factor)
+        return FoodPortion(name: food.name, amount: amount, kcal: food.kcal * factor, proteinG: food.proteinG * factor,
+            carbsG: food.carbsG.flatMap(sane).map { $0 * factor }, fatG: food.fatG.flatMap(sane).map { $0 * factor })
     }
 
     private mutating func minutes(_ time: String, at place: String) -> Int? {

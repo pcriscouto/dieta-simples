@@ -6,11 +6,18 @@ import CoreGraphics
 public struct PhotoGrid: Equatable, Sendable {
     /// Com mais pratos por imagem, cada foto fica pequena demais para a tela Hoje.
     public static let capacity = 6
+    /// No Image Playground, a grade de seis às vezes vira de oito; a de quatro se mantém.
+    public static let studioCapacity = 4
 
     public let columns: Int
     public let rows: Int
 
     public init(dishes: Int) { (columns, rows) = dishes > 1 ? (3, 2) : (1, 1) }
+
+    /// A grade que o Image Playground desenha.
+    public static func studio(dishes: Int) -> PhotoGrid { dishes > 1 ? PhotoGrid(columns: 2, rows: 2) : PhotoGrid(dishes: 1) }
+
+    private init(columns: Int, rows: Int) { (self.columns, self.rows) = (columns, rows) }
 
     public var cells: Int { columns * rows }
 

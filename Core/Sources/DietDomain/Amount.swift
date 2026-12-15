@@ -58,6 +58,9 @@ public struct Amount: Equatable, Sendable {
         if case .free = unit { nil } else { value }
     }
 
+    /// A mesma medida com outro número.
+    public func with(value: Double) -> Amount { Amount(value, unit) }
+
     /// A medida sem o número: "g", "fatias".
     public var unitText: String {
         switch unit {

@@ -73,6 +73,10 @@ struct PhotoRequestTests {
     @Test func asksForOneImageAtATime() {
         let request = PhotoRequest(missing: dishes)
         #expect(request.batch == Array(dishes.prefix(6)) && request.copyTitle == "Copiar pedido de 6 fotos")
+        #expect(request.createTitle == "Criar 4 fotos")
+        let some = Array(dishes.prefix(2))
+        #expect(PhotoRequest(missing: some, refused: [some[0].slug]).studio == [some[1]])
+        #expect(PhotoRequest(missing: some, refused: Set(some.map(\.slug))).studio == some)
         #expect(request.title == "8 pratos sem foto" && PhotoRequest(missing: [dishes[0]]).title == "1 prato sem foto")
         #expect(PhotoRequest(missing: Array(dishes.prefix(6))).copyTitle == "Copiar pedido")
     }

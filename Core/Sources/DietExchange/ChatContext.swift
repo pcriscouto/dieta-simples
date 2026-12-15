@@ -1,0 +1,94 @@
+import DietDomain
+import Foundation
+
+/// O que a pessoa deixa a Conversa ver.
+public struct ChatSharing: Equatable, Sendable {
+    public var diet: Bool
+    public var log: Bool
+    public var vitamins: Bool
+
+    public init(diet: Bool = true, log: Bool = true, vitamins: Bool = true) {
+        (self.diet, self.log, self.vitamins) = (diet, log, vitamins)
+    }
+}
+
+/// As instruções da Conversa, com a dieta e o registro de agora. São refeitas a cada pergunta.
+public enum ChatContext {
+    /// - Parameters:
+    ///   - days: os dias do registro, com hoje no fim.
+    ///   - minutes: a hora de agora.
+    ///   - own: os alimentos da pessoa.
+    public static func instructions(
+        _ diary: Diary, days: [CalendarDay], minutes: Int, own: [FoodPortion], sharing: ChatSharing
+    ) -> String {
+        var parts: [String] = []
+        if let today = days.last { parts.append("Agora: \(today.weekday.name.lowercased()), \(today.key), \(Format.time(minutes)).") }
+        let hidden = "a pessoa preferiu não mostrar. Se precisar, diga que dá para liberar na conta do ChatGPT, dentro do app."
+        if let diet = diary.diet, sharing.diet {
+            parts.append("## A dieta\n\n" + diet.plans.map { plan($0, of: diet) }.joined(separator: "\n\n"))
+        } else {
+            parts.append("## A dieta\n\nSem acesso: \(hidden) Sem a dieta, não use \"options\", \"changes\" nem \"adjust\".")
+        }
+        if sharing.vitamins {
+            let lines = (diary.diet?.plans ?? []).map { plan in
+                "- \(plan.name): " + (plan.vitamins.isEmpty ? "nenhuma" : plan.vitamins.map(vitamin).joined(separator: "; "))
+            }
+            parts.append("## Vitaminas\n\n" + lines.joined(separator: "\n"))
+        } else {
+            parts.append("## Vitaminas\n\nSem acesso: \(hidden)")
+        }
+        parts.append("## O que foi marcado\n\n" + (sharing.log ? log(diary, days) : "Sem acesso: \(hidden) Não use \"week\"."))
+        if sharing.diet { parts.append("## Alimentos do app, cada um com a sua medida\n\n" + AnsweredDish.foodList(own: own)) }
+        return Resource.text("pedido-conversa").replacing("{{DADOS}}", with: parts.joined(separator: "\n\n"))
+    }
+
+    private static func plan(_ plan: DayPlan, of diet: Diet) -> String {
+        let days = diet.days(of: plan.id)
+        let goal = plan.kcalGoal(on: days.first ?? .monday)
+        let macros = plan.macroGoals(on: days.first ?? .monday).text
+        let meals = plan.meals.sorted { $0.minutes < $1.minutes }.map { meal in
+            let options = meal.options.enumerated().map { index, dish in
+                "  - \(dish.name)\(index == meal.preferredIndex ? " (o de sempre)" : ""), \(dish.kcal) kcal, "
+                    + "\(dish.macros.text): \(dish.items.map { "\($0.amount.text) de \($0.name)" }.joined(separator: "; "))"
+            }
+            return "- \(meal.name), \(Format.time(meal.minutes)), meal \"\(meal.id)\"\n" + options.joined(separator: "\n")
+        }
+        return "### \(plan.name), plan \"\(plan.id)\"\n\nDias: \(Format.days(days)). Meta: \(goal) kcal, \(macros); \(Format.liters(plan.waterMl)) de água.\n\n"
+            + meals.joined(separator: "\n")
+    }
+
+    private static func vitamin(_ vitamin: Vitamin) -> String {
+        let moment =
+            switch vitamin.moment {
+            case .time(let minutes): Format.time(minutes)
+            case .meal(let type): "com: \(type.title.lowercasedFirst)"
+            }
+        return "\(vitamin.name), \(vitamin.dose), \(moment)"
+    }
+
+    /// A conta dos últimos sete dias vai pronta: contar linhas é onde a IA mais erra.
+    private static func log(_ diary: Diary, _ days: [CalendarDay]) -> String {
+        let recent = Array(days.suffix(7))
+        var seen = Set<String>()
+        let names = recent.compactMap { diary.overview(of: $0) }.flatMap(\.meals)
+            .sorted { $0.meal.minutes < $1.meal.minutes }.map(\.meal.name).filter { seen.insert($0.slug).inserted }
+        let week = names.compactMap { MealWeek($0, in: recent, of: diary) }.map {
+            "- \($0.name): \($0.plannedCount) no plano, \($0.otherCount) outra coisa, \($0.skippedCount) pulou, \($0.openCount) sem marca"
+        }
+        let lines = days.compactMap { day -> String? in
+            guard diary.logs[day.key] != nil, let overview = diary.overview(of: day) else { return nil }
+            let meals = overview.meals.map { entry in
+                let what =
+                    if entry.isSkipped { "pulou" } else if let eaten = entry.eaten {
+                        "\(eaten.isOther ? "outra coisa, " : "")\(entry.dish.name), \(entry.kcal) kcal"
+                    } else { "sem marca" }
+                return "\(entry.meal.name): \(what)"
+            }
+            return "- \(day.key), \(day.weekday.name.lowercased()), \(overview.plan.name): \(overview.kcalEaten) de \(overview.kcalGoal) kcal, "
+                + "\(overview.macrosEaten.text)\(overview.macrosEaten.isComplete ? "" : " (falta saber de \(overview.macrosEaten.unknown.map(\.lowercasedFirst).joinedInPortuguese))"), "
+                + "\(Format.liters(overview.waterMl)) de \(Format.liters(overview.plan.waterMl)) de água. \(meals.joined(separator: "; "))"
+        }
+        return "Últimos 7 dias, com hoje:\n" + week.joined(separator: "\n") + "\n\nDia a dia, só os que têm alguma marca:\n"
+            + (lines.isEmpty ? "nenhum" : lines.joined(separator: "\n"))
+    }
+}

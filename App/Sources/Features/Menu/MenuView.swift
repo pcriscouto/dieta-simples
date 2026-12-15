@@ -1,3 +1,4 @@
+import ChatGPT
 import DietApplication
 import DietDomain
 import SwiftUI
@@ -6,13 +7,14 @@ import SwiftUI
 struct MenuView: View {
     @Environment(AppModel.self) private var model
     @Environment(PhotoLibrary.self) private var photos
+    @Environment(ChatGPTSession.self) private var chatGPT
     /// Sem toque, o dia de hoje.
     @State private var picked: Weekday?
     @State private var sheet: Sheet?
     let onImport: () -> Void
 
     private enum Sheet: Identifiable {
-        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders
+        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders, chatGPT
 
         var id: String {
             switch self {
@@ -21,6 +23,7 @@ struct MenuView: View {
             case .edit(let editing): "editar \(editing.id)"
             case .photos: "fotos"
             case .reminders: "lembretes"
+            case .chatGPT: "ChatGPT"
             }
         }
     }
@@ -49,6 +52,7 @@ struct MenuView: View {
             Menu {
                 Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
                 Button("Lembretes", systemImage: "bell") { sheet = .reminders }
+                if chatGPT.isConnected { Button("Conta do ChatGPT", systemImage: "person.crop.circle") { sheet = .chatGPT } }
             } label: {
                 Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
                     .frame(width: 44, height: 44).background(.white, in: .circle)
@@ -80,7 +84,7 @@ struct MenuView: View {
     }
 
     private func summary(_ plan: DayPlan) -> String {
-        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal, \(plan.proteinG(on: weekday)) g de proteína, \(Format.liters(plan.waterMl)) de água"
+        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(Format.liters(plan.waterMl)) de água\n\(plan.macros(on: weekday).text)"
     }
 
     private func meals(of day: DayOverview, _ plan: DayPlan) -> some View {
@@ -91,7 +95,7 @@ struct MenuView: View {
                 .buttonStyle(.pill(.soft))
             if missing > 0 {
                 Button { sheet = .photos } label: {
-                    Label("Adicionar fotos a \(missing.counted("prato", "pratos"))", systemImage: "photo")
+                    Label("Completar \(missing.counted("foto", "fotos"))", systemImage: "sparkles")
                 }
                 .buttonStyle(.pill(.soft))
             }
@@ -111,8 +115,9 @@ struct MenuView: View {
                 }
             }
         case .edit(let editing): MealEditorView(editing, on: weekday)
-        case .photos: PhotoRequestSheet()
+        case .photos: PhotoRequestSheet(dishes: model.diet?.dishes ?? [])
         case .reminders: RemindersSheet()
+        case .chatGPT: ChatGPTSheet()
         }
     }
 }

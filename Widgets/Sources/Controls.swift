@@ -31,7 +31,7 @@ struct EatControl: ControlWidget {
                     Text(moment != nil && moment?.meal == nil ? "Tudo feito" : "Comi")
                     if let meal = moment?.meal { Text(meal.name) }
                 } icon: {
-                    Image(systemName: moment != nil && moment?.meal == nil ? "checkmark" : "fork.knife")
+                    moment != nil && moment?.meal == nil ? Image(systemName: "checkmark") : Image(.prato)
                 }
             }
             .tint(.leaf)

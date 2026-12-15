@@ -1,6 +1,6 @@
 # Dieta Simples
 
-Refeições, água e vitaminas do dia. iPhone, iOS 26, SwiftUI, sem conta e sem servidor.
+Refeições, água e vitaminas do dia. iPhone, iOS 26, SwiftUI, sem servidor próprio. Entrar com o ChatGPT é opcional.
 
 ```bash
 xcodegen generate          # cria o projeto do Xcode
@@ -15,10 +15,11 @@ Cada camada de `Core/` é um módulo. Uma só enxerga as que estão abaixo dela,
 
 | Camada | Cuida de | Conhece |
 | --- | --- | --- |
-| `App/Sources` | Telas em SwiftUI | `DietApplication`, `DietExchange`, `DietDomain` |
+| `App/Sources` | Telas em SwiftUI | `DietApplication`, `DietExchange`, `ChatGPT`, `DietDomain` |
 | `DietApplication` | Estado do app: `AppModel`, `PhotoLibrary` e o que as telas mais cheias mostram | `DietStorage`, `DietDomain` |
 | `DietStorage` | Disco e rede: diário, pasta de fotos, downloads | `DietDomain` |
 | `DietExchange` | Conversa com a IA: pedidos, importação, exportação | `DietDomain` |
+| `ChatGPT` | Login com o ChatGPT, sessão e pedidos no plano da pessoa. Não sabe o que é uma dieta | nada |
 | `DietGlance` | O resumo do dia que os widgets leem, e o que mostrar em cada hora | `DietDomain` |
 | `DietDomain` | Regras: dieta, dia, vitaminas, textos em português | nada |
 
@@ -36,6 +37,10 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
 
+As abas são as do iOS (`TabView`, em `RootView`): um menu de vidro que flutua sobre o conteúdo e se recolhe ao rolar. O vidro fica só no que flutua; cartões e botões são lisos.
+
+Ao marcar "Comi", o prato voa do cartão até a faixa do dia (`LandingPlate`); o registro já foi gravado quando ele sai. Tocar nas calorias abre o `CaloriesPanel` por cima da tela, com os macros.
+
 A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Arrastar para os lados passa de uma refeição para outra (`MealPager`). Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
 
 A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodayState`, `PhotoRequest` e `MealEditorState`: valores sem SwiftUI, testados no Mac. As outras telas não precisam disso.
@@ -51,9 +56,16 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
-- **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`.
+- **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`. O carboidrato é o total da base, com a fibra.
+- **Macros:** `Macros` soma proteína, carboidrato e gordura. Os dois últimos podem faltar num alimento; aí o total do dia é só um mínimo, e a tela diz de quem falta saber. As metas são as da dieta (`targets`) ou a soma dos pratos de sempre. O que foi gravado antes de o app usar esses números é completado ao abrir, pelo `MacroFiller`.
+- **Código de barras:** a leitura, em `Dishes/BarcodeFoodView`; a consulta ao Open Food Facts, em `ProductBase`; o que aparece para conferir, em `FoodForm`. Só o código sai do aparelho. O alimento conferido fica no diário (`Diary.remember`), e o mesmo código não precisa mais de internet.
 - **Texto do pedido à IA:** `Core/Sources/DietExchange/Resources`.
+- **Voz:** o login do ChatGPT também não aceita áudio. O iPhone transcreve no próprio aparelho (`Listener`, com `SpeechTranscriber`) e lê as respostas (`Speaker`); para o ChatGPT vai só o texto, com o aviso de que a transcrição erra palavras pelo som (`VoicePrompt`). Nos testes, `DIETA_FALA` faz a voz do iPhone falar no lugar da pessoa: só o microfone fica de fora.
+- **Fotos dos pratos:** o login do ChatGPT em outros apps não gera imagens, então quem cria é o iOS, pela folha do Image Playground (`PhotoStudio`), quatro pratos por vez em uma grade de 2×2 que o app recorta. O pedido vai em inglês (`PhotoPrompt`), porque o filtro do iOS recusa palavras comuns em português, como "canela"; com o ChatGPT ligado, é ele que descreve cada prato. Num iPhone sem o Image Playground, ou para usar outra IA, dá para copiar o pedido e trazer a imagem pronta.
+- **ChatGPT ligado ao app:** o login e os pedidos, em `Core/Sources/ChatGPT`; a página de login, em `App/ChatGPTPage`; a conta, em `App/ChatGPTSheet`; as telas, em `Features/Import`. É o "Sign in with ChatGPT" da OpenAI, sem chave de API, ainda uma prévia para uso próprio e código aberto: um app pago precisa pedir liberação a ela. O login volta por um endereço local (`Loopback`) e fica no Keychain. Cada renovação inutiliza a anterior, então só uma acontece por vez. O pedido vai numa mensagem só (`entrega-no-app.md`); se a dieta vier com erros, `DietReading` pede a correção uma vez. Em "Comi outra coisa" (`Features/Today/OtherMealView`), `DishEstimate` pede os alimentos e as quantidades (`pedido-prato.md`); as calorias saem da tabela do app, e só as de um alimento desconhecido ficam com a estimativa. Nos testes de interface, `DIETA_CHATGPT` traz a resposta pronta; uma linha `---` separa as de vários pedidos.
+- **Conversa:** `Features/Chat`, uma aba que só aparece com o ChatGPT ligado. O serviço não guarda nada, então cada pergunta leva as últimas falas e, nas instruções (`ChatContext`, `pedido-conversa.md`), a dieta, as vitaminas e 30 dias de marcas, conforme as três chaves da conta. A resposta é texto com, às vezes, um bloco ```` ```app ````: `ChatAnswer` o lê e confere, e as telas desenham os cartões. Os números da semana saem do registro (`MealWeek`), não do ChatGPT. Uma proposta (`MealChange`) só entra no cardápio com um toque, e só dá para desfazer enquanto nada mais mudou nele. Mudanças maiores e "Montar do zero" (`Features/Import/CreateStep`) passam pela conferência da importação. A conversa fica só na memória.
 - **Lembretes:** o que avisar e quando, em `Reminder`; o que a pessoa escolheu, em `ReminderSettings`; a entrega ao iOS e as respostas, em `App/ReminderCenter`; a oferta e os ajustes, em `App/RemindersSheet`. Ao vivo, `App/LiveReminders` agenda as Atividades ao Vivo, e o que o iOS não aceita (são no máximo cinco por app) vai como aviso comum. O desenho delas fica em `Widgets/`; `App/Shared` é compilado nos dois.
+- **Logo:** os originais ficam em `logo/final`; o app e os widgets usam `App/Shared/Brand.xcassets`: `Logo`, colorida, e `prato`, o símbolo de uma cor só para abas, tela bloqueada e Central de Controle. Nos avisos, o iOS mostra o ícone do app.
 - **Widgets:** o app grava o resumo do dia em `App/WidgetFeed`, a cada mudança. O que aparece em cada hora (a refeição da vez, "Marcado", o caminho do sol) está em `DietGlance`, com testes; o desenho, em `Widgets/`; as cores, em `Look`. Os botões (`App/Shared/WidgetActions`) rodam no processo do app, porque só ele grava o diário.
 - **O que é gravado:** leia o comentário de `DiaryFile`. Os testes com `dieta-v1*.json` e `dieta-v2.json` protegem quem já usa o app: antes de mudar o formato, grave um arquivo e o que cada dia mostra (`Summary.swift`) com o código antigo.
 

@@ -5,13 +5,23 @@ import SwiftUI
 /// Segunda etapa: conferir a dieta lida antes de usar.
 struct ReviewStep: View {
     @Environment(PhotoLibrary.self) private var photos
+    @State private var isAddingPhotos = false
     let diet: Diet
+    /// O que o ChatGPT precisou supor.
+    let notes: [String]
+    /// Por que a correção não deu certo.
+    let problem: ChatGPTProblem?
+    let onRetry: (() -> Void)?
     let onUse: () -> Void
+    /// `nil` quando não há um ChatGPT ligado para corrigir.
+    let onCorrect: (() -> Void)?
     let onBack: () -> Void
 
     var body: some View {
         ImportStep(title: "Confira e\ncomece.") {
+            if let problem { ProblemCard(problem: problem, onRetry: onRetry) }
             if !diet.dishes.isEmpty { dishes }
+            if !notes.isEmpty { NotesCard(notes: notes) }
             VStack(spacing: 0) {
                 ForEach(diet.plans) { plan in
                     PlanSummary(plan: plan, days: diet.days(of: plan.id))
@@ -30,7 +40,12 @@ struct ReviewStep: View {
                 .foregroundStyle(.muted)
         } actions: {
             Button("Usar esta dieta", action: onUse).buttonStyle(.pill(.filled))
-            Button("Colar outra", action: onBack)
+            if let onCorrect {
+                Button("Pedir uma correção", action: onCorrect)
+                    .font(.body.weight(.semibold))
+                    .buttonStyle(.pill(.soft, height: 50))
+            }
+            Button("Trazer outra", action: onBack)
                 .font(.callout.weight(.semibold))
                 .buttonStyle(.pill(.plain, height: 44))
         }
@@ -40,7 +55,23 @@ struct ReviewStep: View {
         let all = diet.dishes
         // As fotos por link só baixam quando a dieta passa a ser usada.
         let pictured = all.filter { photos.image(of: $0) != nil || $0.imageURL != nil }
-        return HStack(spacing: 14) {
+        let missing = all.filter { !pictured.contains($0) }
+        return VStack(alignment: .leading, spacing: 12) {
+            count(all, pictured)
+            if !missing.isEmpty {
+                // Demora, então é opção: dá para usar a dieta já e criar depois, no Cardápio.
+                Button { isAddingPhotos = true } label: {
+                    Label("Completar \(missing.count.counted("foto", "fotos"))", systemImage: "sparkles")
+                }
+                .font(.body.weight(.semibold))
+                .buttonStyle(.pill(.soft, height: 48))
+            }
+        }
+        .sheet(isPresented: $isAddingPhotos) { PhotoRequestSheet(dishes: missing) }
+    }
+
+    private func count(_ all: [MealOption], _ pictured: [MealOption]) -> some View {
+        HStack(spacing: 14) {
             HStack(spacing: -18) {
                 ForEach(Array((pictured.isEmpty ? all : pictured).prefix(3).enumerated()), id: \.offset) { _, dish in
                     Plate(dish: dish).frame(width: 74).overlay { Circle().stroke(Color.ground, lineWidth: 3) }
@@ -60,6 +91,20 @@ struct ReviewStep: View {
         .padding(16)
         .background(background, in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct NotesCard: View {
+    let notes: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Confira com atenção").display(.headline)
+            ForEach(Array(notes.enumerated()), id: \.offset) { _, note in Text(note).font(.subheadline) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(.white, in: .rect(cornerRadius: 22))
     }
 }
 

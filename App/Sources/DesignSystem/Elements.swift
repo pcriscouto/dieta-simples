@@ -42,7 +42,7 @@ struct ChoiceRow: View {
     let title: String
     let detail: String
     var symbol: String?
-    let isOn: Bool
+    var isOn = false
     var background = Color.white
     let pick: () -> Void
 
@@ -83,6 +83,7 @@ struct LabeledField: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
             TextField(title, text: $text, prompt: Text(prompt))
+                .accessibilityLabel(title)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
                 .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.muted.opacity(0.7), lineWidth: 1.5) }

@@ -63,10 +63,10 @@ private struct Unavailable: View {
         Group {
             switch family {
             case .accessoryInline, .accessoryRectangular: Text("Abra o app para ver seu dia")
-            case .accessoryCircular: Image(systemName: "fork.knife").font(.title2)
+            case .accessoryCircular: Image(.prato).font(.title)
             default:
                 VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "fork.knife").font(.title2.weight(.medium)).foregroundStyle(.leaf)
+                    Image(.logo).resizable().widgetAccentedRenderingMode(.desaturated).frame(width: 44, height: 44)
                     Text("Abra o app para ver seu dia").font(.headline).fontDesign(.rounded).foregroundStyle(.ink)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

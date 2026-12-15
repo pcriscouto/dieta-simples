@@ -10,9 +10,10 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 14) {
             Spacer()
-            Plate(dish: Diet.example.plans[0].meals[2].options[0])
-                .frame(maxWidth: 260)
+            Image(.logo).resizable().scaledToFit()
+                .frame(maxWidth: 220)
                 .padding(.bottom, 20)
+                .accessibilityHidden(true)
             Text("Sua dieta,\num prato por vez.").display(.largeTitle)
             Text("Refeições, água e vitaminas do dia.").foregroundStyle(.muted)
             Spacer()

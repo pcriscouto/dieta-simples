@@ -21,7 +21,7 @@ final class MainPathsTests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Não achei \(element)", line: line)
     }
 
-    /// O cabeçalho de Hoje é um botão só, com o dia, o cardápio e as calorias.
+    /// As calorias, no cabeçalho de Hoje.
     @MainActor private func header(_ app: XCUIApplication, _ kcal: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(kcal) kcal")).firstMatch
     }
@@ -121,20 +121,331 @@ final class MainPathsTests: XCTestCase {
         expect(button(app, "Descanso, "))
     }
 
-    @MainActor func testImportingTheAnswerOfTheAI() {
-        let diet = """
+    /// Uma dieta de um prato só, no formato que a IA devolve.
+    private func diet(notes: String = "[]") -> String {
+        """
             {"format":"liferoutine.diet","version":4,
+             "notes":\(notes),
              "foods":[{"key":"ovo","name":"Ovo","basis":"per100g","kcal":143,"proteinG":13}],
              "plans":[{"plan":{"name":"Todo dia"},"meals":[
                {"key":"cafe","type":"breakfast","name":"Café da manhã","time":"08:30","days":"daily",
                 "options":[{"name":"Ovos mexidos","items":[{"food":"ovo","quantity":100,"unit":"grams"}]}]}]}]}
             """
-        let app = open(["DIETA_COPIADO": "Aqui está:\n```json\n\(diet)\n```"])
+    }
+
+    @MainActor func testImportingTheAnswerOfTheAI() {
+        let app = open(["DIETA_COPIADO": "Aqui está:\n```json\n\(diet())\n```"])
         tap(app.buttons["Importar minha dieta"])
+        tap(app.buttons["Usar outra IA"])
         tap(app.buttons["Colar resposta"])
         tap(app.buttons["Usar esta dieta"])
         expect(app.staticTexts["Ovos mexidos"])
         expect(app.buttons["Comi, 140 kcal"])
+    }
+
+    /// A folha que cria a imagem é do iOS, então o teste para na porta dela.
+    @MainActor func testCreatingThePhotosOfANewDiet() {
+        let dishes = ["Ovos mexidos", "Tapioca com queijo", "Mingau de aveia com banana"].map {
+            "{\"name\":\"\($0)\",\"items\":[{\"food\":\"ovo\",\"quantity\":100,\"unit\":\"grams\"}]}"
+        }.joined(separator: ",")
+        let one = "{\"name\":\"Ovos mexidos\",\"items\":[{\"food\":\"ovo\",\"quantity\":100,\"unit\":\"grams\"}]}"
+        let app = open(["DIETA_COPIADO": diet().replacingOccurrences(of: one, with: dishes)])
+        tap(app.buttons["Importar minha dieta"])
+        tap(app.buttons["Usar outra IA"])
+        tap(app.buttons["Colar resposta"])
+        tap(app.buttons["Completar 3 fotos"])
+        expect(app.buttons["Criar 3 fotos"])
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        tap(app.buttons["Usar esta dieta"])
+        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Completar 3 fotos"])
+        expect(app.buttons["Criar 3 fotos"])
+    }
+
+    /// Entra com a conta de mentira e cola a dieta em texto.
+    @MainActor private func sendTextToChatGPT(_ app: XCUIApplication) {
+        tap(app.buttons["Importar minha dieta"])
+        tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Entendi"])
+        tap(button(app, "Colar um texto"))
+        app.typeText("Café: 2 ovos")
+        tap(app.buttons["Ler com ChatGPT"])
+    }
+
+    @MainActor func testReadingTheDietWithChatGPT() {
+        let app = open(["DIETA_CHATGPT": diet(notes: "[\"O café estava sem horário. Usei 08:30.\"]")])
+        sendTextToChatGPT(app)
+        expect(app.staticTexts["O café estava sem horário. Usei 08:30."])
+        tap(app.buttons["Pedir uma correção"])
+        app.typeText("O café é às 8h30")
+        tap(app.buttons["Corrigir com ChatGPT"])
+        tap(app.buttons["Usar esta dieta"])
+        expect(app.buttons["Comi, 140 kcal"])
+
+        // A conta fica no Cardápio, e sair dela não mexe na dieta.
+        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Mais opções"])
+        tap(app.buttons["Conta do ChatGPT"])
+        expect(app.staticTexts["voce@email.com, Usando o plano ChatGPT"])
+        tap(app.buttons["Desconectar"])
+        tap(app.alerts.buttons["Desconectar"])
+        tap(app.buttons["Hoje"])
+        expect(app.buttons["Comi, 140 kcal"])
+    }
+
+    /// Com a dieta de exemplo, entra no ChatGPT. Termina no Cardápio.
+    @MainActor private func openConnected(answer: String, speech: String? = nil) -> XCUIApplication {
+        var settings = ["DIETA_CHATGPT": answer]
+        settings["DIETA_FALA"] = speech
+        let app = open(settings)
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Cardápio"])
+        XCTAssertFalse(app.buttons["Conversa"].exists, "Sem login, não há Conversa")
+        tap(app.buttons["Mais opções"])
+        tap(app.buttons["Importar dieta"])
+        tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Entendi"])
+        tap(app.buttons["Fechar"])
+        return app
+    }
+
+    /// Abre "Comi outra coisa" no café da manhã.
+    @MainActor private func openOtherMeal(answer: String) -> XCUIApplication {
+        let app = openConnected(answer: answer)
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Trocar ou pular"])
+        tap(button(app, "Comi outra coisa"))
+        tap(app.descendants(matching: .any)["O que você comeu"].firstMatch)
+        app.typeText("Abacate e coxinha")
+        tap(app.buttons["Calcular com ChatGPT"])
+        return app
+    }
+
+    @MainActor func testCalculatingAnotherMealWithChatGPT() {
+        let app = openOtherMeal(answer: """
+            {"name":"Abacate com coxinha","items":[
+             {"food":"Abacate","quantity":50,"unit":"g","kcal":999,"proteinG":1},
+             {"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}
+            """)
+        // O abacate sai da tabela do app; a coxinha, que não está nela, fica com a conta do ChatGPT.
+        expect(app.buttons["Comi, 360 kcal"])
+        expect(app.staticTexts["O ChatGPT estimou as quantidades e as calorias de coxinha. As outras vêm da tabela do app."])
+        tap(button(app, "Coxinha"))
+        tap(app.buttons["Tirar Coxinha"])
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(app.buttons["Comi, 80 kcal"])
+        expect(header(app, "80 de 1.810"))
+    }
+
+    /// A voz do iPhone fala no lugar da pessoa, e a transcrição é a de verdade.
+    @MainActor func testSpeakingWithChatGPT() {
+        let dish = "{\"name\":\"Tapioca\",\"items\":[{\"food\":\"Coxinha\",\"quantity\":100,\"unit\":\"g\",\"kcal\":280,\"proteinG\":10}]}"
+        let app = openConnected(answer: "\(dish)\n---\nVocê está indo bem. Falta pouco para a meta.\n```app\n{\"replies\":[\"Quanto falta?\"]}\n```\n---\nFaltam 300 calorias.", speech: "Quero comer tapioca com queijo no café da manhã")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Trocar ou pular"])
+        tap(button(app, "Comi outra coisa"))
+        tap(app.buttons["Falar"])
+        XCTAssertTrue(app.buttons["Comi, 280 kcal"].waitForExistence(timeout: 40))
+        tap(app.buttons["Fechar"])
+
+        tap(app.buttons["Conversa"])
+        tap(app.buttons["Falar"])
+        let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'tapioca com queijo'")).firstMatch
+        XCTAssertTrue(heard.waitForExistence(timeout: 40))
+        XCTAssertTrue(app.staticTexts["Você está indo bem. Falta pouco para a meta."].waitForExistence(timeout: 20))
+        // Um toque numa resposta pronta entra na conversa por voz.
+        tap(app.buttons["Quanto falta?"])
+        XCTAssertTrue(app.staticTexts["Faltam 300 calorias."].firstMatch.waitForExistence(timeout: 20))
+        tap(app.buttons["Encerrar a conversa por voz"])
+        expect(app.buttons["Falar"])
+    }
+
+    @MainActor func testRecordingAnotherMealWithoutThePlan() {
+        let app = openOtherMeal(answer: "limite")
+        expect(app.staticTexts["Limite de uso atingido"])
+        // Sem o plano, vale a comparação com o prato da dieta.
+        tap(app.buttons["Mais"])
+        tap(app.buttons["Comi, 620 kcal"])
+        expect(header(app, "620 de 1.810"))
+    }
+
+    @MainActor func testChangingADishInTheConversation() {
+        let proposal = """
+            Que tal **abacate** no almoço?
+            ```app
+            {"changes":[{"plan":"plan-1","meal":"plan-1/3-almoco","dish":{"name":"Abacate puro","items":[
+             {"food":"Abacate","quantity":100,"unit":"g","kcal":1,"proteinG":1}]}}],"replies":["Outra ideia"]}
+            ```
+            """
+        let app = openConnected(answer: """
+            Seu **café** seguiu o plano.
+            ```app
+            {"week":"Café da manhã","replies":["Quero trocar o almoço"]}
+            ```
+            ---
+            \(proposal)
+            """)
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Agora não"])
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Como foi minha semana?"))
+        expect(app.staticTexts["Seu café seguiu o plano."])
+        expect(app.staticTexts["1 no plano, 6 sem marca"])
+        tap(app.buttons["Quero trocar o almoço"])
+        expect(app.staticTexts["Abacate puro"])
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'changes'")).firstMatch.exists)
+
+        // Aceitar, desfazer e servir só hoje.
+        tap(app.buttons["Usar no cardápio"])
+        tap(app.buttons["Desfazer"])
+        tap(app.buttons["Trocar só hoje"])
+        expect(app.staticTexts["Só hoje"])
+        tap(app.buttons["Hoje"])
+        tap(button(app, "Almoço, 12:30, Abacate puro"))
+        expect(app.buttons["Comi, 160 kcal"])
+
+        // A conversa continua lá, e o prato de sempre também.
+        tap(app.buttons["Conversa"])
+        tap(app.buttons["Desfazer"])
+        expect(app.buttons["Usar no cardápio"])
+        tap(app.buttons["Hoje"])
+        expect(button(app, "Almoço, 12:30, Frango com arroz"))
+    }
+
+    @MainActor func testAddingOptionsInTheConversationAndFollowingTheMacros() {
+        let app = openConnected(answer: """
+            Duas ideias para o **almoço**:
+            ```app
+            {"options":{"meals":[{"plan":"plan-1","meal":"plan-1/3-almoco"}],"dishes":[
+             {"name":"Abacate puro","items":[{"food":"Abacate","quantity":100,"unit":"g","kcal":1,"proteinG":1}]},
+             {"name":"Coxinha","items":[{"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}]}}
+            ```
+            """)
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Ter mais opções"))
+        app.typeText("almoço")
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Adicionar às opções: Abacate puro"])
+        expect(app.buttons["Desfazer: Abacate puro"])
+        tap(app.buttons["Adicionar às opções: Coxinha"])
+        tap(app.buttons["Desfazer: Coxinha"])
+        expect(app.buttons["Adicionar às opções: Coxinha"])
+
+        // O prato de sempre continua, e o novo aparece ao lado dele.
+        tap(app.buttons["Hoje"])
+        tap(button(app, "Almoço, 12:30, Frango com arroz"))
+        // Depois de escrever na Conversa, o iOS deixa uma janela invisível do teclado: o toque passa por ela, mas o teste a vê por cima.
+        expect(app.buttons["Trocar ou pular"])
+        app.buttons["Trocar ou pular"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        expect(button(app, "Abacate puro"))
+        XCTAssertFalse(button(app, "Coxinha").exists)
+        tap(button(app, "Abacate puro"))
+        tap(app.buttons["Comi, 160 kcal"])
+        tap(app.buttons["Agora não"])
+        // Os macros só aparecem com um toque nas calorias, e outro, em qualquer lugar, esconde.
+        let macros = app.descendants(matching: .any)["Proteína"].firstMatch
+        expect(header(app, "160 de 1.810"))
+        XCTAssertFalse(macros.exists)
+        tap(header(app, "160 de 1.810"))
+        expect(macros)
+        tap(app.buttons["Fechar calorias"])
+        XCTAssertTrue(macros.waitForNonExistence(timeout: 5))
+        tap(app.buttons["Cardápio"])
+        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
+    }
+
+    @MainActor func testAskingForABiggerChangeInTheConversation() {
+        let app = openConnected(answer: """
+            Posso refazer a dieta assim.
+            ```app
+            {"adjust":"Tirar o lanche da tarde"}
+            ```
+            ---
+            \(diet())
+            """)
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Trocar um prato"))
+        app.typeText("o lanche")
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Ver a dieta nova"])
+        tap(app.buttons["Usar esta dieta"])
+        tap(app.alerts.buttons["Trocar"])
+        expect(app.buttons["Comi, 140 kcal"])
+    }
+
+    @MainActor func testBuildingADietFromScratch() {
+        let app = open(["DIETA_CHATGPT": diet(notes: "[\"Usei 2.100 kcal.\"]")])
+        tap(app.buttons["Importar minha dieta"])
+        tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Entendi"])
+        tap(button(app, "Montar do zero"))
+        tap(app.buttons["Perder gordura"])
+        tap(app.buttons["Homem"])
+        for (field, value) in [("Idade, em anos", "40"), ("Altura, em cm", "178"), ("Peso, em kg", "82")] {
+            tap(app.textFields[field])
+            app.textFields[field].typeText(value)
+        }
+        tap(app.buttons["Continuar"])
+        expect(app.staticTexts["Homem, 40 anos, 178 cm, 82 kg"])
+        tap(app.buttons["Segunda"])
+        tap(app.buttons["Quarta"])
+        tap(app.buttons["Manhã"])
+        tap(app.buttons["Continuar"])
+        expect(app.staticTexts["Segunda e quarta, de manhã"])
+        tap(app.buttons["Continuar"])
+        tap(app.buttons["Como de tudo"])
+        tap(app.buttons["Nada disso"])
+        expect(app.staticTexts["Usei 2.100 kcal."])
+        tap(app.buttons["Usar esta dieta"])
+        expect(app.buttons["Comi, 140 kcal"])
+    }
+
+    @MainActor func testReachingTheLimitOfThePlan() {
+        let app = open(["DIETA_CHATGPT": "limite"])
+        sendTextToChatGPT(app)
+        expect(app.staticTexts["Limite de uso atingido"])
+        // Sem o plano, ainda dá para trazer a dieta por outra IA.
+        tap(button(app, "Usar outra IA"))
+        expect(app.buttons["Copiar pedido"])
+    }
+
+    /// No simulador não há câmera: o código entra escrito.
+    @MainActor func testAddingAFoodByBarcode() {
+        let app = open(["DIETA_PRODUTO": """
+            {"product":{"product_name":"Biscoito de teste","product_quantity_unit":"g","serving_quantity":30,
+             "serving_quantity_unit":"g","nutriments":{"energy-kcal_100g":400,"proteins_100g":10}}}
+            """])
+        tap(app.buttons["Experimentar com um exemplo"])
+        let openFoods = {
+            self.tap(app.buttons["Trocar ou pular"])
+            self.tap(self.button(app, "Comi outra coisa"))
+            self.tap(app.buttons["Montar com alimentos"])
+        }
+        openFoods()
+        tap(app.buttons["Ler código de barras"])
+        let code = app.textFields["Ou escreva os números do código"]
+        tap(code)
+        code.typeText("7891000100103")
+        tap(app.buttons["Buscar produto"])
+        expect(app.navigationBars["Confira o alimento"])
+        XCTAssertEqual(app.textFields["Calorias"].value as? String, "120")
+        let amount = app.textFields["Quantidade"]
+        tap(amount)
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "60 g")
+        XCTAssertEqual(app.textFields["Calorias"].value as? String, "240")
+        tap(app.buttons["Adicionar"])
+        expect(button(app, "Biscoito de teste, 60 g, 240 kcal"))
+        tap(app.buttons["Pronto"])
+        tap(app.buttons["Registrar"])
+
+        // Fica nos alimentos da pessoa, mesmo sem estar na dieta.
+        app.terminate()
+        app.launch()
+        // Com o café da manhã marcado, o app abre no almoço.
+        expect(app.staticTexts["Almoço, 12:30"])
+        openFoods()
+        expect(button(app, "Biscoito de teste, 60 g, 240 kcal"))
     }
 
     @MainActor func testChoosingReminders() {

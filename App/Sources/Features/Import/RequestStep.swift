@@ -60,15 +60,18 @@ struct RequestStep: View {
                 .buttonStyle(.pill(.plain, height: 44))
         }
         .fileImporter(isPresented: $isOpeningFile, allowedContentTypes: [.json, .plainText]) { result in
-            if case .success(let url) = result { onAnswer(contents(of: url)) }
+            // Vazio quando não é texto: a leitura explica que não há dieta ali.
+            if case .success(let url) = result { onAnswer(String(decoding: url.contents ?? Data(), as: UTF8.self)) }
         }
     }
+}
 
-    /// Vazio quando não é texto: a leitura explica que não há dieta ali.
-    private func contents(of url: URL) -> String {
-        let hasAccess = url.startAccessingSecurityScopedResource()
-        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-        return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+extension URL {
+    /// De um arquivo escolhido no app Arquivos, que só abre com a permissão do iOS.
+    var contents: Data? {
+        let hasAccess = startAccessingSecurityScopedResource()
+        defer { if hasAccess { stopAccessingSecurityScopedResource() } }
+        return try? Data(contentsOf: self)
     }
 }
 

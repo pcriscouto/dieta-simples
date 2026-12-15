@@ -74,6 +74,7 @@ struct DishChoice: View {
             ForEach(Array(dish.items.enumerated()), id: \.offset) { _, item in
                 Text("\(Text(item.line.amount).fontWeight(.semibold).foregroundStyle(.ink)) \(item.line.food)")
             }
+            Text(dish.macros.text).padding(.top, 4)
         }
         .font(.subheadline)
         .foregroundStyle(.muted)

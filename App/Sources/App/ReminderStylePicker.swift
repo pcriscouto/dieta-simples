@@ -64,7 +64,7 @@ private struct LockScreenSketch: View {
 
     private var banner: some View {
         HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 4).fill(Color.leaf).frame(width: 14, height: 14)
+            Image(.logo).resizable().frame(width: 16, height: 16)
             lines
         }
         .modifier(Paper())
@@ -73,8 +73,7 @@ private struct LockScreenSketch: View {
     private var card: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                Circle().fill(Color.leaf.opacity(0.25)).frame(width: 20, height: 20)
-                    .overlay { Image(systemName: "fork.knife").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.leaf) }
+                Image(.logo).resizable().frame(width: 20, height: 20)
                 lines
             }
             HStack(spacing: 4) {

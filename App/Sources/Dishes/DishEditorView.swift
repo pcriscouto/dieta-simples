@@ -76,7 +76,7 @@ struct DishEditorView: View {
 
     private var total: String {
         guard let option = dish.option else { return "Sem alimentos" }
-        return "\(Format.number(option.kcal)) kcal, \(option.proteinG) g de proteína"
+        return "\(Format.number(option.kcal)) kcal, \(option.macros.text)"
     }
 }
 

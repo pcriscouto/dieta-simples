@@ -64,6 +64,9 @@ public struct DayOverview: Equatable, Sendable {
     public let kcalGoal: Int
     /// Inclui refeições marcadas que o cardápio atual não tem, para a conta do dia não encolher numa troca.
     public let kcalEaten: Int
+    public let macroGoals: MacroGoals
+    /// Das mesmas refeições que `kcalEaten`.
+    public let macrosEaten: Macros
     public let waterMl: Int
 
     public init(plan: DayPlan, weekday: Weekday, log: DayLog) {
@@ -116,6 +119,13 @@ public struct DayOverview: Equatable, Sendable {
         vitaminGroups = (withMeals + alone).sorted { $0.minutes < $1.minutes }
         kcalGoal = plan.kcalGoal(on: weekday)
         kcalEaten = log.eaten.reduce(0) { $0 + $1.kcal }
+        macroGoals = plan.macroGoals(on: weekday)
+        macrosEaten = log.eaten.reduce(Macros()) { sum, eaten in
+            // Uma marca antiga só tem o nome: os alimentos vêm do cardápio, se o prato ainda estiver nele.
+            let dish = !eaten.dish.items.isEmpty || eaten.isOther ? eaten.dish
+                : plan.meals.lazy.flatMap(\.options).first { $0.name == eaten.dish.name } ?? eaten.dish
+            return sum + (dish.items.isEmpty ? Macros(unknown: dish.name) : dish.macros)
+        }
         waterMl = log.waterMl
     }
 

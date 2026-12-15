@@ -26,11 +26,11 @@ struct ReminderWidget: Widget {
                         .padding(.top, 6)
                 }
             } compactLeading: {
-                SmallPlate(content: content, size: 24, isDark: true)
+                Logo(size: 24)
             } compactTrailing: {
                 Text(content.time).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
             } minimal: {
-                SmallPlate(content: content, size: 24, isDark: true)
+                Logo(size: 24)
             }
             .widgetURL(.today)
         }
@@ -47,7 +47,11 @@ private struct LockScreenReminder: View {
             HStack(spacing: 14) {
                 SmallPlate(content: content, size: 68)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(content.name), \(content.time)").font(.subheadline.weight(.medium)).foregroundStyle(.leaf)
+                    HStack {
+                        Text("\(content.name), \(content.time)").font(.subheadline.weight(.medium)).foregroundStyle(.leaf)
+                        Spacer(minLength: 0)
+                        Logo(size: 22)
+                    }
                     Text(content.title).font(.title3.weight(.semibold)).fontDesign(.rounded)
                         .lineLimit(content.detail.isEmpty ? 2 : 1)
                         .minimumScaleFactor(0.75)
@@ -102,6 +106,15 @@ private struct Answers: View {
     private func button(_ title: String, _ answer: ReminderAnswer, _ kind: PillStyle.Kind) -> some View {
         Button(title, intent: AnswerReminder(answer, to: id))
             .buttonStyle(.pill(kind, height: 42, fullWidth: kind == .filled))
+    }
+}
+
+/// Diz de que app é o lembrete.
+private struct Logo: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(.logo).resizable().frame(width: size, height: size).accessibilityHidden(true)
     }
 }
 

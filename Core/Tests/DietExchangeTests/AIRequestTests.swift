@@ -104,4 +104,18 @@ struct AIRequestTests {
         let foods = { (text: String) in try JSONDecoder().decode(DietFile.self, from: Data(text.utf8)).foods?.count ?? 0 }
         #expect(try foods(again.source) == foods(Diet.example.source) + 1)
     }
+
+    @Test func photoPromptNamesEveryCell() {
+        #expect(PhotoPrompt.concepts(["eggs", "crepe", "oatmeal"]).dropFirst() == ["1. eggs", "2. crepe", "3. oatmeal", "4. eggs"])
+        #expect(PhotoPrompt.concepts(["eggs"]).last == "eggs")
+        #expect(PhotoPrompt.fallback(MealOption(name: "Iogurte com Canela", items: [])) == "Iogurte com cinnamon")
+    }
+
+    @Test func photoDescriptionsMustMatchTheDishes() {
+        #expect(PhotoPrompt.read("```json\n[\"eggs on toast\", \"a\n crepe\"]\n```", count: 2) == nil)
+        #expect(PhotoPrompt.read("Aqui: [\"eggs on toast\", \"a  crepe\"]", count: 2) == ["eggs on toast", "a crepe"])
+        #expect(PhotoPrompt.read("[\"eggs\"]", count: 2) == nil)
+        #expect(PhotoPrompt.read("[\"eggs\", \" \"]", count: 2) == nil)
+        #expect(PhotoPrompt.read("não sei", count: 1) == nil)
+    }
 }

@@ -9,7 +9,7 @@ struct InlineMeal: View {
 
     var body: some View {
         if let meal = moment.meal {
-            Label(moment.isAnswered ? moment.title : "\(meal.name) às \(Format.time(meal.minutes))", systemImage: "fork.knife")
+            Label(moment.isAnswered ? moment.title : "\(meal.name) às \(Format.time(meal.minutes))", image: .prato)
         } else {
             Label(moment.title, systemImage: "checkmark")
         }
@@ -61,7 +61,8 @@ struct MealRing: View {
             }
             .rotationEffect(.degrees(-90))
             .padding(4)
-            Image(systemName: moment.meal == nil && count > 0 ? "checkmark" : "fork.knife").font(.system(size: 20, weight: .semibold))
+            (moment.meal == nil && count > 0 ? Image(systemName: "checkmark") : Image(.prato))
+                .font(.system(size: 20, weight: .semibold))
         }
         .widgetAccentable()
         .containerBackground(.clear, for: .widget)

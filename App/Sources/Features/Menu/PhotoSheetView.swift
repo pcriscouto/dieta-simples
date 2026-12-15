@@ -12,6 +12,8 @@ struct PhotoSheetView: View {
 
     @Environment(\.dismiss) private var dismiss
     let image: UIImage
+    /// `nil` quando a imagem veio pronta de fora.
+    let onRedo: (() -> Void)?
     let onUse: ([(dish: MealOption, crop: PhotoCrop)]) async throws(PhotoLibrary.Failure) -> Void
 
     @State private var pieces: [Piece]
@@ -20,12 +22,12 @@ struct PhotoSheetView: View {
     @State private var problem: PhotoLibrary.Failure?
 
     init(
-        image: UIImage, dishes: [MealOption?],
+        image: UIImage, dishes: [MealOption?], grid: PhotoGrid, onRedo: (() -> Void)? = nil,
         onUse: @escaping ([(dish: MealOption, crop: PhotoCrop)]) async throws(PhotoLibrary.Failure) -> Void
     ) {
         self.image = image
+        self.onRedo = onRedo
         self.onUse = onUse
-        let grid = PhotoGrid(dishes: dishes.count)
         _pieces = State(
             initialValue: dishes.enumerated().compactMap { index, dish in
                 guard let dish else { return nil }
@@ -52,7 +54,16 @@ struct PhotoSheetView: View {
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {
-                Button("Cancelar") { dismiss() }.buttonStyle(.pill(.soft))
+                if onRedo != nil {
+                    Button("Fechar", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.pill(.soft, fullWidth: false))
+                }
+                Button(onRedo == nil ? "Cancelar" : "Criar de novo") {
+                    onRedo?()
+                    dismiss()
+                }
+                .buttonStyle(.pill(.soft))
                 Button(pieces.count == 1 ? "Usar foto" : "Usar \(pieces.count) fotos", action: use)
                     .buttonStyle(.pill(.filled))
             }

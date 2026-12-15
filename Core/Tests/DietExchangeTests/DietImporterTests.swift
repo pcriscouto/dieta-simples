@@ -9,7 +9,7 @@ struct DietImporterTests {
         let diet = Diet.example
         #expect(diet.plans.map(\.name) == ["Treino de manhã", "Treino à tarde", "Descanso"])
         #expect(diet.plans.map { $0.kcalGoal(on: .monday) } == [1810, 1770, 1610])
-        #expect(diet.plans[0].proteinG(on: .monday) == 150)
+        #expect(Int(diet.plans[0].macros(on: .monday).proteinG.rounded()) == 150)
         #expect(diet.days(of: "plan-1") == [.monday, .wednesday, .saturday])
         #expect(diet.days(of: "plan-3") == [.thursday, .sunday])
         #expect(diet.dishes.count == 9)

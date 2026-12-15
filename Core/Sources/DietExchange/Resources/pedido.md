@@ -6,9 +6,7 @@ Você vai produzir UM arquivo JSON com a minha dieta. Eu copio a sua resposta e 
 
 ## Como entregar
 
-- Converse comigo antes, se precisar. Quando a dieta estiver pronta, responda com o JSON inteiro num único bloco ```json, do primeiro "{" ao último "}".
-- JSON estrito: aspas duplas retas, sem comentários, sem reticências, sem vírgula sobrando.
-- Se eu pedir uma mudança depois, entregue o JSON inteiro de novo, nunca só o trecho.
+{{ENTREGA}}
 
 ## Formato
 
@@ -22,7 +20,7 @@ Você vai produzir UM arquivo JSON com a minha dieta. Eu copio a sua resposta e 
 - "plans": um cardápio por tipo de dia (por exemplo "Treino de manhã", "Treino à tarde" e "Descanso"). Se todos os dias forem iguais, um só.
   - "plan": { "name": nome curto do tipo de dia }.
   - "days": dias da semana em que vale, de 1 (segunda) a 7 (domingo). Cada dia fica em exatamente um cardápio.
-  - "targets": { "kcal": meta do dia, "proteinG": meta de proteína }, em números inteiros.
+  - "targets": { "kcal": meta do dia, "proteinG": meta de proteína }, em números inteiros. Acrescente "carbsG" e "fatG" quando a dieta tiver essas metas.
   - "hydration": { "dailyMl": meta de água em ml }.
   - "meals": as refeições, cada uma com:
     - "key" única; "type": breakfast, morningSnack, lunch, afternoonSnack, dinner, eveningSnack ou custom;

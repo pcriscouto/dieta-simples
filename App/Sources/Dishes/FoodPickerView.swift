@@ -10,6 +10,7 @@ struct FoodPickerView: View {
     @State private var search = ""
     @State private var own: [FoodPortion] = []
     @State private var isCreating = false
+    @State private var isScanning = false
     @Binding var dish: DishDraft
 
     private var cleanSearch: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -20,7 +21,7 @@ struct FoodPickerView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if cleanSearch.isEmpty, !own.isEmpty {
-                        Text("Da sua dieta").font(.subheadline.weight(.semibold)).foregroundStyle(.muted).padding(.vertical, 8)
+                        Text("Seus alimentos").font(.subheadline.weight(.semibold)).foregroundStyle(.muted).padding(.vertical, 8)
                     }
                     ForEach(foods, id: \.name) { food in
                         row(food)
@@ -55,34 +56,30 @@ struct FoodPickerView: View {
                 }
             }
             .navigationDestination(isPresented: $isCreating) {
-                NewFoodView(name: cleanSearch) { food in
-                    add(food)
-                    isCreating = false
-                }
+                NewFoodView(form: FoodForm(name: cleanSearch), onAdd: create)
             }
+            .navigationDestination(isPresented: $isScanning) { BarcodeFoodView(onAdd: create) }
         }
         .tint(.leaf)
-        .onAppear { if own.isEmpty { own = FoodCatalog.foods(of: model.diet) } }
+        .onChange(of: model.diary.createdFoods, initial: true) { _, created in
+            own = FoodCatalog.foods(of: model.diet, created: created)
+        }
     }
 
     /// Fica sempre à vista, com o que já entrou no prato.
     private var searchBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.muted).accessibilityHidden(true)
-                TextField("Buscar alimento", text: $search, prompt: Text("Buscar arroz, ovo, queijo…"))
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                if !search.isEmpty {
-                    Button("Limpar busca", systemImage: "xmark.circle.fill") { search = "" }
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(.muted)
-                        .buttonStyle(.plain)
-                }
+            HStack(spacing: 8) {
+                searchField
+                Button("Ler código de barras", systemImage: "barcode.viewfinder") { isScanning = true }
+                    .labelStyle(.iconOnly)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.leaf)
+                    .frame(width: 48, height: 48)
+                    .background(.soft, in: .circle)
+                    .contentShape(.circle)
+                    .buttonStyle(.plain)
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
-            .background(.soft, in: .capsule)
             if !dish.foods.isEmpty {
                 Text("No prato: \(dish.foods.map(\.portion.name.lowercasedFirst).joinedInPortuguese)")
                     .font(.subheadline.weight(.semibold))
@@ -93,6 +90,24 @@ struct FoodPickerView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .background(.white)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.muted).accessibilityHidden(true)
+            TextField("Buscar alimento", text: $search, prompt: Text("Buscar arroz, ovo, queijo…"))
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+            if !search.isEmpty {
+                Button("Limpar busca", systemImage: "xmark.circle.fill") { search = "" }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.muted)
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .background(.soft, in: .capsule)
     }
 
     private func row(_ food: FoodPortion) -> some View {
@@ -115,61 +130,27 @@ struct FoodPickerView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: isOn)
+        .contextMenu {
+            if model.diary.createdFoods.contains(where: { $0.food.name.slug == food.name.slug }) {
+                Button("Tirar dos seus alimentos", systemImage: "trash", role: .destructive) {
+                    model.edit("Tirou um alimento criado") { diary, _ in diary.forgetFood(named: food.name) }
+                }
+            }
+        }
+    }
+
+    /// Fica guardado para a próxima busca ou leitura do código.
+    private func create(_ food: FoodPortion, code: Barcode?) {
+        model.edit("Criou um alimento") { diary, _ in diary.remember(food, code: code) }
+        // Lido de novo, vale o que acabou de ser conferido.
+        dish.foods.removeAll { $0.portion.name.slug == food.name.slug }
+        add(food)
+        isCreating = false
+        isScanning = false
     }
 
     private func add(_ food: FoodPortion) {
         dish.foods.append(.init(food))
         search = ""
-    }
-}
-
-/// Um alimento que não está na lista, com os números do rótulo.
-private struct NewFoodView: View {
-    @State var name: String
-    @State private var amount = ""
-    @State private var kcal = ""
-    @State private var protein = ""
-    let onAdd: (FoodPortion) -> Void
-
-    /// `nil` enquanto faltar o nome ou as calorias.
-    private var food: FoodPortion? {
-        let clean = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        guard !clean(name).isEmpty, let calories = number(kcal) else { return nil }
-        var written = Amount(clean(amount).isEmpty ? "1 porção" : clean(amount))
-        if written.quantity == nil { written = Amount("1 \(written.text)") }
-        guard written.value > 0 else { return nil }
-        return FoodPortion(name: clean(name), amount: written, kcal: calories, proteinG: number(protein) ?? 0)
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                field("Nome", "Pão de queijo", text: $name)
-                field("Quantidade", "1 unidade, 30 g…", text: $amount)
-                HStack(spacing: 12) {
-                    field("Calorias", "120", text: $kcal, isNumber: true)
-                    field("Proteína (g)", "3", text: $protein, isNumber: true)
-                }
-                Text("Use os números do rótulo para essa quantidade.").font(.footnote).foregroundStyle(.muted)
-                Button("Adicionar") { if let food { onAdd(food) } }
-                    .display(.title3)
-                    .buttonStyle(.pill(.filled))
-                    .disabled(food == nil)
-                    .opacity(food == nil ? 0.4 : 1)
-            }
-            .padding(20)
-        }
-        .background(.white)
-        .foregroundStyle(.ink)
-        .navigationTitle("Novo alimento")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func number(_ text: String) -> Double? {
-        Double(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces)).flatMap { 0...10_000 ~= $0 ? $0 : nil }
-    }
-
-    private func field(_ title: String, _ prompt: String, text: Binding<String>, isNumber: Bool = false) -> some View {
-        LabeledField(title: title, prompt: prompt, text: text).keyboardType(isNumber ? .decimalPad : .default)
     }
 }

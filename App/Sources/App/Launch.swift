@@ -1,3 +1,4 @@
+import ChatGPT
 import Foundation
 import UIKit
 
@@ -30,6 +31,31 @@ enum Launch {
             }
         #endif
         return { .now }
+    }
+
+    /// A resposta da base de produtos, no lugar da internet. `nil` fora dos testes.
+    static var fetchProduct: (@Sendable (URL) async throws -> Data)? {
+        #if DEBUG
+            if let answer = setting("DIETA_PRODUTO") { return { _ in Data(answer.utf8) } }
+        #endif
+        return nil
+    }
+
+    /// Nos testes, uma conta de mentira, com a resposta pronta: a de verdade, se houver, não é usada.
+    static var chatGPT: ChatGPTSession {
+        #if DEBUG
+            if let answer = setting("DIETA_CHATGPT") ?? (isTest ? "" : nil) { return ChatGPTSession(rehearsing: answer) }
+        #endif
+        return ChatGPTSession(browser: ChatGPTPage())
+    }
+
+    /// O que a pessoa diria ao microfone. `nil` fora dos testes.
+    static var speech: String? {
+        #if DEBUG
+            setting("DIETA_FALA")
+        #else
+            nil
+        #endif
     }
 
     /// O iOS pede permissão para colar o que veio de outro app, até do teste: aqui o próprio app copia.
