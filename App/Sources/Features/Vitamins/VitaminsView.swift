@@ -5,6 +5,7 @@ import SwiftUI
 struct VitaminsView: View {
     @Environment(AppModel.self) private var model
     @State private var isAdding = false
+    @State private var isEditing = false
     @State private var removing: Vitamin?
     @State private var unmarking: Unmark?
 
@@ -12,6 +13,11 @@ struct VitaminsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: "Vitaminas") {
+                    if model.todayOverview?.vitamins.isEmpty == false {
+                        Button(isEditing ? "Pronto" : "Editar") { withAnimation(.snappy) { isEditing.toggle() } }
+                            .font(.callout.weight(.semibold))
+                            .buttonStyle(.pill(.white, height: 44, fullWidth: false))
+                    }
                     Button { isAdding = true } label: {
                         Image(systemName: "plus").font(.headline).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(.leaf, in: .circle)
@@ -21,9 +27,6 @@ struct VitaminsView: View {
                 if let day = model.todayOverview, !day.vitamins.isEmpty {
                     total(day)
                     ForEach(day.vitaminGroups, content: group)
-                    Text("Os pontos são os dias desta semana, de segunda a domingo. Toque e segure para excluir uma vitamina.")
-                        .font(.footnote)
-                        .foregroundStyle(.muted)
                 } else {
                     Text(model.todayOverview == nil ? "Hoje está sem cardápio." : "Nenhuma vitamina para hoje.")
                         .foregroundStyle(.muted)
@@ -36,10 +39,12 @@ struct VitaminsView: View {
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $isAdding) {
-            NewVitaminView { name, dose, meal in
-                model.edit("adicionou vitamina") { $0.addVitamin(name: name, dose: dose, with: meal, today: $1) }
+            NewVitaminView(times: model.diet?.vitaminTimes ?? []) { name, dose, moment in
+                model.edit("adicionou vitamina") { $0.addVitamin(name: name, dose: dose, at: moment, today: $1) }
             }
         }
+        .onChange(of: model.todayOverview?.vitamins.isEmpty) { _, isEmpty in if isEmpty != false { isEditing = false } }
+        .onDisappear { isEditing = false }
         .confirmationDialog(
             "Excluir \(removing?.name ?? "")?",
             isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } },
@@ -81,7 +86,7 @@ struct VitaminsView: View {
                     Text(Format.time(group.minutes)).font(.subheadline).foregroundStyle(.muted)
                 }
                 Spacer()
-                if group.entries.count > 1, !group.isTaken {
+                if group.entries.count > 1, !group.isTaken, !isEditing {
                     Button("Tomei todas") {
                         withAnimation(.snappy) {
                             model.edit("tomou todas") { $0.complete(meal: nil, vitamins: group.entries.map(\.id), on: $1) }
@@ -97,6 +102,7 @@ struct VitaminsView: View {
             ForEach(group.entries) { entry in
                 VitaminRow(
                     entry: entry, week: model.week.map { model.diary.isTaken(entry, on: $0) },
+                    today: model.today.weekday.rawValue, isEditing: isEditing,
                     onToggle: { toggle(entry) }, onRemove: { removing = entry.vitamin })
             }
         }

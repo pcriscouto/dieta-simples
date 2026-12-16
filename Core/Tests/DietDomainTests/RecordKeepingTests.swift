@@ -70,6 +70,67 @@ struct RecordKeepingTests {
         #expect(doses.map { diary.isTaken($0, on: sunday) } == [true, false])
     }
 
+    @Test func theRecordOfADayTellsWhatWasEaten() throws {
+        var diary = started()
+        let before = try #require(CalendarDay(key: "2026-11-30"))
+        #expect(diary.record(of: before).isEmpty)
+        let other = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: Amount("100 g"), kcal: 270, proteinG: 11)])
+        let overview = try #require(diary.overview(of: before))
+        // Na ordem do dia, e não na de marcar.
+        diary.eat(other, insteadOf: overview.meals[1], on: before)
+        diary.toggleMeal(overview.meals[0], on: before)
+        diary.addWater(500, on: before)
+        diary.toggleVitamin(overview.vitamins[1], on: before)
+        let record = diary.record(of: before)
+        #expect(record.entries.map(\.mealName) == ["Café da manhã", "Almoço"])
+        #expect(record.entries.map(\.dish.name) == ["Prato", "Pizza"])
+        #expect(record.kcal == 400 && record.mainEntry?.dish.name == "Pizza")
+        #expect(record.value(.calories) == 400 && record.goal(.calories) == 260 && record.share(.calories) == 1)
+        #expect(record.value(.water) == 500 && record.share(.water) == 0.25)
+        #expect(record.doses.map(\.isTaken) == [false, true] && record.doses.map(\.moment) == ["Café da manhã", "Almoço"])
+        #expect(record.value(.vitamins) == 1 && record.goal(.vitamins) == 2)
+        // Sem o carboidrato de um alimento, o total é só um mínimo, e a meta não dá para saber.
+        #expect(record.isMinimum(.carbs) && !record.isMinimum(.calories) && record.goal(.carbs) == nil && record.share(.carbs) == 0)
+        #expect(Measure.protein.amount(in: record.entries[1]) == 11 && Measure.fat.amount(in: record.entries[1]) == nil)
+
+        // Só pular não é comer.
+        diary.skipMeal("breakfast", on: today)
+        #expect(diary.record(of: today).isEmpty)
+    }
+
+    @Test func theRecordKeepsMealsThatLeftTheMenu() throws {
+        var diary = started()
+        diary.usePlan("training", onlyOn: today)
+        for meal in try #require(diary.overview(of: today)).meals { diary.toggleMeal(meal, on: today) }
+        diary.usePlan("rest", onlyOn: today)
+        let record = diary.record(of: today)
+        #expect(record.entries.count == 3 && record.kcal == diary.overview(of: today)?.kcalEaten)
+        diary.remove("custom-750", from: "training", today: today)
+        #expect(diary.record(of: today).entries.count == 3)
+    }
+
+    @Test func plansThatShareAnIconGetALetter() {
+        func letters(_ names: String...) -> [String?] {
+            let plans = names.enumerated().map { DayPlan(id: "\($0)", name: $1, meals: []) }
+            return plans.map { $0.letter(among: plans) }
+        }
+        #expect(letters("Treino de manhã", "Treino à tarde", "Descanso") == [nil, nil, nil])
+        #expect(letters("Treino A", "Treino B", "Descanso") == ["A", "B", nil])
+        #expect(letters("Treino de peito", "Treino de perna") == ["Pei", "Per"])
+        #expect(letters("Treino", "Treino pesado") == ["1", "2"])
+    }
+
+    @Test func listsTheDaysOfAMonth() {
+        let february = CalendarDay.month(year: 2028, month: 2)
+        #expect(february.count == 29 && february.first?.key == "2028-02-01" && february.last?.weekday == .tuesday)
+    }
+
+    @Test func readsADayBackFromItsKey() {
+        #expect(CalendarDay(key: today.key) == today)
+        #expect(CalendarDay(key: "2026-02-30") == nil && CalendarDay(key: "ontem") == nil)
+        #expect(CalendarDay(key: "2026-03-01")?.monthName == "Março")
+    }
+
     @Test func keepsPrepositionsOutOfThePlural() {
         #expect("ovo sem casca".plural == "ovos sem casca")
         let eggs = FoodPortion(name: "Ovo de galinha", amount: Amount("2 ovos sem casca"), kcal: 140, proteinG: 12)

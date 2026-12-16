@@ -135,6 +135,25 @@ struct DiaryTests {
         #expect(diary.diet?.plans[0].vitamins.count { $0.slug == "creatina" } == 1)
     }
 
+    @Test func theWaterGoalChangesFromTodayOn() {
+        var diary = started()
+        diary.setWaterGoal(3000, plan: "plan-1", today: nextWednesday)
+        #expect(diary.overview(of: nextWednesday)?.plan.waterMl == 3000)
+        #expect(diary.overview(of: wednesday)?.plan.waterMl == 3500)
+        diary.setWaterGoal(99_999, plan: "plan-1", today: nextWednesday)
+        #expect(diary.overview(of: nextWednesday)?.plan.waterMl == DayPlan.waterLimits.upperBound)
+    }
+
+    @Test func aVitaminCanGoWithAnyMealOfTheDiet() throws {
+        var diary = started()
+        let times = try #require(diary.diet).vitaminTimes
+        #expect(Set(times.map(\.title)).count == times.count)
+        #expect(times.contains { $0.moment == .meal(.lunch) })
+        let preWorkout = try #require(times.first { $0.title == "Pré-treino" })
+        diary.addVitamin(name: "Cafeína", dose: "200 mg", at: preWorkout.moment, today: wednesday)
+        #expect(try meals(diary).first { $0.meal.name == "Pré-treino" }?.vitamins.map(\.vitamin.name) == ["Cafeína"])
+    }
+
     @Test func dayWithoutPlanUntilOneIsChosen() {
         var diary = Diary()
         #expect(diary.overview(of: wednesday) == nil)

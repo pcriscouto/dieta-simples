@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(ReminderCenter.self) private var reminders
     @State private var tab = AppTab.today
+    @State private var returns = 0
     @Environment(ChatGPTSession.self) private var chatGPT
     /// Aqui para continuar respondendo com outra aba aberta. Some quando o app fecha.
     @State private var conversation = Conversation()
@@ -56,12 +57,20 @@ struct RootView: View {
         }
     }
 
+    /// Tocar em "Hoje" com ela aberta volta para hoje, como em qualquer app do iOS.
+    private var selection: Binding<AppTab> {
+        Binding { tab } set: { new in
+            if new == .today, tab == .today { returns += 1 }
+            tab = new
+        }
+    }
+
     /// O menu é o do iOS, de vidro: o conteúdo rola por baixo, e ele se recolhe ao descer.
     private var screens: some View {
-        TabView(selection: $tab) {
+        TabView(selection: selection) {
             Tab(value: AppTab.today) {
                 // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
-                TodayView().id(reminders.openings).background(Color.ground)
+                TodayView(returns: returns).id(reminders.openings).background(Color.ground)
             } label: { AppTab.today.label }
             Tab(value: AppTab.menu) {
                 MenuView { importing = Importing() }.background(Color.ground)

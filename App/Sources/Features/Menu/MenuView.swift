@@ -72,6 +72,7 @@ struct MenuView: View {
                 Text(plan.map(summary) ?? "Escolha o cardápio de \(weekday.name.lowercased()).")
                     .font(.subheadline)
                     .foregroundStyle(.muted)
+                if let plan { MacroRow(macros: plan.macros(on: weekday)).padding(.top, 6) }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 12)
@@ -86,7 +87,7 @@ struct MenuView: View {
     }
 
     private func summary(_ plan: DayPlan) -> String {
-        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(Format.liters(plan.waterMl)) de água\n\(plan.macros(on: weekday).text)"
+        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(Format.liters(plan.waterMl)) de água"
     }
 
     private func meals(of day: DayOverview, _ plan: DayPlan) -> some View {

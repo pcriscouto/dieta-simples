@@ -1,11 +1,16 @@
 import DietDomain
 import SwiftUI
 
-/// Medidas além dos 250 ml do botão.
+/// Medidas além dos 250 ml do botão, e a meta.
 struct WaterSheet: View {
     @Environment(\.dismiss) private var dismiss
     let amount: Int
+    /// `nil` num dia que passou ou sem cardápio: a meta só muda daqui para a frente.
+    let goal: Int?
+    /// De qual cardápio é a meta, quando há mais de um.
+    let plan: String?
     let onAdd: (Int) -> Void
+    let onGoal: (Int) -> Void
 
     /// Mililitros e a altura do copo no desenho.
     private let glasses: [(ml: Int, size: CGSize)] = [
@@ -39,8 +44,46 @@ struct WaterSheet: View {
                     .buttonStyle(.pill(.plain, height: 46))
                     .disabled(amount == 0)
                     .opacity(amount == 0 ? 0.4 : 1)
+                if let goal {
+                    Hairline()
+                    goalRow(goal)
+                }
             }
         }
+    }
+
+    private func goalRow(_ goal: Int) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Meta").font(.body.weight(.semibold))
+                if let plan { Text(plan).font(.footnote).foregroundStyle(.muted).lineLimit(1) }
+            }
+            Spacer(minLength: 4)
+            step("minus", "Diminuir a meta", to: goal - 250)
+            Text(Format.liters(goal))
+                .display(.title3)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(goal)))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: 76)
+                .accessibilityLabel("Meta de água, \(Format.liters(goal))")
+            step("plus", "Aumentar a meta", to: goal + 250)
+        }
+        .padding(.top, 4)
+        .sensoryFeedback(.selection, trigger: goal)
+    }
+
+    private func step(_ symbol: String, _ label: String, to goal: Int) -> some View {
+        let isAllowed = DayPlan.waterLimits.contains(goal)
+        return Button { withAnimation(.snappy) { onGoal(goal) } } label: {
+            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 44, height: 44).background(.soft, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+        .disabled(!isAllowed)
+        .opacity(isAllowed ? 1 : 0.4)
+        .accessibilityLabel(label)
     }
 
     private func add(_ ml: Int) {
@@ -49,12 +92,15 @@ struct WaterSheet: View {
     }
 }
 
-/// Um copo com água até perto da borda.
-private struct Glass: View {
+/// Um copo com água; cheio, ela fica perto da borda.
+struct Glass: View {
+    /// De 0 a 1.
+    var level = 1.0
+
     var body: some View {
         ZStack {
-            Cup(from: 0.28).fill(Color.water)
-            Cup(from: 0).stroke(Color.deepWater, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+            if level > 0 { Cup(from: 1 - 0.72 * level).fill(Color.water) }
+            Cup(from: 0).stroke(level > 0 ? Color.deepWater : .line, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }

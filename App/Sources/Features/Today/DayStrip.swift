@@ -5,6 +5,8 @@ import SwiftUI
 struct DayStrip: View {
     let meals: [DayOverview.MealEntry]
     let selection: DayOverview.MealEntry.ID?
+    /// As que ficaram para trás sem marca.
+    let forgotten: Set<DayOverview.MealEntry.ID>
     let size: CGFloat
     let places: PlatePlaces
     /// O prato que ainda está a caminho: o lugar dele espera vazio.
@@ -43,7 +45,7 @@ struct DayStrip: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// Comida, pulada ou, em qualquer dos dois casos, com vitamina para trás.
+    /// Sem marca, comida, pulada ou, nos dois últimos casos, com vitamina para trás.
     @ViewBuilder private func badge(_ entry: DayOverview.MealEntry) -> some View {
         if entry.isSettled, entry.id != landing {
             let isMissing = !entry.pendingVitamins.isEmpty
@@ -56,11 +58,19 @@ struct DayStrip: View {
                 .padding(2.5)
                 .background(Color.ground, in: .circle)
                 .transition(.scale.combined(with: .opacity))
+        } else if forgotten.contains(entry.id) {
+            // O mesmo selo, vazio: falta marcar.
+            Circle().strokeBorder(.muted, lineWidth: 1.5)
+                .background(.white, in: .circle)
+                .frame(width: 20, height: 20)
+                .padding(2.5)
+                .background(Color.ground, in: .circle)
+                .transition(.scale.combined(with: .opacity))
         }
     }
 
     private func status(_ entry: DayOverview.MealEntry) -> String {
-        guard entry.isSettled else { return "" }
+        guard entry.isSettled else { return forgotten.contains(entry.id) ? "Sem marca" : "" }
         let missing = entry.pendingVitamins.map(\.vitamin.name)
         return (entry.isSkipped ? "Pulada" : "Comida") + (missing.isEmpty ? "" : ", falta \(missing.joinedInPortuguese)")
     }

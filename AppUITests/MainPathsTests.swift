@@ -55,6 +55,52 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi, 410 kcal"])
     }
 
+    @MainActor func testTheDateOpensTheHistoryAndFixesADay() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Quarta, 16"])
+        expect(app.staticTexts["Dezembro"])
+        // Hoje já está na tela de trás.
+        XCTAssertFalse(app.buttons["Marcar"].exists)
+
+        tap(app.buttons["Terça, dia 15"])
+        tap(app.buttons["Marcar"])
+        expect(app.buttons["Voltar para hoje"])
+        tap(button(app, "Comi, "))
+        tap(app.buttons["Agora não"])
+
+        // A data abre o histórico no dia que está na tela.
+        tap(app.buttons["Terça, 15"])
+        expect(app.buttons["Corrigir"])
+        expect(app.staticTexts["Calorias, média de 390 kcal"])
+        tap(app.buttons["Água"])
+        expect(app.staticTexts["meta 3,5 L"])
+        tap(app.buttons["Mês anterior"])
+        expect(app.staticTexts["Novembro"])
+        XCTAssertFalse(app.buttons["Mês anterior"].isEnabled)
+        tap(app.buttons["Fechar"])
+        tap(app.buttons["Voltar para hoje"])
+        expect(app.buttons["Quarta, 16"])
+
+        // A aba já aberta também volta para hoje.
+        tap(app.buttons["Quarta, 16"])
+        tap(app.buttons["Terça, dia 15"])
+        tap(app.buttons["Corrigir"])
+        expect(app.buttons["Terça, 15"])
+        tap(app.buttons["Hoje"])
+        expect(app.buttons["Quarta, 16"])
+    }
+
+    @MainActor func testChangingThePlanOfToday() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Treino de manhã"])
+        expect(app.staticTexts["Como é seu dia hoje?"])
+        tap(button(app, "Descanso, "))
+        expect(app.buttons["Descanso"])
+        expect(header(app, "0 de 1.610"))
+    }
+
     @MainActor func testSwipingBetweenMeals() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
@@ -93,6 +139,73 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Água, 0 L de 3,5 L"])
         tap(app.buttons["Somar 500 ml de água"])
         expect(app.buttons["Água, 0,5 L de 3,5 L"])
+    }
+
+    @MainActor func testTakingTheVitaminsOfAMarkedMeal() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Agora não"])
+        // A tela já está no almoço, mas as do café ainda estão à mão.
+        let bar = app.buttons["Tomei Creatina e Multivitamínico"]
+        tap(bar)
+        XCTAssertEqual(bar.value as? String, "Tomada")
+        tap(app.buttons["Desfazer"])
+        expect(header(app, "0 de 1.810"))
+        expect(app.buttons["Comi, 410 kcal"])
+        XCTAssertEqual(app.buttons["Creatina e Multivitamínico"].value as? String, "Não tomada")
+    }
+
+    @MainActor func testUndoingWaterFromTheOtherSizes() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Água, 0 L de 3,5 L"])
+        tap(app.buttons["Somar 750 ml de água"])
+        tap(app.buttons["Somar 250 ml de água"])
+        tap(app.buttons["Desfazer 1.000 ml de água"])
+        expect(app.buttons["Água, 0 L de 3,5 L"])
+    }
+
+    @MainActor func testChangingTheWaterGoal() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Água, 0 L de 3,5 L"])
+        tap(app.buttons["Diminuir a meta"])
+        tap(app.buttons["Diminuir a meta"])
+        expect(app.staticTexts["Meta de água, 3 L"])
+        tap(app.buttons["Somar 500 ml de água"])
+        expect(app.buttons["Água, 0,5 L de 3 L"])
+    }
+
+    @MainActor func testClosingTheDay() {
+        let app = open(["DIETA_HORA": "21"])
+        tap(app.buttons["Experimentar com um exemplo"])
+        // O que ficou para trás aparece na faixa.
+        XCTAssertEqual(button(app, "Almoço, 12:30").value as? String, "Sem marca")
+        tap(button(app, "Comi, "))
+        tap(app.buttons["Agora não"])
+        for _ in 1...4 { tap(button(app, "Comi, ")) }
+        expect(app.staticTexts["Falta pouco"])
+        tap(app.buttons["Tomei todas"])
+        expect(app.staticTexts["Só falta a água"])
+    }
+
+    @MainActor func testAddingAndRemovingAVitamin() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Vitaminas"])
+        tap(app.buttons["Adicionar vitamina"])
+        // O teclado já abre no nome.
+        expect(app.keyboards.firstMatch)
+        app.typeText("Cafeína\n200 mg\n")
+        tap(app.buttons["Pré-treino"])
+        tap(app.buttons["Adicionar"])
+        expect(app.staticTexts["Pré-treino"])
+        tap(app.buttons["Editar"])
+        tap(app.buttons["Cafeína, 200 mg"].firstMatch)
+        tap(app.buttons["Excluir"])
+        XCTAssertTrue(app.buttons["Cafeína, 200 mg"].firstMatch.waitForNonExistence(timeout: 5))
+        tap(app.buttons["Pronto"])
     }
 
     @MainActor func testEditingAMealChangesTheMenu() {
@@ -354,7 +467,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Fechar calorias"])
         XCTAssertTrue(macros.waitForNonExistence(timeout: 5))
         tap(app.buttons["Cardápio"])
-        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
+        expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
     }
 
     @MainActor func testAskingForABiggerChangeInTheConversation() {

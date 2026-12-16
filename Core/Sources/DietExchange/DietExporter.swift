@@ -79,6 +79,9 @@ private struct Writer {
             let index = before.meals.firstIndex { $0.id == meal.id }
             return json(of: meal, from: index.map { before.meals[$0] }, index.map { meals[$0] })
         }
+        if plan.waterMl != before.waterMl {
+            body["hydration"] = (body["hydration"] as? JSON ?? [:]).merging(["dailyMl": plan.waterMl]) { $1 }
+        }
         if let supplements = body["supplements"] as? [JSON] {
             body["supplements"] = self.supplements(supplements, of: plan)
         }

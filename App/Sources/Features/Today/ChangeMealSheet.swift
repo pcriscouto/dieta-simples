@@ -12,10 +12,10 @@ struct ChangeMealSheet: View {
     var body: some View {
         FittedSheet {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(entry.meal.name) foi diferente?").display(.title2).padding(.bottom, 8)
+                Text("Trocar \(entry.meal.name.lowercasedFirst)").display(.title2).padding(.bottom, 8)
                 ForEach(Array(entry.meal.options.enumerated()), id: \.offset) { index, option in
                     if index != entry.optionIndex {
-                        row(option.name, "\(Format.number(option.kcal)) kcal, também está na dieta") {
+                        row(option.name, "\(Format.number(option.kcal)) kcal") {
                             Plate(dish: option, symbol: entry.meal.symbol)
                         } action: {
                             onChoose(index)

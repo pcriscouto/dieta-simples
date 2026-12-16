@@ -93,6 +93,7 @@ struct LabeledField: View {
 
 /// O conteúdo de uma folha que sobe de baixo, com a altura do próprio conteúdo.
 struct FittedSheet<Content: View>: View {
+    var background = Color.white
     @ViewBuilder let content: Content
     @State private var height = 360.0
 
@@ -105,7 +106,7 @@ struct FittedSheet<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
-        .presentationBackground(.white)
+        .presentationBackground(background)
         .foregroundStyle(.ink)
     }
 }

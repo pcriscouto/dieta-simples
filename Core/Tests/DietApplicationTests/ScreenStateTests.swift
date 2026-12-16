@@ -36,7 +36,24 @@ struct TodayStateTests {
         #expect(state(diary, at: 12, opened: "sumiu").focus?.id == "lunch")
         // Em outro dia, a hora não importa.
         #expect(state(diary, day: 1, at: 22).focus == state(diary, day: 1, at: 6).focus)
-        #expect(state(diary).title == "Quarta, 16" && state(diary).canSwitch && state(diary).ending == nil)
+        #expect(state(diary).title == "Quarta, 16" && state(diary).plans.count > 1 && state(diary).ending == nil)
+    }
+
+    @Test func mealsLeftBehindAreForgottenOnlyToday() {
+        var diary = started()
+        // Às 6h nada passou; às 12h, o que vem antes do almoço.
+        #expect(state(diary, at: 6).forgotten.isEmpty)
+        #expect(state(diary, at: 12).forgotten.count == 2)
+        #expect(state(diary, day: 1, at: 12).forgotten.isEmpty)
+        // Marcar o jantar faz a vez voltar, e o que ficou no meio continua esquecido.
+        diary.toggleMeal(diary.overview(of: today)!.meals.last!, on: today)
+        #expect(state(diary, at: 21).forgotten.count == 4)
+    }
+
+    @Test func aDayOfAnotherMonthSaysWhichOne() throws {
+        let day = try #require(CalendarDay(key: "2026-11-30"))
+        let state = TodayState(started(), day: day, today: today, tomorrow: days[1], minutes: 540, opened: nil)
+        #expect(state.title == "Segunda, 30/11" && state.overview != nil)
     }
 
     @Test func endingSaysWhatIsMissing() throws {
@@ -44,8 +61,9 @@ struct TodayStateTests {
         diary.addWater(2500, on: today)
         let vitamins = try #require(diary.overview(of: today)).vitamins
         for vitamin in vitamins.dropFirst() { diary.toggleVitamin(vitamin, on: today) }
-        #expect(state(diary).ending == .init(title: "Falta pouco", message: "Para fechar o dia: 1 vitamina e 1 L de água."))
+        #expect(state(diary).ending == .init(title: "Falta pouco", message: nil))
         diary.addWater(1000, on: today)
+        #expect(state(diary).ending?.title == "Só falta uma")
         diary.toggleVitamin(vitamins[0], on: today)
         #expect(state(diary).ending == .init(title: "Dia completo", message: "Amanhã é descanso. Começa às 08:00."))
         // Voltar para uma refeição não apaga o fim do dia: ele é a página seguinte.
@@ -62,7 +80,7 @@ struct TodayStateTests {
         var diary = Diary()
         diary.addWater(250, on: today)
         let state = state(diary)
-        #expect(state.overview == nil && state.focus == nil && state.ending == nil && !state.canSwitch)
+        #expect(state.overview == nil && state.focus == nil && state.ending == nil && state.plans.count < 2)
         #expect(state.waterMl == 250 && state.waterGoalMl == DayPlan.defaultWaterMl)
     }
 }
@@ -145,5 +163,46 @@ struct MealEditorStateTests {
         let old = plan.meals[2].options[0]
         state.draft.dishes[0].name = "Outro nome"
         #expect(state.changedDishes[0].old == old && state.changedDishes[0].new.name == "Outro nome")
+    }
+}
+
+struct HistoryMonthTests {
+    private let today = CalendarDay(key: "2026-12-16")!
+    private func day(_ key: String) -> CalendarDay { CalendarDay(key: key)! }
+    private func started() -> Diary {
+        var diary = Diary()
+        diary.use(.example, today: today)
+        return diary
+    }
+
+    @Test func showsOnlyWeeksThatStarted() {
+        let month = HistoryMonth(started(), of: today, today: today)
+        // Dezembro de 2026 começa numa terça, e a semana de hoje vai até domingo, 20.
+        #expect(month.title == "Dezembro" && month.blanks == 1 && month.cells.count == 20)
+        #expect(month.cells[15].record != nil && month.cells[16].record == nil)
+        let past = HistoryMonth(started(), of: day("2025-11-10"), today: today)
+        #expect(past.title == "Novembro de 2025" && past.cells.count == 30 && past.cells.allSatisfy { $0.record != nil })
+        // Na última semana do mês, o domingo pode já ser do outro.
+        #expect(HistoryMonth(started(), of: day("2026-12-30"), today: day("2026-12-30")).cells.count == 31)
+    }
+
+    @Test func theAverageLeavesOutTodayAndEmptyDays() {
+        var diary = started()
+        #expect(HistoryMonth(diary, of: today, today: today).average(.water) == nil)
+        diary.addWater(2000, on: day("2026-12-14"))
+        diary.addWater(3100, on: day("2026-12-10"))
+        diary.addWater(250, on: today)
+        let month = HistoryMonth(diary, of: today, today: today)
+        #expect(month.average(.water) == "média de 2,6 L" && month.average(.calories) == nil)
+    }
+
+    @Test func opensTheMonthsWithRecords() {
+        var diary = started()
+        let month = HistoryMonth(diary, of: today, today: today)
+        #expect(month.opening(1, in: diary) == nil && month.opening(-1, in: diary)?.key == "2026-11-30")
+        diary.addWater(250, on: day("2026-10-08"))
+        let november = HistoryMonth(diary, of: day("2026-11-30"), today: today)
+        #expect(november.opening(1, in: diary) == today && november.opening(-1, in: diary)?.key == "2026-10-08")
+        #expect(HistoryMonth(diary, of: day("2026-10-08"), today: today).opening(-1, in: diary) == nil)
     }
 }

@@ -3,7 +3,6 @@ import Foundation
 
 /// Converte o arquivo em dieta e junta todos os problemas, para a IA corrigir de uma vez só.
 struct DietBuilder {
-    static let waterLimits = 500...8000
     /// Folgado: só barra o que é erro de escrita, e não uma dieta diferente.
     static let saneNumbers = 0.0...100_000
 
@@ -74,7 +73,7 @@ struct DietBuilder {
         checkTimes(of: meals, plan: name)
 
         let water = body.hydration?.dailyMl ?? DayPlan.defaultWaterMl
-        if !Self.waterLimits.contains(water) {
+        if !DayPlan.waterLimits.contains(water) {
             errors.append("\(name): a meta de água (\(water) ml) está fora do limite de 500 a 8.000 ml.")
         }
         let target = body.targets?.kcal

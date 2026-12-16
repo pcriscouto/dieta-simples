@@ -10,6 +10,7 @@ struct EndingCard: View {
     /// De qual refeição é cada dose de uma vitamina tomada mais de uma vez.
     let repeated: [DayOverview.VitaminEntry.ID: String]
     let onVitamin: (DayOverview.VitaminEntry) -> Void
+    let onAll: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -23,6 +24,12 @@ struct EndingCard: View {
                     ForEach(day.pendingVitamins, content: chip)
                 }
                 .padding(.top, 10)
+                if day.pendingVitamins.count > 1 {
+                    Button("Tomei todas") { withAnimation(.snappy, onAll) }
+                        .font(.headline)
+                        .buttonStyle(.pill(.filled, height: 50))
+                        .padding(.top, 8)
+                }
             }
         }
         .padding(22)

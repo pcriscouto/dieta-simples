@@ -51,10 +51,13 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 
 - **Ação nova:** um método no `Diary`, chamado com `model.edit` na tela. O `AppModel` não muda.
 - **Efeito novo** (avisar outro app, por exemplo): `model.observe`, no `AppDelegate`.
+- **Histórico:** tocar na data abre o calendário do mês (`Features/Today/HistorySheet`). O que cada dia registrou sai do `DayRecord`; as semanas que aparecem, a média e os meses que dá para abrir, do `HistoryMonth`. As seis medidas são casos de `Measure`: uma nova entra ali. "Corrigir" abre o dia em Hoje.
+- **Cardápio de um dia só:** o ícone ao lado da data abre o `DaySheet`. Dois cardápios do mesmo tipo teriam o mesmo ícone; aí aparece uma letra do nome (`DayPlan.letter`).
+- **Meta de água:** muda na folha da água (`WaterSheet`), por cardápio e de hoje em diante (`Diary.setWaterGoal`).
 - **Regra do dia** (o que conta, o que aparece junto): `DayOverview`. O que muda o registro (comeu, pulou, comeu outra coisa): `Diary`. Um campo novo em `DayLog` precisa aceitar arquivos sem ele.
 - **Marca que continua valendo quando o cardápio muda:** `RecordMatcher`, que liga o que foi marcado (`Planned`: o lugar no dia e o horário) à refeição ou dose do mesmo horário.
 - **Quantidade de um alimento:** `Amount`, com valor e unidade. O texto só é lido na importação e no que a pessoa escreve.
-- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar uma vitamina ou o que foi escrito à mão também pede confirmação (`Unmark`); uma refeição recém-marcada tem "Desfazer" (`MealUndo`).
+- **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar uma vitamina ou o que foi escrito à mão também pede confirmação (`Unmark`); uma refeição recém-marcada tem "Desfazer" (`MealUndo`), na mesma barra em que dá para marcar as vitaminas dela.
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
 - **Edição à mão** (horário, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. O `DietExporter` leva as mudanças no pedido "Ajustar a atual".

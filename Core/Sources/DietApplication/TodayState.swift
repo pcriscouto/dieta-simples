@@ -10,14 +10,16 @@ public struct TodayState: Equatable {
 
     public let day: CalendarDay
     public let isToday: Bool
+    /// Em outro mês, o número do dia não basta.
+    private let isThisMonth: Bool
     /// `nil` num dia sem cardápio.
     public let overview: DayOverview?
     /// A refeição em destaque: a aberta pelo toque ou a da vez. `nil` quando todas foram resolvidas.
     public let focus: DayOverview.MealEntry?
     /// A refeição da vez, mesmo com outra aberta. `nil` quando todas foram resolvidas.
     public let turn: DayOverview.MealEntry?
-    /// Se há outro cardápio para escolher.
-    public let canSwitch: Bool
+    /// Os cardápios da dieta que vale no dia.
+    public let plans: [DayPlan]
     public let waterMl: Int
     /// `nil` enquanto a pessoa não decidiu.
     public let wantsReminders: Bool?
@@ -30,23 +32,35 @@ public struct TodayState: Equatable {
     ) {
         self.day = day
         isToday = day == today
+        isThisMonth = (day.year, day.month) == (today.year, today.month)
         overview = diary.overview(of: day)
         // Num dia que já passou, a hora não importa: vale a primeira que falta.
         turn = overview?.nextMeal(at: day == today ? minutes : nil)
         focus = overview?.meals.first { $0.id == opened } ?? turn
-        canSwitch = diary.diet(on: day)?.plans.count ?? 0 > 1
+        plans = diary.diet(on: day)?.plans ?? []
         waterMl = diary.waterMl(on: day)
         wantsReminders = diary.wantsReminders
         self.tomorrow = day == today ? diary.overview(of: tomorrow) : nil
     }
 
-    public var title: String { "\(day.weekday.name), \(day.number)" }
+    /// "Quarta, 16" ou, em outro mês, "Segunda, 30/11".
+    public var title: String { "\(day.weekday.name), \(date)" }
+    /// "Qua, 16", para letras grandes.
+    public var shortTitle: String { "\(day.weekday.shortName), \(date)" }
+    private var date: String { "\(day.number)\(isThisMonth ? "" : "/\(day.month)")" }
+    /// As de hoje que ficaram para trás: a vez já é de outra, depois delas. Num dia que passou, todas seriam.
+    public var forgotten: Set<DayOverview.MealEntry.ID> {
+        guard isToday, let overview else { return [] }
+        let turn = turn?.meal.minutes ?? .max
+        let last = overview.meals.last(where: \.isEaten)?.meal.minutes ?? 0
+        return Set(overview.meals.filter { !$0.isSettled && $0.meal.minutes < max(turn, last) }.map(\.id))
+    }
     public var waterGoalMl: Int { overview?.plan.waterMl ?? DayPlan.defaultWaterMl }
 
     /// Existe assim que não falta nenhuma refeição, mesmo com uma delas aberta.
     public var ending: Ending? {
         guard let overview, turn == nil else { return nil }
-        guard overview.isComplete else { return Ending(title: "Falta pouco", message: missing(in: overview)) }
+        guard overview.isComplete else { return Ending(title: missing(in: overview), message: nil) }
         return Ending(
             title: overview.skippedCount > 0 ? "Dia fechado" : "Dia completo",
             message: tomorrow.flatMap { next in
@@ -56,13 +70,10 @@ public struct TodayState: Equatable {
             })
     }
 
-    /// "Para fechar o dia: 2 vitaminas e 1 L de água."
+    /// Quais vitaminas e quanta água, a própria tela mostra.
     private func missing(in overview: DayOverview) -> String {
-        let vitamins = overview.pendingVitamins.count
-        var parts: [String] = []
-        if vitamins > 0 { parts.append(vitamins.counted("vitamina", "vitaminas")) }
-        if overview.missingWaterMl > 0 { parts.append("\(Format.liters(overview.missingWaterMl)) de água") }
-        return "Para fechar o dia: \(parts.joinedInPortuguese)."
+        if overview.pendingVitamins.isEmpty { return "Só falta a água" }
+        return overview.missingWaterMl > 0 ? "Falta pouco" : overview.pendingVitamins.count == 1 ? "Só falta uma" : "Só faltam estas"
     }
 
     /// As vitaminas tomadas mais de uma vez no dia precisam dizer de qual refeição são: `VitaminEntry.ID` → "almoço".

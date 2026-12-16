@@ -6,7 +6,7 @@ struct WaterCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Alterna a cada gole: a onda corre para um lado e depois para o outro.
     @State private var isShifted = false
-    /// O último gole, enquanto dá para desfazer.
+    /// O que foi bebido há pouco, pelo botão ou pelas outras medidas, enquanto dá para desfazer. Goles seguidos se somam.
     @State private var last: Sip?
     let amount: Int
     let goal: Int
@@ -40,7 +40,6 @@ struct WaterCard: View {
             .accessibilityHint("Abre outras medidas")
             if let last {
                 Button("Desfazer") {
-                    self.last = nil
                     onAdd(-last.ml)
                 }
                 .font(.subheadline.weight(.semibold))
@@ -52,7 +51,6 @@ struct WaterCard: View {
                 .transition(.opacity)
             }
             Button {
-                last = Sip(ml: step)
                 onAdd(step)
             } label: {
                 Label("+ \(step) ml", systemImage: "waterbottle.fill").labelStyle(.titleAndIcon)
@@ -72,6 +70,7 @@ struct WaterCard: View {
         .animation(.default, value: amount)
         .animation(.snappy, value: last)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: amount)
+        .onChange(of: amount) { old, new in last = new > old ? Sip(ml: (last?.ml ?? 0) + new - old) : nil }
         .task(id: last) {
             guard last != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
             last = nil

@@ -162,6 +162,12 @@ public struct Diary: Codable, Equatable, Sendable {
         log(today) { $0.choices[meal] = nil }
     }
 
+    /// A meta de água de um cardápio, dentro dos limites.
+    public mutating func setWaterGoal(_ ml: Int, plan: DayPlan.ID, today: CalendarDay) {
+        let limits = DayPlan.waterLimits
+        changePlan(plan, from: today) { $0.waterMl = min(max(ml, limits.lowerBound), limits.upperBound) }
+    }
+
     /// Guarda uma refeição nova ou mudada, só neste cardápio. O que já foi comido não muda.
     public mutating func save(_ meal: Meal, in plan: DayPlan.ID, today: CalendarDay) {
         changePlan(plan, from: today) { $0.save(meal) }
@@ -221,8 +227,11 @@ public struct Diary: Codable, Equatable, Sendable {
 
     /// Entra em todos os cardápios.
     public mutating func addVitamin(name: String, dose: String, with type: MealType, today: CalendarDay) {
-        let vitamin = Vitamin(
-            id: "manual-\(UUID().uuidString)", name: name, dose: dose, moment: .meal(type), isManual: true)
+        addVitamin(name: name, dose: dose, at: .meal(type), today: today)
+    }
+
+    public mutating func addVitamin(name: String, dose: String, at moment: Vitamin.Moment, today: CalendarDay) {
+        let vitamin = Vitamin(id: "manual-\(UUID().uuidString)", name: name, dose: dose, moment: moment, isManual: true)
         changePlans(from: today) { $0.vitamins.append(vitamin) }
     }
 

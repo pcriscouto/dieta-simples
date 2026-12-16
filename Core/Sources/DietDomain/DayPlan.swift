@@ -1,6 +1,7 @@
 /// O cardápio de um tipo de dia, como "Treino de manhã" ou "Descanso".
 public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
     public static let defaultWaterMl = 2000
+    public static let waterLimits = 500...8000
 
     /// O tipo de dia, deduzido do nome.
     public enum Kind: Sendable {
@@ -98,5 +99,21 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
             return hour < 12 ? .morning : hour < 18 ? .afternoon : .evening
         }
         return text.contains("treino") ? .training : .other
+    }
+
+    /// O que distingue este cardápio dos outros do mesmo tipo, que teriam o mesmo ícone: "A" e "B", de "Treino A" e "Treino B".
+    /// `nil` se ele é o único do tipo.
+    public func letter(among plans: [DayPlan]) -> String? {
+        let alike = plans.filter { $0.kind == kind }
+        guard alike.count > 1, let place = alike.firstIndex(where: { $0.id == id }) else { return nil }
+        let names = alike.map { $0.name.split(separator: " ") }
+        // A primeira palavra em que os nomes diferem e, dela, o menor começo que não se repete.
+        let shared = names[0].indices.prefix { index in names.allSatisfy { $0.indices.contains(index) && $0[index] == names[0][index] } }.count
+        let words = names.map { $0.indices.contains(shared) ? String($0[shared]) : "" }
+        for length in 1...3 where !words.contains("") {
+            let starts = words.map { String($0.prefix(length)).uppercasedFirst }
+            if Set(starts).count == starts.count { return starts[place] }
+        }
+        return "\(place + 1)"
     }
 }

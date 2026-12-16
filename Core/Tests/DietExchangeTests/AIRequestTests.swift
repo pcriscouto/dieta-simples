@@ -49,6 +49,14 @@ struct AIRequestTests {
         #expect(again.week == Diet.example.week)
     }
 
+    @Test func adjustCarriesTheWaterGoal() throws {
+        var diary = Diary()
+        diary.use(.example, today: today)
+        diary.setWaterGoal(2750, plan: "plan-1", today: today)
+        let again = try DietImporter.read(DietExporter.json(try #require(diary.diet)))
+        #expect(again.plans[0].waterMl == 2750 && again.plans[1].waterMl == Diet.example.plans[1].waterMl)
+    }
+
     /// O pedido "Ajustar a atual" leva a dieta como está no app, e não como foi importada.
     @Test func adjustCarriesEveryChangeMadeInTheApp() throws {
         var diary = Diary()
