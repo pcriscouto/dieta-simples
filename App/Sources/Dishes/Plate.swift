@@ -29,7 +29,9 @@ struct Plate: View {
             }
             .clipShape(.circle)
             .task(id: source) {
-                guard let source, source.loaded == nil, let image = await source.load() else { return }
+                // Guarda mesmo a que já estava pronta: outra tela pode tê-la carregado depois do primeiro desenho deste prato,
+                // e o cache, que não avisa ninguém, pode esvaziar a qualquer momento.
+                guard let source, let image = await source.load(), !Task.isCancelled else { return }
                 loaded = (source, image)
             }
             .accessibilityHidden(true)
