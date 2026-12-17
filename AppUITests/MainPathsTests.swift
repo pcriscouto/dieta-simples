@@ -202,7 +202,11 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Adicionar vitamina"])
         // O teclado já abre no nome.
         expect(app.keyboards.firstMatch)
-        app.typeText("Cafeína\n200 mg\n")
+        app.typeText("Cafeína\n")
+        // O foco passa para a dose; o que for digitado antes disso se perde.
+        let isFocused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: app.textFields["Dose"])
+        wait(for: [isFocused], timeout: 10)
+        app.typeText("200 mg\n")
         tap(app.buttons["Pré-treino"])
         tap(app.buttons["Adicionar"])
         expect(app.staticTexts["Pré-treino"])

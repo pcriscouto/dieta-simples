@@ -12,7 +12,7 @@ enum Launch {
         return .applicationSupportDirectory.appending(path: "Dieta")
     }
 
-    /// Um teste não mostra a dieta dele nos widgets de quem usa o aparelho.
+    /// Um teste não mostra a dieta dele nos widgets de quem usa o aparelho nem depende do que o simulador oferece.
     static var isTest: Bool {
         #if DEBUG
             setting("DIETA_PASTA") != nil

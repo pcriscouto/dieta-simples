@@ -11,7 +11,7 @@ struct PhotoRequestSheet: View {
     @Environment(PhotoLibrary.self) private var photos
     @Environment(ChatGPTSession.self) private var chatGPT
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.supportsImagePlayground) private var canCreate
+    @Environment(\.supportsImagePlayground) private var hasImagePlayground
     let dishes: [MealOption]
 
     /// O último pedido copiado. Fica guardado porque a imagem pode voltar depois de o app ser fechado.
@@ -33,6 +33,8 @@ struct PhotoRequestSheet: View {
     /// A pessoa não gostou das fotos criadas.
     @State private var wantsAnother = false
 
+    /// O simulador pode não ter o Image Playground; os testes param antes de abri-lo.
+    private var canCreate: Bool { hasImagePlayground || Launch.isTest }
     private var missing: [MealOption] { dishes.filter { photos.image(of: $0) == nil } }
 
     var body: some View {
