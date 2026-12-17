@@ -12,6 +12,11 @@ struct ChatGPTProblem {
 
     init(_ title: String, _ messages: [String]) { (self.title, self.messages) = (title, messages) }
 
+    init(paused message: String) {
+        self.init("Parou no meio", [message])
+        canRetry = true
+    }
+
     init(_ failure: ChatGPTFailure) {
         title =
             switch failure {

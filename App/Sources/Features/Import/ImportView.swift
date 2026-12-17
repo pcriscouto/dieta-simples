@@ -20,15 +20,15 @@ struct ImportView: View {
     @State private var corrected: (diet: Diet, notes: [String])?
     @State private var isReplacing = false
     @State private var isCorrecting = false
-    /// Veio com o pedido pronto: cancelar fecha tudo.
-    private let isDirect: Bool
+    /// Feita na Conversa: voltar leva para lá.
+    private let isFromChat: Bool
     let onUse: () -> Void
 
-    init(request: DietSource? = nil, onUse: @escaping () -> Void) {
+    /// - Parameter reading: a dieta já pronta para conferir.
+    init(reading: DietReading? = nil, onUse: @escaping () -> Void) {
         self.onUse = onUse
-        isDirect = request != nil
-        _source = State(initialValue: request)
-        _stage = State(initialValue: request.map(Stage.reading) ?? .start)
+        isFromChat = reading != nil
+        _stage = State(initialValue: reading.map { .review($0.diet, notes: $0.notes) } ?? .start)
     }
 
     private enum Stage {
@@ -54,7 +54,7 @@ struct ImportView: View {
                 } onProblem: {
                     show($0)
                 } onCancel: {
-                    if isDirect { dismiss() } else { leaveReading() }
+                    leaveReading()
                 }
             case .review(let diet, let notes): review(diet, notes)
             }
@@ -98,10 +98,12 @@ struct ImportView: View {
 
     private func review(_ diet: Diet, _ notes: [String]) -> some View {
         ReviewStep(
-            diet: diet, notes: notes, problem: problem, onRetry: source.map { source in { ask(source, correcting: corrected) } },
+            diet: diet, notes: notes, news: news(in: diet), problem: problem, onRetry: source.map { source in { ask(source, correcting: corrected) } },
             onUse: { if model.diet == nil { use(diet) } else { isReplacing = true } },
             onCorrect: chatGPT.isConnected ? { isCorrecting = true } : nil,
+            backTitle: isFromChat ? "Voltar à conversa" : "Trazer outra",
             onBack: {
+                if isFromChat { return dismiss() }
                 problem = nil
                 corrected = nil
                 go(.start)
@@ -118,6 +120,11 @@ struct ImportView: View {
                 ask(.correction($0, of: diet), correcting: (diet, notes))
             }
         }
+    }
+
+    /// Ao trazer outra dieta, quase tudo é novo, e a lista não diria nada.
+    private func news(in diet: Diet) -> [DietNews.Dish] {
+        (isFromChat ? model.diet : corrected?.diet).map { DietNews(diet, since: $0).dishes } ?? []
     }
 
     private var restore: (() -> Void)? {

@@ -21,7 +21,7 @@ public struct ChatAnswer: Equatable, Sendable {
     /// Veio um cartão que não dá para usar.
     public var isBroken = false
 
-    private static let fence = "```"
+    static let fence = "```"
 
     /// O texto de uma resposta que ainda está chegando, sem o trecho que é só para o app.
     public static func text(of answer: String) -> String {
@@ -96,6 +96,7 @@ public struct ChatAnswer: Equatable, Sendable {
         var meal: String?
         var option: String?
         var dish: AnsweredDish?
+        var unsure: Bool?
     }
 
     private struct Options: Decodable {
@@ -138,7 +139,7 @@ public struct ChatAnswer: Equatable, Sendable {
             let minutes = min(said ?? usual ?? now, now)
             if let read {
                 estimated += read.estimated.filter { !estimated.contains($0) }
-                ideas.append(EatenIdea(read.dish, at: minutes, meal: entry?.id))
+                ideas.append(EatenIdea(read.dish, at: minutes, meal: entry?.id, isUnsure: ate.unsure == true))
             } else if let entry {
                 let dish = ate.option.flatMap { name in entry.meal.options.first { $0.slug == name.slug } } ?? entry.option
                 ideas.append(EatenIdea(dish, at: minutes, meal: entry.id, isOther: false))
@@ -189,7 +190,7 @@ public struct ChatAnswer: Equatable, Sendable {
         return changes.isEmpty || clashes ? nil : (changes, estimated)
     }
 
-    private static func minutes(_ time: String) -> Int? {
+    static func minutes(_ time: String) -> Int? {
         guard let match = time.wholeMatch(of: /(\d{1,2}):(\d{2})/), let hour = Int(match.1), let minute = Int(match.2),
             hour < 24, minute < 60
         else { return nil }

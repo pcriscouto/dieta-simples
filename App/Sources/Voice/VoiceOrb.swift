@@ -36,6 +36,22 @@ struct VoiceOrb: View {
     }
 }
 
+/// O tempo que falta para a fala ser enviada. Voltar a falar enche o anel.
+struct SilenceRing: View {
+    /// De 1 a 0. `nil` some.
+    let remaining: Double?
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.soft, lineWidth: 5)
+            Circle().trim(from: 0, to: remaining ?? 1).stroke(Color.leaf, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+        }
+        .opacity(remaining == nil ? 0 : 1)
+        .animation(.linear(duration: 0.08), value: remaining)
+        .accessibilityHidden(true)
+    }
+}
+
 /// O botão que começa a ouvir.
 struct MicButton: View {
     let action: () -> Void

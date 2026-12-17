@@ -33,6 +33,23 @@ struct ChatTests {
         #expect(ChatAnswer("Só texto.", diet: diet, own: []) == ChatAnswer("Só texto.", diet: nil, own: []))
     }
 
+    @Test func showsTheCardWhileItArrives() throws {
+        let whole = "Um pastel.\n```app\n{\"ate\":[{\"time\":\"17:00\",\"dish\":{\"name\":\"Pastel com abacate\",\"items\":[{\"food\":\"Pastel\",\"quantity\":90,\"unit\":\"g\",\"kcal\":250,\"proteinG\":8},{\"food\":\"Abacate\",\"quantity\":100,\"unit\":\"g\",\"kcal\":1,\"proteinG\":1}]},\"unsure\":true}]}\n```"
+        #expect(ChatProgress("Um pastel.", own: []) == nil)
+        var steps: [ChatProgress.Piece] = []
+        for length in 0...whole.count {
+            guard let progress = ChatProgress(String(whole.prefix(length)), own: []) else { continue }
+            #expect(progress.kind == .ate && progress.pieces.count == 1)
+            if steps.last != progress.pieces[0] { steps.append(progress.pieces[0]) }
+        }
+        // A hora, o nome e cada alimento, um de cada vez.
+        #expect(steps.map(\.foods.count) == [0, 0, 0, 1, 2])
+        #expect(steps.last?.name == "Pastel com abacate" && steps.last?.minutes == 17 * 60 && steps.last?.foods[1].kcal == 160)
+        #expect(ChatAnswer(whole, diet: nil, own: []).ate.first?.isUnsure == true)
+        let other = ChatProgress("Duas ideias.\n```app\n{\"options\":{\"meals\":[],\"dishes\":[{\"name\":\"Maçã\",", own: [])
+        #expect(other?.kind == .options && other?.pieces.first?.name == "Maçã")
+    }
+
     @Test func proposesADishWithTheCaloriesOfTheApp() throws {
         let answer = answer(change(dish))
         #expect(!answer.isBroken && answer.estimated.isEmpty)

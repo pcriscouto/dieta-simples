@@ -5,6 +5,14 @@ import DietExchange
 @Observable
 final class Speaker {
     private(set) var isSpeaking = false
+    /// Quantas palavras já foram lidas desde `begin`.
+    private(set) var wordsRead = 0
+    /// O que está na voz agora ou acabou de sair dela: ainda pode voltar pelo microfone.
+    var echo: String? { isSpeaking || ended.map { $0.duration(to: .now) < .milliseconds(700) } == true ? said : nil }
+    @ObservationIgnored private var said = ""
+    @ObservationIgnored private var ended: ContinuousClock.Instant?
+    /// As palavras das frases que já terminaram.
+    @ObservationIgnored private var settled = 0
     @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
     @ObservationIgnored private let follower = Follower()
     @ObservationIgnored private var spoken = 0
@@ -12,7 +20,6 @@ final class Speaker {
     @ObservationIgnored private var isSilenced = false
     /// O que ainda não terminou de falar.
     @ObservationIgnored private var queue: [AVSpeechUtterance] = []
-    @ObservationIgnored private var waiting: CheckedContinuation<Void, Never>?
 
     /// A voz padrão do iPhone em português ou uma melhor, se a pessoa tiver baixado.
     private static let voice: AVSpeechSynthesisVoice? = {
@@ -23,13 +30,17 @@ final class Speaker {
     }()
 
     init() {
+        follower.onWord = { [weak self] id, word in
+            guard let self, self.queue.first.map(ObjectIdentifier.init) == id else { return }
+            self.wordsRead = self.settled + word
+        }
         follower.onEnd = { [weak self] in self?.ended($0) }
         synthesizer.delegate = follower
     }
 
     func begin() {
         silence()
-        (spoken, isSilenced) = (0, false)
+        (spoken, isSilenced, wordsRead, settled, said, ended) = (0, false, 0, 0, "", nil)
     }
 
     func feed(_ answer: String, isWhole: Bool = false) {
@@ -39,18 +50,9 @@ final class Speaker {
         let utterance = AVSpeechUtterance(string: next.text)
         utterance.voice = Self.voice
         queue.append(utterance)
+        said += " " + next.text
         isSpeaking = true
         synthesizer.speak(utterance)
-    }
-
-    /// Espera terminar de falar tudo o que entrou na fila.
-    func finish() async {
-        guard !queue.isEmpty else { return }
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { waiting = $0 }
-        } onCancel: {
-            Task { @MainActor in silence() }
-        }
     }
 
     func silence() {
@@ -60,15 +62,15 @@ final class Speaker {
     }
 
     private func settle() {
+        if isSpeaking { ended = .now }
         (queue, isSpeaking) = ([], false)
-        waiting?.resume()
-        waiting = nil
     }
 
     /// O aviso pode chegar depois de a fila recomeçar: só conta o que ainda está nela.
     private func ended(_ id: ObjectIdentifier) {
         guard let index = queue.firstIndex(where: { ObjectIdentifier($0) == id }) else { return }
-        queue.remove(at: index)
+        settled += Follower.words(queue.remove(at: index).speechString)
+        wordsRead = max(wordsRead, settled)
         if queue.isEmpty { settle() }
     }
 }
@@ -77,6 +79,16 @@ final class Speaker {
 private nonisolated final class Follower: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     /// Definido uma vez, antes da primeira frase.
     var onEnd: (@MainActor @Sendable (ObjectIdentifier) -> Void)?
+    /// A frase e quantas palavras dela já começaram.
+    var onWord: (@MainActor @Sendable (ObjectIdentifier, Int) -> Void)?
+
+    static func words(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange, utterance: AVSpeechUtterance) {
+        let count = Self.words((utterance.speechString as NSString).substring(to: NSMaxRange(range)))
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [onWord] in onWord?(id, count) }
+    }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { end(utterance) }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { end(utterance) }

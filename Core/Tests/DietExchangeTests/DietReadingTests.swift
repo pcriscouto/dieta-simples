@@ -57,16 +57,40 @@ struct DietReadingTests {
         var sawPending = false
         for length in stride(from: 0, through: source.count, by: 37) {
             let progress = DietProgress(String(source.prefix(length)))
-            #expect(progress.foods >= last.foods)
-            if progress.plan == last.plan { #expect(progress.meals.count >= last.meals.count) }
-            if progress.meals.last?.dish == nil, !progress.meals.isEmpty { sawPending = true }
+            #expect(progress.foods >= last.foods && progress.plans.count >= last.plans.count && progress.ready >= last.ready)
+            if let meal = progress.plans.last?.meals.last, meal.dish == nil { sawPending = true }
             last = progress
         }
         #expect(sawPending)
         let whole = DietProgress(source)
-        #expect(whole.plan == "Descanso")
-        #expect(whole.meals.allSatisfy { $0.dish != nil })
-        #expect(whole.meals.count == 4)
+        #expect(whole.plans.map(\.name) == Diet.example.plans.map(\.name))
+        #expect(whole.ready == DietPace(.example).meals)
+    }
+
+    @Test func tellsHowLongItTakesByThePace() {
+        let source = Diet.example.source
+        let pace = DietPace(.example)
+        let shares = stride(from: 0, through: source.count, by: 37).map { pace.share(of: DietProgress(String(source.prefix($0)))) }
+        #expect(shares.first == 0 && shares.last == 1 && zip(shares, shares.dropFirst()).allSatisfy { $0 <= $1 })
+        #expect(pace.left(DietProgress(), elapsed: 60) == nil)
+        let half = DietProgress(String(source.prefix(source.count / 2)))
+        #expect(pace.left(half, elapsed: 1) == nil)
+        #expect(pace.left(half, elapsed: 120)?.hasPrefix("cerca de") == true)
+        #expect(pace.left(DietProgress(source), elapsed: 120) == "quase pronta")
+    }
+
+    @Test func continuesFromWhereTheConnectionDropped() throws {
+        let source = Diet.example.source
+        #expect(DietResumption.kept(of: String(source.prefix(60))) == nil)
+        for length in stride(from: source.count / 3, to: source.count, by: 211) {
+            let kept = try #require(DietResumption.kept(of: String(source.prefix(length))))
+            #expect(source.hasPrefix(kept) && DietResumption.request(after: kept).contains(kept.suffix(50)))
+            let rest = String(source.dropFirst(kept.count))
+            #expect(DietProgress(DietResumption.join(kept, rest)) == DietProgress(source))
+            // Com um bloco de código em volta, ou sem a vírgula, também.
+            #expect(DietProgress(DietResumption.join(kept, "```json\n" + (rest.hasPrefix(",") ? String(rest.dropFirst()) : rest))) == DietProgress(source))
+        }
+        #expect(DietResumption.join("{\"foods\":[", source) == source)
     }
 
     @Test(arguments: ["", "Claro!", "{", "{\"a", "{\"format\":\"x\\", "}{", "{]"])

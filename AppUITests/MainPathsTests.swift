@@ -357,10 +357,10 @@ final class MainPathsTests: XCTestCase {
         expect(header(app, "80 de 1.810"))
     }
 
-    /// A voz do iPhone fala no lugar da pessoa, e a transcrição é a de verdade.
+    /// A fala chega palavra por palavra, sem microfone nem transcrição.
     @MainActor func testSpeakingWithChatGPT() {
         let dish = "{\"name\":\"Tapioca\",\"items\":[{\"food\":\"Coxinha\",\"quantity\":100,\"unit\":\"g\",\"kcal\":280,\"proteinG\":10}]}"
-        let app = openConnected(answer: "\(dish)\n---\nVocê está indo bem. Falta pouco para a meta.\n```app\n{\"replies\":[\"Quanto falta?\"]}\n```\n---\nFaltam 300 calorias.", speech: "Quero comer tapioca com queijo no café da manhã")
+        let app = openConnected(answer: "\(dish)\n---\nVocê está indo bem. Falta pouco para a meta.\n```app\n{\"replies\":[\"Quanto falta?\"]}\n```\n---\nFaltam 300 calorias.", speech: "Quero comer tapioca com queijo no café da manhã\n---\nQuero comer tapioca com queijo no café da manhã")
         tap(app.buttons["Hoje"])
         tap(app.buttons["Trocar ou pular"])
         tap(button(app, "Comi outra coisa"))
@@ -564,6 +564,53 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
     }
 
+    /// Do que foi dito ao que está em Hoje, sem tocar no cartão.
+    @MainActor func testConfirmingWhatWasEatenBySpeaking() {
+        let app = openConnected(answer: """
+            Dois ovos e um pão francês. Confirmo?
+            ```app
+            {"ate":[{"dish":{"name":"Ovos com pão francês","items":[{"food":"Ovo cozido","quantity":2,"unit":"ovos","kcal":156,"proteinG":12},
+             {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
+            ```
+            """, speech: "Comi dois ovos e um pão francês\n---\nTrês ovos\n---\nPode")
+        tap(app.buttons["Conversa"])
+        tap(app.buttons["Falar"])
+        XCTAssertTrue(app.staticTexts["Dois ovos e um pão francês. Confirmo?"].waitForExistence(timeout: 40))
+        // "Três ovos" muda o cartão, e "Pode" registra e fecha a voz.
+        XCTAssertTrue(app.staticTexts["Em Hoje, 09:00"].waitForExistence(timeout: 60))
+        expect(app.descendants(matching: .any)["3 ovos"].firstMatch)
+        expect(app.buttons["Falar"])
+        XCTAssertFalse(app.buttons["Encerrar a conversa por voz"].exists)
+    }
+
+    /// A internet cai no meio: dá para usar outra aba, voltar e continuar de onde parou.
+    @MainActor func testContinuingADietAfterTheConnectionDrops() {
+        let whole = diet()
+        let cut = whole.index(whole.startIndex, offsetBy: whole.count * 2 / 3)
+        let app = openConnected(answer: """
+            Posso refazer a dieta assim.
+            ```app
+            {"adjust":"Tirar o lanche da tarde"}
+            ```
+            ---
+            \(whole[..<cut])queda
+            ---
+            \(whole)
+            """)
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Trocar um prato"))
+        app.typeText("o lanche")
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Montar a dieta nova"])
+        expect(app.staticTexts["Sem conexão"])
+        tap(app.buttons["Hoje"])
+        tap(button(app, "Tirar o lanche da tarde"))
+        tap(button(app, "Continuar").exists ? app.buttons["Continuar"] : app.buttons["Tentar de novo"])
+        tap(app.buttons["Ver a dieta nova"])
+        tap(app.buttons["Voltar à conversa"])
+        expect(app.buttons["Ver a dieta nova"])
+    }
+
     @MainActor func testAskingForABiggerChangeInTheConversation() {
         let app = openConnected(answer: """
             Posso refazer a dieta assim.
@@ -577,9 +624,12 @@ final class MainPathsTests: XCTestCase {
         tap(button(app, "Trocar um prato"))
         app.typeText("o lanche")
         tap(app.buttons["Enviar"])
+        tap(app.buttons["Montar a dieta nova"])
         tap(app.buttons["Ver a dieta nova"])
         tap(app.buttons["Usar esta dieta"])
         tap(app.alerts.buttons["Trocar"])
+        expect(app.staticTexts["Em uso"])
+        tap(app.buttons["Hoje"])
         expect(app.buttons["Comi, 140 kcal"])
     }
 

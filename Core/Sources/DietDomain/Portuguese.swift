@@ -39,7 +39,7 @@ extension String {
     }
 
     /// O caminho de volta de `plural`.
-    var singular: String {
+    public var singular: String {
         inflected { word in
             if !word.hasSuffix("s") || word.hasSuffix("ês") || ["pires", "lápis"].contains(word) { return word }
             for (end, single) in [("ões", "ão"), ("ães", "ão"), ("res", "r"), ("zes", "z"), ("ns", "m"), ("ais", "al"), ("éis", "el")]

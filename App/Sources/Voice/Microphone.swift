@@ -8,8 +8,14 @@ nonisolated final class Microphone: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private var observer: (any NSObjectProtocol)?
 
-    /// - Parameter onLevel: o volume da voz, de 0 a 1.
-    func start(_ format: AVAudioFormat, to input: AsyncStream<AnalyzerInput>.Continuation, onLevel: @escaping @Sendable (Double) -> Void) throws {
+    /// - Parameters:
+    ///   - cancelsEcho: tira do som o que o próprio iPhone está tocando, para a pessoa poder falar por cima.
+    ///   - onLevel: o volume da voz, de 0 a 1.
+    func start(_ format: AVAudioFormat, to input: AsyncStream<AnalyzerInput>.Continuation, cancelsEcho: Bool = false, onLevel: @escaping @Sendable (Double) -> Void) throws {
+        if cancelsEcho, (try? engine.inputNode.setVoiceProcessingEnabled(true)) != nil {
+            // Sem isto, a voz que lê a resposta ficaria baixa.
+            engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+        }
         try open(format, input, onLevel)
         // Ao pôr ou tirar um fone, o iOS para o motor e o formato muda: abre de novo com o microfone da vez.
         observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
@@ -30,6 +36,8 @@ nonisolated final class Microphone: @unchecked Sendable {
             if converter?.inputFormat != buffer.format {
                 converter = AVAudioConverter(from: buffer.format, to: format)
                 converter?.primeMethod = .none
+                // Com o cancelamento de eco podem vir vários canais; a voz está no primeiro.
+                if buffer.format.channelCount > 1 { converter?.channelMap = [0] }
             }
             if let converter, let ready = Self.convert(buffer, with: converter, to: format) { input.yield(AnalyzerInput(buffer: ready)) }
         }

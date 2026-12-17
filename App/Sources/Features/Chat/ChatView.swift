@@ -9,8 +9,8 @@ struct ChatView: View {
     @Environment(AppModel.self) private var model
     @Environment(ChatGPTSession.self) private var chatGPT
     @Bindable var conversation: Conversation
-    /// Uma mudança que pede a dieta inteira de novo.
-    let onAdjust: (String) -> Void
+    /// Conferir a dieta nova.
+    let onReview: (DietReading) -> Void
     @State private var isShowingAccount = false
     @State private var position = ScrollPosition()
     /// Acompanha a resposta que chega, até a pessoa subir para ler o que veio antes.
@@ -51,6 +51,7 @@ struct ChatView: View {
                 withAnimation { position.scrollTo(edge: .bottom) }
             }
             .onChange(of: conversation.arriving) { if isFollowing { position.scrollTo(edge: .bottom) } }
+            .onChange(of: conversation.building) { if isFollowing { position.scrollTo(edge: .bottom) } }
             .onAppear { if !conversation.isEmpty { position.scrollTo(edge: .bottom) } }
             footer.padding(.horizontal, 16).padding(.top, 8)
         }
@@ -116,26 +117,30 @@ struct ChatView: View {
             if message.role == .user { UserBubble(message: message) } else { answer(message) }
         }
         if let text = conversation.arriving {
-            if !text.isEmpty { AnswerText(text: text) }
-            // Grande enquanto pensa; encolhe e acompanha o texto quando a resposta começa.
-            LivingDot(size: text.isEmpty ? 72 : 30)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 6)
-                .animation(.spring(duration: 0.6, bounce: 0.3), value: text.isEmpty)
-                .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
-                .accessibilityElement()
-                .accessibilityLabel(text.isEmpty ? "Pensando" : "Escrevendo")
+            if !text.isEmpty { AnswerText(text: text, read: conversation.wordsRead) }
+            if let building = conversation.building {
+                BuildingCard(progress: building)
+            } else {
+                // Grande enquanto pensa; encolhe e acompanha o texto quando a resposta começa.
+                LivingDot(size: text.isEmpty ? 72 : 30)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 6)
+                    .animation(.spring(duration: 0.6, bounce: 0.3), value: text.isEmpty)
+                    .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
+                    .accessibilityElement()
+                    .accessibilityLabel(text.isEmpty ? "Pensando" : "Escrevendo")
+            }
         }
     }
 
     @ViewBuilder private func answer(_ message: Conversation.Message) -> some View {
         if let answer = message.answer {
-            if !answer.text.isEmpty { AnswerText(text: answer.text) }
+            if !answer.text.isEmpty { AnswerText(text: answer.text, read: message.id == conversation.messages.last?.id ? conversation.wordsRead : nil) }
             if let name = answer.week, let week = MealWeek(name, in: model.recent, of: model.diary), week.settledCount > 0 { MealWeekCard(week: week) }
             if !answer.ate.isEmpty, let day = message.day { eatenCard(answer, message, day) }
             if !answer.options.isEmpty { optionsCard(answer, message) }
             if !answer.changes.isEmpty { changeCard(answer, message) }
-            if let request = answer.adjust { AdjustCard(request: request) { onAdjust(request) } }
+            if let request = answer.adjust, let diet = model.diet { workCard(request, message, diet) }
             if answer.isBroken {
                 Text("Esta ideia veio incompleta e não dá para usar. Peça de novo.").font(.subheadline).foregroundStyle(.muted).padding(.horizontal, 4)
             }
@@ -187,9 +192,7 @@ struct ChatView: View {
                 .accepted(onlyToday: accepted.isOnlyToday, canUndo: model.diary.canUndo(accepted.edit))
             } else if model.diary.canApply(answer.changes) { .open } else { .outdated }
         return ChangeCard(changes: answer.changes, estimated: answer.estimated, plans: model.diet?.plans ?? [], state: state) {
-            var edit: MenuEdit?
-            model.edit("aceitou uma ideia da Conversa") { edit = $0.apply(answer.changes, today: $1) }
-            withAnimation { conversation.accept(message.id, edit) }
+            withAnimation { conversation.use(message.id, model) }
         } onUndo: {
             guard let edit = message.accepted?.edit else { return }
             model.edit("desfez uma ideia da Conversa") { $0.undo(edit, today: $1) }
@@ -197,12 +200,27 @@ struct ChatView: View {
         }
     }
 
+    private func workCard(_ request: String, _ message: Conversation.Message, _ diet: Diet) -> some View {
+        let isOwner = conversation.workOwner == message.id
+        return DietWorkCard(request: request, diet: diet, work: isOwner ? conversation.work : nil, isBusy: !isOwner && conversation.work.isRunning) {
+            withAnimation { conversation.startWork(request, for: message.id, diet, chatGPT) }
+        } onResume: {
+            conversation.work.resume(with: chatGPT)
+        } onCancel: {
+            withAnimation { conversation.cancelWork() }
+        } onOpen: {
+            if let reading = conversation.work.reading { onReview(reading) }
+        }
+    }
+
     @ViewBuilder private func chips(_ answer: ChatAnswer, _ message: Conversation.Message) -> some View {
         let once = answer.changes.count == 1 && message.accepted == nil
             ? answer.changes.first.flatMap { model.diary.canServeOnce($0, today: model.today) ? $0 : nil } : nil
-        if once != nil || !answer.replies.isEmpty {
+        // Falando, as respostas prontas ficam junto do microfone.
+        let replies = conversation.isTalking ? [] : answer.replies
+        if once != nil || !replies.isEmpty {
             FlowLayout {
-                ForEach(answer.replies, id: \.self) { reply in chip(reply) { send(reply) } }
+                ForEach(replies, id: \.self) { reply in chip(reply) { send(reply) } }
                 if let once {
                     chip("Trocar só hoje") {
                         var edit: MenuEdit?
@@ -286,9 +304,28 @@ struct Bubble: ViewModifier {
 
 private struct AnswerText: View {
     let text: String
+    /// Quantas palavras já foram lidas em voz alta: elas escurecem, e o resto espera.
+    var read: Int?
 
     var body: some View {
-        Text(styled).textSelection(.enabled).padding(.horizontal, 4)
+        Text(shown).textSelection(.enabled).padding(.horizontal, 4)
+    }
+
+    private var shown: AttributedString {
+        var shown = styled
+        guard let read else { return shown }
+        var count = 0
+        var isInWord = false
+        var index = shown.characters.startIndex
+        while index < shown.characters.endIndex {
+            let isSpace = shown.characters[index].isWhitespace
+            if !isSpace, !isInWord { count += 1 }
+            if count > read { break }
+            isInWord = !isSpace
+            index = shown.characters.index(after: index)
+        }
+        shown[index...].foregroundColor = .muted
+        return shown
     }
 
     /// Só negrito e itálico: um link numa resposta poderia levar a qualquer lugar.

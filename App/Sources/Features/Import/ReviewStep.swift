@@ -9,17 +9,21 @@ struct ReviewStep: View {
     let diet: Diet
     /// O que o ChatGPT precisou supor.
     let notes: [String]
+    /// O que muda em relação à dieta de agora. Só quando ela veio de uma mudança.
+    var news: [DietNews.Dish] = []
     /// Por que a correção não deu certo.
     let problem: ChatGPTProblem?
     let onRetry: (() -> Void)?
     let onUse: () -> Void
     /// `nil` quando não há um ChatGPT ligado para corrigir.
     let onCorrect: (() -> Void)?
+    var backTitle = "Trazer outra"
     let onBack: () -> Void
 
     var body: some View {
         ImportStep(title: "Confira e\ncomece.") {
             if let problem { ProblemCard(problem: problem, onRetry: onRetry) }
+            if !news.isEmpty { NewsCard(news: news) }
             if !diet.dishes.isEmpty { dishes }
             if !notes.isEmpty { NotesCard(notes: notes) }
             VStack(spacing: 0) {
@@ -45,7 +49,7 @@ struct ReviewStep: View {
                     .font(.body.weight(.semibold))
                     .buttonStyle(.pill(.soft, height: 50))
             }
-            Button("Trazer outra", action: onBack)
+            Button(backTitle, action: onBack)
                 .font(.callout.weight(.semibold))
                 .buttonStyle(.pill(.plain, height: 44))
         }
@@ -91,6 +95,28 @@ struct ReviewStep: View {
         .padding(16)
         .background(background, in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct NewsCard: View {
+    let news: [DietNews.Dish]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(news.enumerated()), id: \.offset) { _, item in
+                HStack(spacing: 14) {
+                    Plate(dish: item.dish, symbol: item.meal.symbol).frame(width: 52)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("\(item.plan), \(Format.time(item.meal.minutes))").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                        Text(item.dish.name).display(.headline)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(.white, in: .rect(cornerRadius: 22))
     }
 }
 

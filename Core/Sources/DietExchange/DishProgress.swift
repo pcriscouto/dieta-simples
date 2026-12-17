@@ -5,7 +5,11 @@ import Foundation
 public enum DishProgress {
     /// Os alimentos que já chegaram inteiros, na ordem.
     public static func foods(in partial: String, own: [FoodPortion]) -> [FoodPortion] {
-        guard let items = PartialJSON.object(in: partial)?["items"] as? [[String: Any]] else { return [] }
+        foods(PartialJSON.object(in: partial)?["items"] as? [[String: Any]] ?? [], own: own)
+    }
+
+    static func foods(_ items: [[String: Any]], own: [FoodPortion]) -> [FoodPortion] {
+        guard !items.isEmpty else { return [] }
         let read = items.compactMap { item in
             (try? JSONSerialization.data(withJSONObject: item)).flatMap { try? JSONDecoder().decode(AnsweredDish.Item.self, from: $0) }
         }

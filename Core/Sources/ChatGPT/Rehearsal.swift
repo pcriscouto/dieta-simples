@@ -4,7 +4,8 @@
     extension ChatGPTSession {
         /// Uma conta de mentira para os testes de interface: não abre o navegador nem usa a internet.
         /// - Parameter answer: o que o ChatGPT responde. "limite" faz o uso do plano acabar. Uma linha "---" separa as
-        /// respostas de vários pedidos; a última se repete.
+        /// respostas de vários pedidos; a última se repete. Uma que termina em "queda" perde a internet ali. `DIETA_RITMO`
+        /// são os milissegundos de cada 400 letras.
         public convenience init(rehearsing answer: String) {
             self.init(store: Memory(), service: Actor(script: Script(answer)), browser: NoBrowser())
             rehearsal = ChatGPTAccount(
@@ -50,11 +51,15 @@
         ) async throws -> String {
             let answer = script.next()
             if answer == "limite" { throw ChatGPTFailure.limitReached }
-            for count in stride(from: 0, to: answer.count, by: 400) {
+            let pace = ProcessInfo.processInfo.environment["DIETA_RITMO"].flatMap { Int($0) } ?? 80
+            // Devagar, chega de pouco em pouco, como o de verdade.
+            let step = max(400 * 80 / max(pace, 80), 8)
+            for count in stride(from: 0, to: answer.count, by: step) {
                 try? await Task.sleep(for: .milliseconds(80))
                 if Task.isCancelled { throw ChatGPTFailure.cancelled }
                 await onText(String(answer.prefix(count)))
             }
+            if answer.hasSuffix("queda") { throw ChatGPTFailure.offline }
             return answer
         }
     }

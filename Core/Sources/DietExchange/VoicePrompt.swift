@@ -6,7 +6,32 @@ public enum VoicePrompt {
     public static let note = "\n\n" + Resource.text("pedido-voz")
 
     /// Na Conversa, a resposta também é lida em voz alta.
-    public static let aloud = note + " A sua resposta vai ser lida em voz alta: use até duas frases curtas, sem abreviações."
+    public static let aloud = note + " A sua resposta vai ser lida em voz alta: use até duas frases curtas, sem abreviações. "
+        + "Com \"ate\", diga só o que entendeu e termine com \"Confirmo?\", porque ela pode responder falando: \"Dois ovos e um café. Confirmo?\". "
+        + "Se o nome de uma comida for um palpite seu, porque a transcrição não fez sentido, ponha \"unsure\": true no item de \"ate\" e termine com \"É isso?\"."
+
+    /// A frase parou no meio: quem lista o que comeu para um pouco para lembrar.
+    public static func isUnfinished(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.hasSuffix(",") else { return true }
+        guard let last = text.slug.split(separator: "-").last.map(String.init) else { return false }
+        return ["e", "com", "mais", "de", "do", "da", "um", "uma", "o", "a", "os", "as", "ou", "no", "na", "que", "tambem", "sem"].contains(last)
+    }
+
+    /// Tira do começo o que é a própria leitura voltando pelo microfone.
+    public static func withoutEcho(_ heard: String, of spoken: String) -> String {
+        let own = Set(spoken.slug.split(separator: "-"))
+        let rest = heard.split(whereSeparator: \.isWhitespace).drop { word in
+            word.description.slug.split(separator: "-").allSatisfy(own.contains)
+        }
+        return rest.joined(separator: " ")
+    }
+
+    /// A pessoa começou a falar por cima da leitura. Uma palavra só pode ser engano, a não ser que já seja uma resposta.
+    public static func interrupts(_ heard: String, _ spoken: String) -> Bool {
+        let rest = withoutEcho(heard, of: spoken)
+        return rest.split(separator: " ").count >= 2 || VoiceReply(rest) != nil
+    }
 
     /// O que já dá para falar de uma resposta que ainda está chegando: só frases inteiras.
     /// - Parameter spoken: quantos caracteres já foram falados.

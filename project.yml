@@ -42,6 +42,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
+        # Terminar uma dieta fora do app (ContinuedWork).
+        UIBackgroundModes: [processing]
+        BGTaskSchedulerPermittedIdentifiers: [com.liferoutine.dietasimples.dieta.*]
         NSMicrophoneUsageDescription: Para você falar com o ChatGPT. O iPhone transforma a voz em texto, e o som não é gravado nem enviado.
         NSCameraUsageDescription: Para ler códigos de barras, que não saem do iPhone, e fotografar sua dieta ou seu prato, que só vão para o ChatGPT quando você pede.
     settings:

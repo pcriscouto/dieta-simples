@@ -1,3 +1,4 @@
+import DietApplication
 import DietDomain
 import SwiftUI
 
@@ -63,6 +64,7 @@ struct MealWeekCard: View {
 
 /// O que a pessoa contou que comeu. Cada comida entra no dia com o próprio botão, na hora que aparece.
 struct EatenCard: View {
+    @Environment(PhotoLibrary.self) private var photos
     struct Place {
         let status: EatenIdea.Status
         /// "Agora", "Com o almoço", "Jantar"
@@ -96,16 +98,23 @@ struct EatenCard: View {
     }
 
     private func row(_ idea: EatenIdea, _ place: Place) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // Sem foto do prato, cada comida aparece com o desenho dela.
+        let isDrawn = idea.isUnsure || idea.isOther && photos.image(of: idea.dish) == nil && FoodRow.fits(idea.dish)
+        return VStack(alignment: .leading, spacing: 12) {
             if place.status == .open {
                 TimeLine(moment: place.moment, minutes: idea.minutes, latest: place.latest) { onTime(idea, $0) }
+                    .overlay(alignment: .trailing) { if isDrawn { kcal(idea).display(.headline) } }
             }
-            HStack(spacing: 14) {
-                Plate(dish: idea.dish, symbol: MealSymbol.at(idea.minutes)).frame(width: 60)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(idea.dish.name).display(.headline)
-                    Text("\(Format.number(idea.dish.kcal)) kcal").font(.subheadline).foregroundStyle(.muted)
-                    Text(idea.dish.summary.uppercasedFirst).font(.subheadline).foregroundStyle(.muted)
+            if isDrawn {
+                FoodRow(foods: Array(idea.dish.items.prefix(4)), isUnsure: idea.isUnsure)
+            } else {
+                HStack(spacing: 14) {
+                    Plate(dish: idea.dish, symbol: MealSymbol.at(idea.minutes)).frame(width: 60)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(idea.dish.name).display(.headline)
+                        kcal(idea).font(.subheadline).foregroundStyle(.muted)
+                        Text(idea.dish.summary.uppercasedFirst).font(.subheadline).foregroundStyle(.muted)
+                    }
                 }
             }
             switch place.status {
@@ -131,6 +140,10 @@ struct EatenCard: View {
                 Text("O cardápio mudou depois disso. Conte de novo.").font(.subheadline).foregroundStyle(.muted)
             }
         }
+    }
+
+    private func kcal(_ idea: EatenIdea) -> some View {
+        Text("\(Format.number(idea.dish.kcal)) kcal").monospacedDigit().contentTransition(.numericText(value: Double(idea.dish.kcal)))
     }
 }
 
@@ -341,21 +354,5 @@ private struct DiffBox: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(foods.map(\.text).joinedInPortuguese)")
-    }
-}
-
-/// Uma mudança maior: o app refaz a dieta e mostra antes de usar.
-struct AdjustCard: View {
-    let request: String
-    let onOpen: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(request).display(.headline)
-            Button("Ver a dieta nova", action: onOpen).display(.headline).buttonStyle(.pill(.filled, height: 50))
-            Text("Envia a dieta inteira, com as vitaminas. Você confere antes de usar.").font(.footnote).foregroundStyle(.muted).frame(maxWidth: .infinity)
-        }
-        .padding(16)
-        .background(.white, in: .rect(cornerRadius: 22))
     }
 }

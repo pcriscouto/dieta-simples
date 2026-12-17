@@ -13,6 +13,8 @@ struct DietSource {
     var heading = "Lendo sua\ndieta"
     /// O que aparece antes da primeira refeição chegar.
     var opening = "Abrindo a dieta"
+    /// A dieta que está sendo mudada: com ela, dá para dizer quanto falta.
+    var before: Diet?
 
     static let maxPhotos = 8
     /// Um PDF de dieta tem poucos MB. Acima disso o envio demoraria demais.
@@ -54,7 +56,7 @@ struct DietSource {
     static func correction(_ text: String, of diet: Diet) -> DietSource {
         DietSource(
             title: text, symbol: "pencil", instructions: AIRequest.correcting(diet), input: [.text(text)],
-            heading: "Mudando sua\ndieta")
+            heading: "Mudando sua\ndieta", opening: "Mudando a dieta", before: diet)
     }
 
     /// Do zero, com as perguntas do app e as respostas da pessoa.

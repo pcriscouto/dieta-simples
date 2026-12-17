@@ -1,5 +1,6 @@
 import ChatGPT
 import DietApplication
+import DietExchange
 import SwiftUI
 
 struct RootView: View {
@@ -12,10 +13,10 @@ struct RootView: View {
     @State private var conversation = Conversation()
     @State private var importing: Importing?
 
-    /// Trazer uma dieta, ou mudar a atual com um pedido que já vem pronto da Conversa.
+    /// Trazer uma dieta, ou conferir a que a Conversa fez.
     private struct Importing: Identifiable {
         let id = UUID()
-        var source: DietSource?
+        var reading: DietReading?
     }
 
     var body: some View {
@@ -32,7 +33,9 @@ struct RootView: View {
         .foregroundStyle(.ink)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .fullScreenCover(item: $importing) { importing in
-            ImportView(request: importing.source) { tab = .today }
+            ImportView(reading: importing.reading) {
+                if importing.reading == nil { tab = .today } else { conversation.work.markUsed(model.diet) }
+            }
         }
         // Saiu da conta ou entrou com outra: a conversa era dela.
         .onChange(of: chatGPT.email) { old, _ in if old != nil { conversation.clear() } }
@@ -65,25 +68,25 @@ struct RootView: View {
         }
     }
 
+    private func openChat() { tab = .chat }
+
     /// O menu é o do iOS, de vidro: o conteúdo rola por baixo, e ele se recolhe ao descer.
     private var screens: some View {
         TabView(selection: selection) {
             Tab(value: AppTab.today) {
                 // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
-                TodayView(returns: returns).id(reminders.openings).background(Color.ground)
+                TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: openChat).background(Color.ground)
             } label: { AppTab.today.label }
             Tab(value: AppTab.menu) {
-                MenuView { importing = Importing() }.background(Color.ground)
+                MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background(Color.ground)
             } label: { AppTab.menu.label }
             Tab(value: AppTab.vitamins) {
-                VitaminsView().background(Color.ground)
+                VitaminsView().dietWork(conversation.work, onOpen: openChat).background(Color.ground)
             } label: { AppTab.vitamins.label }
             // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
             if chatGPT.isConnected || tab == .chat {
                 Tab(value: AppTab.chat) {
-                    ChatView(conversation: conversation) { request in
-                        if let diet = model.diet { importing = Importing(source: .correction(request, of: diet)) }
-                    }
+                    ChatView(conversation: conversation) { importing = Importing(reading: $0) }
                     .toolbarVisibility(conversation.isWriting || conversation.isTalking ? .hidden : .automatic, for: .tabBar)
                 } label: { AppTab.chat.label }
             }

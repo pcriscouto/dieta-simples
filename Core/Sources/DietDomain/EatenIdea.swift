@@ -12,15 +12,17 @@ public struct EatenIdea: Equatable, Identifiable, Sendable {
 
     /// De uma comida fora do plano, é também o `Extra.id`.
     public let id: UUID
-    public let dish: MealOption
+    public var dish: MealOption
     /// A refeição do dia em que entra. `nil` fora do plano.
     public let meal: DayOverview.MealEntry.ID?
     /// Não é um dos pratos que a refeição já tinha.
     public let isOther: Bool
     public var minutes: Int
+    /// Ouvida pela metade: o nome é um palpite, e a pessoa precisa dizer se é isso.
+    public var isUnsure: Bool
 
-    public init(_ dish: MealOption, at minutes: Int, meal: DayOverview.MealEntry.ID? = nil, isOther: Bool = true, id: UUID = UUID()) {
-        (self.id, self.dish, self.meal, self.isOther, self.minutes) = (id, dish, meal, isOther, minutes)
+    public init(_ dish: MealOption, at minutes: Int, meal: DayOverview.MealEntry.ID? = nil, isOther: Bool = true, isUnsure: Bool = false, id: UUID = UUID()) {
+        (self.id, self.dish, self.meal, self.isOther, self.isUnsure, self.minutes) = (id, dish, meal, isOther, isUnsure, minutes)
     }
 }
 
