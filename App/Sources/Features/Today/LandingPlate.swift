@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Onde estão os pratos na tela Hoje. Não é estado: a tela não precisa se redesenhar quando um deles se move.
 final class PlatePlaces {
-    static let space = "hoje"
+    nonisolated static let space = "hoje"
     var inCard: [DayOverview.MealEntry.ID: CGRect] = [:]
     var inStrip: [DayOverview.MealEntry.ID: CGRect] = [:]
 }

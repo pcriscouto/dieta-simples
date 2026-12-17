@@ -1,26 +1,34 @@
-import DietDomain
+import DietApplication
 import SwiftUI
 
-/// As refeições lado a lado: arrastar para os lados passa de uma para a outra. Com tudo resolvido, o fim do dia é a última página.
+/// Os lugares da faixa do dia lado a lado: arrastar para os lados passa de um para o outro. Com tudo resolvido, o fim do dia é a última página.
 struct MealPager<Card: View, Ending: View>: View {
-    let meals: [DayOverview.MealEntry]
+    let stops: [DayStop]
     /// `nil` é o fim do dia.
-    @Binding var selection: DayOverview.MealEntry.ID?
+    @Binding var selection: DayStop.ID?
     let hasEnding: Bool
-    @ViewBuilder let card: (DayOverview.MealEntry) -> Card
+    @ViewBuilder let card: (DayStop) -> Card
     @ViewBuilder let ending: Ending
 
-    /// A página na tela. Começa vazia: a rolagem só aceita uma posição depois de montada.
-    @State private var position: Page?
+    @State private var position = ScrollPosition(idType: Page.self)
+    /// A página que ocupa a tela.
+    @State private var visible: Page?
+    @State private var isSwiping = false
 
-    private enum Page: Hashable { case meal(DayOverview.MealEntry.ID), ending }
+    private nonisolated enum Page: Hashable, Sendable { case stop(DayStop.ID), ending }
 
-    private var current: Page { selection.map(Page.meal) ?? .ending }
+    /// A página aberta e a ordem de todas: o "+" anda quando a hora dele muda.
+    private nonisolated struct Place: Equatable {
+        let page: Page
+        let order: [DayStop.ID]
+    }
+
+    private var current: Page { selection.map(Page.stop) ?? .ending }
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                ForEach(meals) { entry in page(.meal(entry.id)) { card(entry) } }
+                ForEach(stops) { stop in page(.stop(stop.id)) { card(stop) } }
                 if hasEnding { page(.ending) { ending } }
             }
             .frame(maxHeight: .infinity)
@@ -29,14 +37,19 @@ struct MealPager<Card: View, Ending: View>: View {
         // As bordas das vizinhas aparecem: dá para ver que há mais para os lados.
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        .scrollPosition(id: $position)
-        .onAppear { position = current }
-        .onChange(of: position) { _, page in
-            guard let page, page != current else { return }
-            if case .meal(let id) = page { selection = id } else { selection = nil }
+        .scrollPosition($position)
+        .onAppear { position.scrollTo(id: current) }
+        .onScrollPhaseChange { _, phase in isSwiping = [.tracking, .interacting, .decelerating].contains(phase) }
+        // Só o gesto escolhe: quando um cartão muda de lugar, a rolagem passa por outros sozinha.
+        .onScrollTargetVisibilityChange(idType: Page.self, threshold: 0.6) { pages in
+            visible = pages.first
+            guard isSwiping, let page = visible, page != current else { return }
+            if case .stop(let id) = page { selection = id } else { selection = nil }
         }
-        .onChange(of: current) { _, page in
-            if position != page { withAnimation(.spring(duration: 0.45)) { position = page } }
+        .onChange(of: Place(page: current, order: stops.map(\.id))) { old, new in
+            // O gesto já trouxe a página até aqui.
+            if old.order == new.order, visible == new.page { return }
+            withAnimation(.spring(duration: 0.45)) { position.scrollTo(id: new.page) }
         }
         .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: current)

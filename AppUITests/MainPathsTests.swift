@@ -45,7 +45,8 @@ final class MainPathsTests: XCTestCase {
         app.launch()
         expect(header(app, "410 de 1.810"))
 
-        tap(app.buttons["Café da manhã, 08:30, Ovos com pão"])
+        // Comida às 9h, é às 9h que ela aparece.
+        tap(app.buttons["Café da manhã, 09:00, Ovos com pão"])
         tap(app.buttons["Desmarcar"])
         expect(header(app, "0 de 1.810"))
 
@@ -106,7 +107,11 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Experimentar com um exemplo"])
         // Às 9h, a tela abre no café da manhã, e não na primeira refeição.
         expect(app.buttons["Comi, 410 kcal"])
+        // Às 9h, entre o café e o almoço, fica o "+".
         app.staticTexts["Ovos com pão"].swipeLeft()
+        expect(app.staticTexts["O que você comeu?"])
+        XCTAssertTrue(app.buttons["Comi algo a mais, 09:00"].isSelected)
+        app.staticTexts["O que você comeu?"].swipeLeft()
         expect(app.staticTexts["Almoço, 12:30"])
         XCTAssertTrue(app.buttons["Almoço, 12:30, Frango com arroz"].isSelected)
         tap(app.buttons["Comi, 610 kcal"])
@@ -308,8 +313,8 @@ final class MainPathsTests: XCTestCase {
     }
 
     /// Com a dieta de exemplo, entra no ChatGPT. Termina no Cardápio.
-    @MainActor private func openConnected(answer: String, speech: String? = nil) -> XCUIApplication {
-        var settings = ["DIETA_CHATGPT": answer]
+    @MainActor private func openConnected(answer: String, speech: String? = nil, hour: String = "9") -> XCUIApplication {
+        var settings = ["DIETA_CHATGPT": answer, "DIETA_HORA": hour]
         settings["DIETA_FALA"] = speech
         let app = open(settings)
         tap(app.buttons["Experimentar com um exemplo"])
@@ -384,6 +389,71 @@ final class MainPathsTests: XCTestCase {
         expect(header(app, "620 de 1.810"))
     }
 
+    /// Uma fruta às 17h, entre o lanche e o jantar.
+    @MainActor func testEatingSomethingOutsideThePlan() {
+        let app = open(["DIETA_HORA": "17"])
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Comi algo a mais, 17:00"])
+        tap(app.buttons["Escrever"])
+        expect(app.navigationBars["O que você comeu?"])
+        tap(app.descendants(matching: .any)["O que você comeu"].firstMatch)
+        app.typeText("Pastel")
+        XCTAssertFalse(app.buttons["Comi"].isEnabled, "Sem as calorias, não há o que registrar")
+        tap(app.textFields["Calorias"])
+        app.typeText("250")
+        tap(app.buttons["Comi, 250 kcal"])
+        expect(header(app, "250 de 1.810"))
+        expect(app.staticTexts["17:00, você comeu"])
+        XCTAssertTrue(app.buttons["17:00, Pastel"].isSelected)
+
+        tap(app.buttons["Aumentar Pastel"])
+        expect(header(app, "500 de 1.810"))
+        tap(app.buttons["Tirar do dia"])
+        tap(app.buttons["Desfazer"])
+        expect(app.buttons["17:00, Pastel"])
+        expect(header(app, "500 de 1.810"))
+    }
+
+    /// Acabou de almoçar e comeu mais alguma coisa: entra no almoço, e desmarcar o almoço não a apaga.
+    @MainActor func testAnExtraJoinsTheMeal() {
+        let app = openExtraAfterLunch()
+        expect(app.staticTexts["Com o almoço"])
+        tap(app.buttons["Escrever ou foto"])
+        tap(app.descendants(matching: .any)["O que você comeu"].firstMatch)
+        app.typeText("coxinha")
+        tap(app.buttons["Calcular com ChatGPT"])
+        expect(app.staticTexts["280 kcal"].firstMatch)
+        // Fechar a folha não perde a conta: ela espera no cartão.
+        tap(app.buttons["Fechar"])
+        tap(app.buttons["Comi, 280 kcal"])
+        expect(header(app, "890 de 1.810"))
+        tap(app.buttons["Coxinha, 13:00, 280 kcal"])
+        expect(app.buttons["Tirar do dia"])
+        tap(app.buttons["Desmarcar"])
+        expect(header(app, "280 de 1.810"))
+        expect(app.buttons["13:00, Coxinha"])
+    }
+
+    @MainActor func testSpeakingAnExtra() {
+        let app = openExtraAfterLunch()
+        tap(app.buttons["Falar"])
+        XCTAssertTrue(app.buttons["Comi, 280 kcal"].waitForExistence(timeout: 40))
+        tap(app.buttons["Comi, 280 kcal"])
+        expect(header(app, "890 de 1.810"))
+    }
+
+    /// Às 13h, com o almoço marcado e o "+" aberto.
+    @MainActor private func openExtraAfterLunch() -> XCUIApplication {
+        let app = openConnected(
+            answer: #"{"name":"Coxinha","items":[{"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}"#,
+            speech: "Comi uma coxinha", hour: "13")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Comi, 610 kcal"])
+        tap(app.buttons["Agora não"])
+        tap(app.buttons["Comi algo a mais, 13:00"])
+        return app
+    }
+
     @MainActor func testChangingADishInTheConversation() {
         let proposal = """
             Que tal **abacate** no almoço?
@@ -426,6 +496,30 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Usar no cardápio"])
         tap(app.buttons["Hoje"])
         expect(button(app, "Almoço, 12:30, Frango com arroz"))
+    }
+
+    /// "Comi um pastel" na Conversa: confere, muda a hora se quiser, e entra em Hoje.
+    @MainActor func testTellingWhatWasEatenInTheConversation() {
+        let app = openConnected(answer: """
+            Um **pastel** às 16h30 e o almoço do plano.
+            ```app
+            {"ate":[{"time":"16:30","dish":{"name":"Pastel","items":[{"food":"Pastel","quantity":90,"unit":"g","kcal":250,"proteinG":8}]}},
+             {"meal":"plan-1/3-almoco"}]}
+            ```
+            """, hour: "17")
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Contar o que comi"))
+        app.typeText("um pastel e o almoço")
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Comi: Pastel"])
+        expect(app.staticTexts["Em Hoje, 16:30"])
+        tap(app.buttons["Comi: Frango com arroz"])
+        expect(app.staticTexts["Em Hoje, 12:30"])
+        tap(app.buttons["Desfazer: Frango com arroz"])
+        expect(app.buttons["Comi: Frango com arroz"])
+        tap(app.buttons["Hoje"])
+        expect(header(app, "250 de 1.810"))
+        expect(app.buttons["16:30, Pastel"])
     }
 
     @MainActor func testAddingOptionsInTheConversationAndFollowingTheMacros() {

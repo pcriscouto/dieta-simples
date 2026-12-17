@@ -25,9 +25,10 @@ public enum ChatContext {
         if let today = days.last { parts.append("Agora: \(today.weekday.name.lowercased()), \(today.key), \(Format.time(minutes)).") }
         let hidden = "a pessoa preferiu não mostrar. Se precisar, diga que dá para liberar na conta do ChatGPT, dentro do app."
         if let diet = diary.diet, sharing.diet {
+            if let today = days.last, let plan = diary.overview(of: today)?.plan { parts.append("Cardápio de hoje: \(plan.name), plan \"\(plan.id)\".") }
             parts.append("## A dieta\n\n" + diet.plans.map { plan($0, of: diet) }.joined(separator: "\n\n"))
         } else {
-            parts.append("## A dieta\n\nSem acesso: \(hidden) Sem a dieta, não use \"options\", \"changes\" nem \"adjust\".")
+            parts.append("## A dieta\n\nSem acesso: \(hidden) Sem a dieta, não use \"options\", \"changes\", \"adjust\" nem \"meal\" em \"ate\".")
         }
         if sharing.vitamins {
             let lines = (diary.diet?.plans ?? []).map { plan in
@@ -84,9 +85,11 @@ public enum ChatContext {
                     } else { "sem marca" }
                 return "\(entry.meal.name): \(what)"
             }
+            let extras = overview.extras.isEmpty ? "" : "; fora do plano: " + overview.extras.sorted { $0.minutes < $1.minutes }
+                .map { "\($0.dish.name) às \(Format.time($0.minutes)), \($0.kcal) kcal" }.joined(separator: ", ")
             return "- \(day.key), \(day.weekday.name.lowercased()), \(overview.plan.name): \(overview.kcalEaten) de \(overview.kcalGoal) kcal, "
                 + "\(overview.macrosEaten.text)\(overview.macrosEaten.isComplete ? "" : " (falta saber de \(overview.macrosEaten.unknown.map(\.lowercasedFirst).joinedInPortuguese))"), "
-                + "\(Format.liters(overview.waterMl)) de \(Format.liters(overview.plan.waterMl)) de água. \(meals.joined(separator: "; "))"
+                + "\(Format.liters(overview.waterMl)) de \(Format.liters(overview.plan.waterMl)) de água. \(meals.joined(separator: "; "))\(extras)"
         }
         return "Últimos 7 dias, com hoje:\n" + week.joined(separator: "\n") + "\n\nDia a dia, só os que têm alguma marca:\n"
             + (lines.isEmpty ? "nenhum" : lines.joined(separator: "\n"))

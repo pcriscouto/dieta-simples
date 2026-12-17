@@ -85,6 +85,50 @@ struct ChatTests {
         #expect(diary.diet == before.diet && diary.logs.isEmpty)
     }
 
+    @Test func registersWhatThePersonTellsThatSheAte() throws {
+        let today = days(16...16)[0]
+        var diary = Diary()
+        diary.use(diet, today: today)
+        let now = 17 * 60 + 5
+        let read = { (items: String, now: Int) in
+            ChatAnswer("Certo.\n```app\n{\"ate\":[\(items)]}\n```", diet: diet, own: [], today: diary.overview(of: today), now: now).ate
+        }
+        // Sem a hora, foi agora. Com ela, nunca depois de agora.
+        #expect(read("{\(dish)}", now).map(\.minutes) == [now])
+        #expect(read(#"{"time":"10:20",\#(dish)},{"time":"23:00",\#(dish)}"#, now).map(\.minutes) == [620, now])
+        // O almoço contado às 17h foi comido na hora do almoço.
+        let planned = try #require(read(#"{"meal":"\#(lunch.id)","option":"\#(lunch.options[1].name)"}"#, now).first)
+        #expect(planned.minutes == lunch.minutes && planned.dish == lunch.options[1] && !planned.isOther)
+        #expect(read(#"{"meal":"\#(lunch.id)"}"#, lunch.minutes + 40).first?.minutes == lunch.minutes + 40)
+
+        for broken in ["{}", #"{"meal":"brunch"}"#, #"{"time":"25:00",\#(dish)}"#, #"{"dish":{"name":"x","items":[]}}"#] {
+            let answer = answer("{\"ate\":[\(broken)]}")
+            #expect(answer.isBroken && answer.ate.isEmpty)
+        }
+
+        // Fora do plano: entra, e desfazer tira.
+        let fruit = try #require(read("{\(dish)}", now).first)
+        #expect(diary.status(of: fruit, on: today) == .open)
+        diary.register(fruit, on: today)
+        diary.register(fruit, on: today)
+        #expect(diary.status(of: fruit, on: today) == .registered && diary.overview(of: today)?.kcalEaten == 160)
+        diary.unregister(fruit, on: today)
+        #expect(diary.logs.isEmpty)
+
+        // No lugar da refeição: a hora dita vale, mesmo longe da do plano.
+        let pizza = try #require(read(#"{"time":"15:00","meal":"\#(lunch.id)",\#(dish)}"#, now).first)
+        diary.register(pizza, on: today)
+        let entry = try #require(diary.overview(of: today)?.meals.first { $0.meal.id == lunch.id })
+        #expect(entry.minutes == 900 && entry.eaten?.isOther == true && entry.dish.name == "Abacate puro")
+        // A refeição já marcada não muda por engano.
+        #expect(diary.status(of: planned, on: today) == .settled)
+        diary.register(planned, on: today)
+        #expect(diary.status(of: pizza, on: today) == .registered)
+        diary.unregister(pizza, on: today)
+        diary.register(planned, on: today)
+        #expect(diary.overview(of: today)?.kcalEaten == lunch.options[1].kcal)
+    }
+
     @Test func refusesWhatDoesNotFitTheMenu() {
         let other = plan.meals.first { $0.id != lunch.id }!
         for cards in [
@@ -112,6 +156,7 @@ struct ChatTests {
         let all = text(ChatSharing())
         #expect(!all.contains("{{"))
         #expect(all.contains("Agora: quarta, 2026-12-16, 09:05."))
+        #expect(all.contains("Cardápio de hoje: \(diary.overview(of: days[15])!.plan.name)"))
         #expect(all.contains("plan \"\(plan.id)\"") && all.contains("meal \"\(lunch.id)\""))
         #expect(all.contains("- Almoço: 0 no plano, 1 outra coisa, 0 pulou, 6 sem marca"))
         #expect(all.contains("Almoço: outra coisa, Pizza, 600 kcal"))

@@ -90,14 +90,21 @@ struct TodayHeader: View {
     }
 }
 
-/// Uma refeição que acabou de ser marcada, enquanto dá para voltar atrás.
+/// O que acabou de ser marcado, enquanto dá para voltar atrás.
 struct MealUndo: Equatable {
+    enum Action: Equatable {
+        case settled(DayOverview.MealEntry.ID)
+        /// Uma comida fora do plano.
+        case added(Extra)
+        case removed(Extra)
+    }
+
     let id = UUID()
     let text: String
-    let meal: DayOverview.MealEntry.ID
+    let action: Action
     let day: CalendarDay
     /// As que faltavam nela: a tela já passou para a próxima refeição.
-    let vitamins: [DayOverview.VitaminEntry]
+    var vitamins: [DayOverview.VitaminEntry] = []
 }
 
 /// Por cima do cabeçalho, para não tapar a próxima refeição. Com vitaminas pendentes, elas tomam o lugar do texto: o prato

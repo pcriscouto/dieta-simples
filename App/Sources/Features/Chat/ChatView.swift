@@ -81,6 +81,9 @@ struct ChatView: View {
             .padding(.horizontal, 4)
         if chatGPT.isConnected {
             VStack(spacing: 8) {
+                ChoiceRow(title: "Contar o que comi", detail: "Entra no dia, na hora certa", symbol: "plus") {
+                    write("Comi ")
+                }
                 ChoiceRow(title: "Como foi minha semana?", detail: "O que seguiu o plano e o que fugiu", symbol: "calendar") {
                     send("Como foi minha semana?")
                 }
@@ -129,6 +132,7 @@ struct ChatView: View {
         if let answer = message.answer {
             if !answer.text.isEmpty { AnswerText(text: answer.text) }
             if let name = answer.week, let week = MealWeek(name, in: model.recent, of: model.diary), week.settledCount > 0 { MealWeekCard(week: week) }
+            if !answer.ate.isEmpty, let day = message.day { eatenCard(answer, message, day) }
             if !answer.options.isEmpty { optionsCard(answer, message) }
             if !answer.changes.isEmpty { changeCard(answer, message) }
             if let request = answer.adjust { AdjustCard(request: request) { onAdjust(request) } }
@@ -136,6 +140,26 @@ struct ChatView: View {
                 Text("Esta ideia veio incompleta e não dá para usar. Peça de novo.").font(.subheadline).foregroundStyle(.muted).padding(.horizontal, 4)
             }
             if message.id == conversation.messages.last?.id, !conversation.isAnswering { chips(answer, message) }
+        }
+    }
+
+    private func eatenCard(_ answer: ChatAnswer, _ message: Conversation.Message, _ day: CalendarDay) -> some View {
+        EatenCard(ideas: answer.ate, estimated: answer.estimated) { idea in
+            let state = model.todayState(on: day, now: model.currentMinutes, opened: nil, adding: idea.minutes)
+            let meal = state.overview?.meals.first { $0.id == idea.meal }
+            let status = model.diary.status(of: idea, on: day)
+            let registered = status == .registered ? meal?.minutes ?? state.overview?.extras.first { $0.id == idea.id }?.minutes : nil
+            return EatenCard.Place(
+                status: status, moment: meal?.meal.name ?? state.adding?.moment ?? "", minutes: registered ?? idea.minutes,
+                latest: model.time(on: day) ?? 24 * 60 - 1)
+        } onTime: { idea, minutes in
+            var idea = idea
+            idea.minutes = minutes
+            conversation.change(message.id, idea)
+        } onEat: { idea in
+            withAnimation { model.edit("comeu, pela Conversa", dayKey: day.key) { $0.register(idea, on: $1) } }
+        } onUndo: { idea in
+            withAnimation { model.edit("desfez o que comeu, pela Conversa", dayKey: day.key) { $0.unregister(idea, on: $1) } }
         }
     }
 

@@ -60,9 +60,21 @@ public final class AppModel {
 
     /// - Parameters:
     ///   - day: hoje, se nenhum for dado.
-    ///   - opened: a refeição aberta pelo toque.
-    public func todayState(on day: CalendarDay?, opened: DayOverview.MealEntry.ID?) -> TodayState {
-        TodayState(diary, day: day ?? today, today: today, tomorrow: upcoming[1], minutes: minutes, opened: opened)
+    ///   - now: a hora de agora.
+    ///   - opened: o lugar da faixa do dia aberto pelo toque.
+    ///   - adding: a hora escolhida para a comida fora do plano.
+    public func todayState(on day: CalendarDay?, now: Int? = nil, opened: DayStop.ID?, adding: Int? = nil) -> TodayState {
+        TodayState(
+            diary, day: day ?? today, today: today, tomorrow: upcoming[1], minutes: minutes, now: now, opened: opened, adding: adding)
+    }
+
+    /// Quantos minutos desde a meia-noite, agora. Não muda nada na tela: quem precisa acompanhar o relógio pergunta de novo.
+    public var currentMinutes: Int { Clock(now()).minutes }
+
+    /// A hora de agora, se o dia é hoje: a de uma refeição marcada neste momento.
+    public func time(on day: CalendarDay) -> Int? {
+        let clock = Clock(now())
+        return clock.today == day ? clock.minutes : nil
     }
 
     /// O que se sabe de um código de barras, para conferir antes de adicionar. O que a pessoa já conferiu vem primeiro.

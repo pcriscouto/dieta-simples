@@ -11,9 +11,12 @@ struct MealCard: View {
     let places: PlatePlaces
     /// O prato saiu daqui e está indo para a faixa do dia.
     let isLanding: Bool
+    /// Do que foi comido junto, fora do plano.
+    let extras: ExtraActions
     let onToggle: () -> Void
     let onChange: () -> Void
     let onVitamins: () -> Void
+    @State private var openRow: Extra.ID?
 
     /// Com letra muito grande, o prato taparia os ingredientes.
     private var showsPhoto: Bool { photos.image(of: entry.dish) != nil && !typeSize.isAccessibilitySize }
@@ -25,11 +28,7 @@ struct MealCard: View {
             if !entry.vitamins.isEmpty { vitamins.padding(.top, 8) }
             actions.padding(.top, 8)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, isCompact ? 14 : 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.white)
-        .clipShape(.rect(cornerRadius: 32))
+        .modifier(TodayCard(isCompact: isCompact))
     }
 
     private var header: some View {
@@ -50,61 +49,33 @@ struct MealCard: View {
     }
 
     private var kcal: some View {
-        Text("\(Format.number(entry.kcal)) kcal").font(.subheadline).foregroundStyle(.muted)
+        Text("\(Format.number(entry.totalKcal)) kcal").font(.subheadline).foregroundStyle(.muted)
     }
 
-    /// Ocupa o que sobra do cartão. Uma lista longa rola aqui dentro, e os botões não saem do lugar.
     private var ingredients: some View {
-        GeometryReader { proxy in
-            // Cresce com o espaço e sai um pouco pela borda do cartão.
-            let plate = min(max(proxy.size.height + 34, 120), 260)
-            ScrollView {
-                Group {
-                    if showsPhoto {
-                        beside.frame(width: max(proxy.size.width - plate + 62, proxy.size.width * 0.46), alignment: .leading)
-                    } else {
-                        table
-                    }
+        PlateSpace(isCompact: isCompact, showsPlate: showsPhoto, extras: entry.extras, openRow: $openRow) {
+            if showsPhoto {
+                VStack(alignment: .leading, spacing: 9) {
+                    DishLines(dish: entry.dish)
+                    kcal
                 }
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                table
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicatorsFlash(onAppear: true)
-            // A última linha some aos poucos: dá para ver que a lista continua.
-            .mask {
-                VStack(spacing: 0) {
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+        } rows: {
+            ForEach(entry.extras) { extra in
+                ExtraRow(extra: extra, isOpen: openRow == extra.id, actions: extras) {
+                    withAnimation(.snappy) { openRow = openRow == extra.id ? nil : extra.id }
                 }
             }
-            .background(alignment: .topTrailing) {
-                if showsPhoto {
-                    Plate(dish: entry.dish)
-                        .frame(width: plate, height: plate)
-                        .shadow(color: .ink.opacity(0.18), radius: 13, y: 8)
-                        .opacity(isLanding ? 0 : entry.isSkipped ? 0.45 : 1)
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places.inCard[entry.id] = $0 }
-                        .onDisappear { places.inCard[entry.id] = nil }
-                        .offset(x: 82)
-                        .id(entry.dish.slug)
-                        .transition(.scale(scale: 0.9).combined(with: .opacity))
-                }
-            }
-        }
-        .frame(minHeight: isCompact ? 96 : 110)
-    }
-
-    /// Ao lado da foto: "150 g arroz".
-    private var beside: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            ForEach(Array(entry.dish.items.enumerated()), id: \.offset) { _, item in
-                let amount = Text(item.line.amount).font(.system(.body, design: .rounded, weight: .bold))
-                let food = Text(item.line.food).foregroundStyle(.muted)
-                Text("\(amount) \(food)")
-                    .accessibilityLabel(item.text)
-            }
-            kcal
+        } plate: {
+            Plate(dish: entry.dish)
+                .shadow(color: .ink.opacity(0.18), radius: 13, y: 8)
+                .opacity(isLanding ? 0 : entry.isSkipped ? 0.45 : 1)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places.inCard[entry.id] = $0 }
+                .onDisappear { places.inCard[entry.id] = nil }
+                .id(entry.dish.slug)
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
         }
     }
 

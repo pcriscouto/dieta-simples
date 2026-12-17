@@ -61,6 +61,79 @@ struct MealWeekCard: View {
     }
 }
 
+/// O que a pessoa contou que comeu. Cada comida entra no dia com o próprio botão, na hora que aparece.
+struct EatenCard: View {
+    struct Place {
+        let status: EatenIdea.Status
+        /// "Agora", "Com o almoço", "Jantar"
+        let moment: String
+        /// Depois de registrada, a que estiver em Hoje.
+        let minutes: Int
+        /// Ninguém comeu mais tarde do que agora.
+        let latest: Int
+    }
+
+    let ideas: [EatenIdea]
+    let estimated: [String]
+    let place: (EatenIdea) -> Place
+    let onTime: (EatenIdea, Int) -> Void
+    let onEat: (EatenIdea) -> Void
+    let onUndo: (EatenIdea) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(ideas) { idea in
+                if idea.id != ideas.first?.id { Hairline() }
+                row(idea, place(idea))
+            }
+            if !estimated.isEmpty {
+                Text("Valores estimados pelo ChatGPT: \(estimated.map(\.lowercasedFirst).joinedInPortuguese).")
+                    .font(.footnote).foregroundStyle(.muted)
+            }
+        }
+        .padding(16)
+        .background(.white, in: .rect(cornerRadius: 22))
+    }
+
+    private func row(_ idea: EatenIdea, _ place: Place) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if place.status == .open {
+                TimeLine(moment: place.moment, minutes: idea.minutes, latest: place.latest) { onTime(idea, $0) }
+            }
+            HStack(spacing: 14) {
+                Plate(dish: idea.dish, symbol: MealSymbol.at(idea.minutes)).frame(width: 60)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(idea.dish.name).display(.headline)
+                    Text("\(Format.number(idea.dish.kcal)) kcal").font(.subheadline).foregroundStyle(.muted)
+                    Text(idea.dish.summary.uppercasedFirst).font(.subheadline).foregroundStyle(.muted)
+                }
+            }
+            switch place.status {
+            case .open:
+                Button("Comi") { onEat(idea) }
+                    .display(.headline)
+                    .buttonStyle(.pill(.filled, height: 50))
+                    .accessibilityLabel("Comi: \(idea.dish.name)")
+            case .registered:
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.leaf)
+                    Text("Em Hoje, \(Format.time(place.minutes))").fontWeight(.semibold)
+                    Spacer(minLength: 4)
+                    Button("Desfazer") { onUndo(idea) }.fontWeight(.bold).frame(minHeight: 44)
+                        .accessibilityLabel("Desfazer: \(idea.dish.name)")
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+                .background(.soft, in: .capsule)
+            case .settled:
+                Text("\(place.moment) já tem marca em Hoje.").font(.subheadline).foregroundStyle(.muted)
+            case .outdated:
+                Text("O cardápio mudou depois disso. Conte de novo.").font(.subheadline).foregroundStyle(.muted)
+            }
+        }
+    }
+}
+
 /// Uma proposta para o cardápio: o que entra, o que sai e o botão que aceita.
 struct ChangeCard: View {
     enum State: Equatable {

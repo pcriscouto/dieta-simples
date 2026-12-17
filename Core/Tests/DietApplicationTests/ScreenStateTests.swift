@@ -50,6 +50,41 @@ struct TodayStateTests {
         #expect(state(diary, at: 21).forgotten.count == 4)
     }
 
+    /// Às 9h, depois do café e antes do almoço; e sempre na hora dele.
+    @Test func thePlusStaysAtTheTimeOfTheFood() throws {
+        let diary = started()
+        func ids(_ state: TodayState) -> [String] { state.stops.map(\.id) }
+        func adding(_ state: TodayState) -> DayStop.Adding? {
+            state.stops.lazy.compactMap { if case .adding(let adding) = $0 { adding } else { nil } }.first
+        }
+        #expect(ids(state(diary, at: 9)).firstIndex(of: "adding") == 2)
+        #expect(adding(state(diary, at: 9)) == .init(minutes: 540, latest: 540, moment: "Agora", showsTime: true))
+        // Ele anda com o relógio, mas a refeição da vez espera a pessoa voltar ao app.
+        let later = TodayState(diary, day: today, today: today, tomorrow: days[1], minutes: 540, now: 12 * 60 + 30, opened: nil)
+        #expect(later.focus?.id == "breakfast" && adding(later)?.minutes == 750 && adding(later)?.showsTime == false)
+        // Ninguém comeu mais tarde do que agora.
+        let chosen = TodayState(diary, day: today, today: today, tomorrow: days[1], minutes: 540, opened: nil, adding: 600)
+        #expect(adding(chosen)?.minutes == 540)
+        let earlier = TodayState(diary, day: today, today: today, tomorrow: days[1], minutes: 540, opened: nil, adding: 420)
+        #expect(adding(earlier)?.moment == "Mais cedo" && ids(earlier).firstIndex(of: "adding") == 1)
+        // Num dia que passou, vem depois de tudo.
+        let past = TodayState(diary, day: today, today: days[1], tomorrow: days[1], minutes: 540, opened: nil)
+        #expect(past.stops.last?.id == "adding" && adding(past) == .init(minutes: 1230, latest: 1439, moment: "Quarta", showsTime: false))
+    }
+
+    @Test func theFoodOpensTheCardItJoined() throws {
+        var diary = started()
+        let fruit = Extra(MealOption(name: "Maçã", items: []), at: 12 * 60 + 50)
+        diary.save(fruit, on: today)
+        #expect(state(diary, at: 13, opened: fruit.key).focus?.id == fruit.key)
+        let lunch = try #require(diary.overview(of: today)?.meals.first { $0.id == "lunch" })
+        diary.toggleMeal(lunch, on: today, at: 12 * 60 + 40)
+        let joined = state(diary, at: 13, opened: fruit.key)
+        #expect(joined.focus?.id == "lunch" && joined.stops.count == 6)
+        let next = joined.stops.lazy.compactMap { if case .adding(let adding) = $0 { adding } else { nil } }.first
+        #expect(next?.moment == "Com o almoço")
+    }
+
     @Test func aDayOfAnotherMonthSaysWhichOne() throws {
         let day = try #require(CalendarDay(key: "2026-11-30"))
         let state = TodayState(started(), day: day, today: today, tomorrow: days[1], minutes: 540, opened: nil)

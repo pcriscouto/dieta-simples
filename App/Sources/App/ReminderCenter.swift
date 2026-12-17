@@ -126,10 +126,11 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     private func answer(_ answer: ReminderAnswer?, day: String, meal: String, vitamins: [String]) async {
         switch answer {
         case .everything:
-            model?.edit("lembrete: tudo", dayKey: day) {
-                $0.complete(meal: meal.isEmpty ? nil : meal, vitamins: vitamins, on: $1)
+            model?.edit("lembrete: tudo", dayKey: day) { [model] in
+                $0.complete(meal: meal.isEmpty ? nil : meal, vitamins: vitamins, on: $1, at: model?.time(on: $1))
             }
-        case .mealOnly: model?.edit("lembrete: comeu", dayKey: day) { $0.complete(meal: meal, vitamins: [], on: $1) }
+        case .mealOnly:
+            model?.edit("lembrete: comeu", dayKey: day) { [model] in $0.complete(meal: meal, vitamins: [], on: $1, at: model?.time(on: $1)) }
         case .skip: model?.edit("lembrete: pulou", dayKey: day) { $0.skipMeal(meal, on: $1) }
         case nil: break
         }

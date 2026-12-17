@@ -71,9 +71,25 @@ public struct Diary: Codable, Equatable, Sendable {
     public func otherDishes(limit: Int = 6) -> [MealOption] {
         var seen = Set<String>()
         let all = logs.sorted { $0.key > $1.key }
-            .flatMap { $0.value.meals.sorted { $0.planned.slot.text < $1.planned.slot.text }.compactMap(\.eaten).filter(\.isOther).map(\.dish) }
+            .flatMap { day in
+                day.value.meals.sorted { $0.planned.slot.text < $1.planned.slot.text }.compactMap(\.eaten).filter(\.isOther).map(\.dish)
+                    + day.value.extras.sorted { $0.minutes > $1.minutes }.map(\.dish)
+            }
             .filter { seen.insert($0.slug).inserted }
         return Array(all.prefix(limit))
+    }
+
+    /// O que a pessoa mais come fora do plano e, enquanto há pouco registro, os lanches do cardápio dela.
+    public func usualExtras(on day: CalendarDay, limit: Int = 3) -> [MealOption] {
+        let eaten = logs.sorted { $0.key > $1.key }.flatMap { $0.value.extras.sorted { $0.minutes > $1.minutes }.map(\.dish) }
+        let counts = Dictionary(eaten.map { ($0.slug, 1) }, uniquingKeysWith: +)
+        // Em caso de empate, vale o mais recente.
+        let often = eaten.enumerated().sorted { (-counts[$0.element.slug, default: 0], $0.offset) < (-counts[$1.element.slug, default: 0], $1.offset) }
+        let snacks = (plan(on: day)?.meals ?? []).filter { [.morningSnack, .afternoonSnack, .eveningSnack].contains($0.type) }.flatMap(\.options)
+        // O que ainda vem no plano se marca no lugar dele.
+        let ahead = Set((overview(of: day)?.meals ?? []).filter { !$0.isSettled }.map(\.option.slug))
+        var seen = Set<String>()
+        return Array((often.map(\.element) + snacks.filter { !ahead.contains($0.slug) }).filter { seen.insert($0.slug).inserted }.prefix(limit))
     }
 
     // MARK: Um dia
@@ -83,14 +99,25 @@ public struct Diary: Codable, Equatable, Sendable {
     }
 
     /// Marca como comida ou, se ela já foi comida ou pulada, volta a deixar em aberto.
-    public mutating func toggleMeal(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
-        if entry.isSettled { log(day) { $0.unmark(entry.planned) } } else { record(.init(entry.option), for: entry, on: day) }
+    ///
+    /// - Parameter minutes: a hora de agora; `nil` num dia que já passou.
+    public mutating func toggleMeal(_ entry: DayOverview.MealEntry, on day: CalendarDay, at minutes: Int? = nil) {
+        if entry.isSettled { log(day) { $0.unmark(entry.planned) } } else { record(.init(entry.option), for: entry, on: day, at: minutes) }
     }
 
     /// Registra outra coisa no lugar do prato da dieta, que continua igual nos outros dias.
-    public mutating func eat(_ other: MealOption, insteadOf entry: DayOverview.MealEntry, on day: CalendarDay) {
-        record(.init(other, isOther: true), for: entry, on: day)
+    public mutating func eat(_ other: MealOption, insteadOf entry: DayOverview.MealEntry, on day: CalendarDay, at minutes: Int? = nil) {
+        record(.init(other, isOther: true), for: entry, on: day, at: minutes)
     }
+
+    /// Guarda uma comida fora do plano, nova ou mudada.
+    public mutating func save(_ extra: Extra, on day: CalendarDay) {
+        log(day) { log in
+            if let index = log.extras.firstIndex(where: { $0.id == extra.id }) { log.extras[index] = extra } else { log.extras.append(extra) }
+        }
+    }
+
+    public mutating func remove(_ extra: Extra, on day: CalendarDay) { log(day) { $0.extras.removeAll { $0.id == extra.id } } }
 
     /// As vitaminas da refeição continuam pendentes.
     public mutating func skipMeal(_ id: DayOverview.MealEntry.ID, on day: CalendarDay) {
@@ -98,10 +125,16 @@ public struct Diary: Codable, Equatable, Sendable {
         record(nil, for: entry, on: day)
     }
 
-    /// - Parameter eaten: `nil` quando foi pulada.
-    private mutating func record(_ eaten: DayLog.Eaten?, for entry: DayOverview.MealEntry, on day: CalendarDay) {
+    /// - Parameters:
+    ///   - eaten: `nil` quando foi pulada.
+    ///   - isExact: a pessoa disse a hora; não é só a de quando ela marcou.
+    mutating func record(
+        _ eaten: DayLog.Eaten?, for entry: DayOverview.MealEntry, on day: CalendarDay, at minutes: Int? = nil, isExact: Bool = false
+    ) {
         let planned = Planned(entry.planned.slot, at: entry.meal.minutes)
-        log(day) { $0.mark(entry.planned, as: .init(planned, eaten: eaten)) }
+        // Muito longe do horário, o que está atrasado é a marca, e não a refeição.
+        let time = minutes.flatMap { isExact || abs($0 - entry.meal.minutes) <= DayOverview.lateness ? $0 : nil }
+        log(day) { $0.mark(entry.planned, as: .init(planned, eaten: eaten, at: eaten == nil ? nil : time)) }
     }
 
     public mutating func toggleVitamin(_ entry: DayOverview.VitaminEntry, on day: CalendarDay) {
@@ -124,10 +157,10 @@ public struct Diary: Codable, Equatable, Sendable {
     }
 
     /// Marca o que ainda falta, sem desmarcar nada. Sem `meal`, só as vitaminas.
-    public mutating func complete(meal: String?, vitamins: [String], on day: CalendarDay) {
+    public mutating func complete(meal: String?, vitamins: [String], on day: CalendarDay, at minutes: Int? = nil) {
         guard let overview = overview(of: day) else { return }
         if let entry = overview.meals.first(where: { $0.id == meal }), !entry.isEaten {
-            record(.init(entry.option), for: entry, on: day)
+            record(.init(entry.option), for: entry, on: day, at: minutes)
         }
         setTaken(true, overview.vitamins.filter { !$0.isTaken && vitamins.contains($0.id) }, on: day)
     }
@@ -136,7 +169,7 @@ public struct Diary: Codable, Equatable, Sendable {
     public mutating func choose(option: Int, for entry: DayOverview.MealEntry, on day: CalendarDay) {
         guard entry.meal.options.indices.contains(option) else { return }
         log(day) { $0.choices[entry.meal.id] = option }
-        if entry.isEaten { record(.init(entry.meal.options[option]), for: entry, on: day) }
+        if entry.isEaten { record(.init(entry.meal.options[option]), for: entry, on: day, at: entry.minutes) }
     }
 
     public mutating func usePlan(_ id: DayPlan.ID, onlyOn day: CalendarDay) {
@@ -317,6 +350,7 @@ public struct Diary: Codable, Equatable, Sendable {
             for index in log.meals.indices {
                 if let eaten = log.meals[index].eaten { log.meals[index].eaten?.dish = dish(eaten.dish) }
             }
+            log.extras = log.extras.map { Extra(dish($0.dish), at: $0.minutes, id: $0.id) }
             return log
         }
     }

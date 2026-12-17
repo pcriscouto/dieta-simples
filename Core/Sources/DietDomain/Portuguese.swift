@@ -18,6 +18,12 @@ extension String {
     public var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
     public var uppercasedFirst: String { prefix(1).uppercased() + dropFirst() }
 
+    /// "o almoço", "a ceia". Pelo fim da primeira palavra, que nos nomes de refeição basta.
+    public var withArticle: String {
+        let first = split(separator: " ").first.map(String.init) ?? self
+        return (first.hasSuffix("a") || first.hasSuffix("ção") ? "a " : "o ") + self
+    }
+
     /// Uma medida no plural: "colher de sopa" → "colheres de sopa".
     public var plural: String {
         inflected { word in

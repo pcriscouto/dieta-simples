@@ -4,24 +4,20 @@ import DietDomain
 import DietExchange
 import SwiftUI
 
-/// Registra outra coisa no lugar do prato da dieta: um toque num prato conhecido ou escrever o que foi. Com o ChatGPT
-/// ligado ao app, ele calcula o que foi escrito ou fotografado.
+/// Registra outra coisa no lugar do prato da dieta, ou uma comida fora do plano: um toque num prato conhecido ou escrever o
+/// que foi. Com o ChatGPT ligado ao app, ele calcula o que foi escrito ou fotografado.
 struct OtherMealView: View {
     @Environment(AppModel.self) private var model
     @Environment(ChatGPTSession.self) private var chatGPT
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var text = ""
+    @State private var text: String
     @State private var kcal = ""
     @State private var size = Size.same
     @State private var dish = DishDraft()
     @State private var building: Building?
     @State private var photo: UIImage?
-    @State private var request: Request?
-    /// Os alimentos que já chegaram do cálculo em andamento.
-    @State private var arriving: [FoodPortion] = []
-    @State private var estimate: Estimate?
-    @State private var problem: ChatGPTProblem?
+    @State private var calculator: DishCalculator
     @State private var isShowingAccount = false
     @FocusState private var isWriting: Bool
     @State private var listener = Listener()
@@ -29,8 +25,26 @@ struct OtherMealView: View {
     @State private var voiceProblem: Listener.Failure?
     @State private var known: [MealOption] = []
     @State private var foods: [FoodPortion] = []
-    let entry: DayOverview.MealEntry
+    /// `nil` numa comida fora do plano, que não tem com o que comparar.
+    let entry: DayOverview.MealEntry?
+    let adding: DayStop.Adding?
+    let onTime: (Int) -> Void
     let onEat: (MealOption) -> Void
+
+    /// No lugar do prato de uma refeição.
+    init(entry: DayOverview.MealEntry, onEat: @escaping (MealOption) -> Void) {
+        (self.entry, adding, onTime, self.onEat) = (entry, nil, { _ in }, onEat)
+        _text = State(initialValue: "")
+        _calculator = State(initialValue: DishCalculator())
+    }
+
+    /// Fora do plano. Continua de onde o cartão parou: o que foi dito, o cálculo ou o erro.
+    init(adding: DayStop.Adding, calculator: DishCalculator, onTime: @escaping (Int) -> Void, onEat: @escaping (MealOption) -> Void) {
+        (entry, self.adding, self.onTime, self.onEat) = (nil, adding, onTime, onEat)
+        _text = State(initialValue: calculator.text)
+        _photo = State(initialValue: calculator.photo)
+        _calculator = State(initialValue: calculator)
+    }
 
     /// O tamanho em relação ao prato da dieta: quem come fora raramente sabe as calorias.
     private enum Size: String, CaseIterable {
@@ -44,25 +58,15 @@ struct OtherMealView: View {
         }
     }
 
-    /// Um pedido em andamento ao ChatGPT.
-    private struct Request: Identifiable {
-        let id = UUID()
-        let text: String
-        let photo: UIImage?
-        let isSpoken: Bool
-    }
-
-    /// O prato que o ChatGPT calculou, que a pessoa ainda pode ajustar.
-    private struct Estimate {
-        var dish: DishDraft
-        var estimated: [String]
-    }
-
     /// O prato aberto para editar: um novo ou o calculado.
     private enum Building: Hashable { case new, estimate }
 
     private var name: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var total: Int { Int(kcal) ?? size.kcal(planned: entry.option.kcal) }
+    /// `nil` enquanto não dá para saber: fora do plano, só com as calorias escritas.
+    private var total: Int? { Int(kcal) ?? entry.map { size.kcal(planned: $0.option.kcal) } }
+    private var request: DishCalculator.Request? { calculator.request }
+    private var estimate: DishCalculator.Estimate? { calculator.estimate }
+    private var problem: ChatGPTProblem? { calculator.problem }
 
     var body: some View {
         NavigationStack {
@@ -94,7 +98,12 @@ struct OtherMealView: View {
             .foregroundStyle(.ink)
             .navigationTitle("O que você comeu?")
             .navigationBarTitleDisplayMode(.inline)
-            .safeAreaInset(edge: .top, spacing: 0) { if chatGPT.isConnected { askBar } else { searchBar } }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    if let adding { TimeLine(moment: adding.moment, minutes: adding.minutes, latest: adding.latest, onPick: onTime).padding(.horizontal, 20).background(.white) }
+                    if chatGPT.isConnected { askBar } else { searchBar }
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) { if chatGPT.isConnected, !isWriting, !isListening { bottomBar } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fechar", systemImage: "xmark") { dismiss() } }
@@ -113,16 +122,17 @@ struct OtherMealView: View {
         }
         .tint(.leaf)
         .animation(.snappy, value: request?.id)
-        .task(id: request?.id) { await LongWork.run(calculate) }
         .animation(.snappy, value: isListening)
         .task(id: isListening) { if isListening { await LongWork.run(keepsScreenOn: true, listen) } }
         // Escolheu escrever.
         .onChange(of: isWriting) { if isWriting { isListening = false } }
         .voiceProblem($voiceProblem)
         .sheet(isPresented: $isShowingAccount) { ChatGPTSheet() }
+        // No cartão de Hoje, o cálculo de uma comida fora do plano continua.
+        .onDisappear { if entry != nil { calculator.forget() } }
         .onAppear {
             guard known.isEmpty else { return }
-            var seen: Set = [entry.option.slug]
+            var seen = Set([entry?.option.slug].compactMap(\.self))
             known = (model.diary.otherDishes() + (model.diet?.dishes ?? [])).filter { seen.insert($0.slug).inserted }
             foods = FoodCatalog.foods(of: model.diet, created: model.diary.createdFoods)
         }
@@ -131,6 +141,7 @@ struct OtherMealView: View {
     private var searchBar: some View {
         VStack(alignment: .leading, spacing: 4) {
             TextField("O que você comeu", text: $text, prompt: Text("Escreva: pizza, sanduíche…"))
+                .accessibilityLabel("O que você comeu")
                 .submitLabel(.done)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
@@ -276,11 +287,11 @@ struct OtherMealView: View {
         }
     }
 
-    private func calculating(_ request: Request) -> some View {
+    private func calculating(_ request: DishCalculator.Request) -> some View {
         VStack(spacing: 20) {
-            LivingPlate(words: DishProgress.words(of: request.text), photo: request.photo, foods: arriving)
+            LivingPlate(words: DishProgress.words(of: request.text), photo: request.photo, foods: calculator.arriving)
                 .frame(height: 310)
-            Button("Cancelar") { self.request = nil }
+            Button("Cancelar") { forget() }
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.leaf)
                 .frame(minWidth: 120, minHeight: 44)
@@ -295,7 +306,7 @@ struct OtherMealView: View {
         if let estimate {
             EstimateCard(dish: estimate.dish) { building = .estimate }
             VStack(alignment: .leading, spacing: 8) {
-                Text("No plano: \(Format.number(entry.option.kcal)) kcal, \(entry.option.macros.text).")
+                if let entry { Text("No plano: \(Format.number(entry.option.kcal)) kcal, \(entry.option.macros.text).") }
                 Text(source(of: estimate))
             }
             .font(.subheadline)
@@ -306,7 +317,7 @@ struct OtherMealView: View {
     }
 
     /// De onde veio cada número, para a pessoa saber o que conferir.
-    private func source(of estimate: Estimate) -> String {
+    private func source(of estimate: DishCalculator.Estimate) -> String {
         let foods = estimate.dish.foods.map(\.portion.name)
         let guessed = foods.filter(estimate.estimated.contains)
         if guessed.isEmpty { return "O ChatGPT estimou as quantidades. As calorias vêm da tabela do app." }
@@ -320,27 +331,26 @@ struct OtherMealView: View {
             ProblemCard(problem: problem, background: .ground, onRetry: ask)
             // A sessão terminou no meio do caminho: dá para entrar de novo aqui mesmo.
             if !chatGPT.isConnected {
-                ChatGPTButton { failure in self.problem = failure.map { failure in ChatGPTProblem(failure) } }.display(.title3)
+                ChatGPTButton { failure in calculator.problem = failure.map { failure in ChatGPTProblem(failure) } }.display(.title3)
             }
         }
     }
 
     private var estimatedDish: Binding<DishDraft> {
-        Binding { estimate?.dish ?? DishDraft() } set: { estimate?.dish = $0 }
+        Binding { estimate?.dish ?? DishDraft() } set: { calculator.estimate?.dish = $0 }
     }
 
     private func ask() { ask(isSpoken: false) }
 
     private func ask(isSpoken: Bool) {
         isWriting = false
-        forget()
-        request = Request(text: name, photo: photo, isSpoken: isSpoken)
+        calculator.ask(name, photo: photo, isSpoken: isSpoken, foods: foods, settles: !reduceMotion, with: chatGPT)
     }
 
     private func usePhoto(_ data: Data) {
         Task {
             guard let image = await UIImage.reduced(from: data, maxPixels: 1536) else {
-                problem = ChatGPTProblem("Não consegui abrir", ["Esta foto não abre. Escolha outra."])
+                calculator.problem = ChatGPTProblem("Não consegui abrir", ["Esta foto não abre. Escolha outra."])
                 return
             }
             photo = image
@@ -348,44 +358,45 @@ struct OtherMealView: View {
         }
     }
 
-    private func forget() { (request, estimate, problem, arriving) = (nil, nil, nil, []) }
-
-    private func calculate() async {
-        guard let request else { return }
-        var input: [ChatGPTInput] = []
-        // A foto foi refeita ao abrir: não leva o local nem a data.
-        if let data = request.photo?.jpegData(compressionQuality: 0.8) { input.append(.jpeg(data)) }
-        input.append(.text(request.text.isEmpty ? "Foi isto que eu comi." : request.text))
-        do {
-            let instructions = DishEstimate.request(own: foods) + (request.isSpoken ? VoicePrompt.note : "")
-            let answer = try await chatGPT.respond(instructions: instructions, input: input) { text in
-                let read = DishProgress.foods(in: text, own: foods)
-                if !Task.isCancelled, read.count != arriving.count { arriving = read }
-            }
-            guard !Task.isCancelled else { return }
-            let result = try DishEstimate(answer, own: foods)
-            await settle(result.dish.items)
-            guard !Task.isCancelled else { return }
-            estimate = Estimate(dish: DishDraft(result.dish), estimated: result.estimated)
-        } catch {
-            guard !Task.isCancelled else { return }
-            problem = ChatGPTProblem(error)
-        }
-        self.request = nil
-    }
-
-    /// Deixa o último alimento pousar e a conta terminar de subir antes de trocar o prato pelo resultado.
-    private func settle(_ items: [FoodPortion]) async {
-        let missing = items.count - arriving.count
-        arriving = items
-        guard !reduceMotion else { return }
-        try? await Task.sleep(for: LivingPlate.beat * min(max(missing, 0), 6) + .milliseconds(900))
-    }
+    private func forget() { calculator.forget() }
 
     // MARK: Sem o ChatGPT
 
     /// O que foi escrito, com as calorias por comparação ou pelo número.
     private var written: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let entry { comparison(entry) }
+            HStack {
+                Text(entry == nil ? "Calorias, se souber" : "Ou, se souber, as calorias").font(.subheadline)
+                Spacer(minLength: 8)
+                TextField("Calorias", text: $kcal, prompt: Text(entry.map { "\(size.kcal(planned: $0.option.kcal))" } ?? "kcal"))
+                    .accessibilityLabel("Calorias")
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.center)
+                    .display(.title3)
+                    .frame(width: 92, height: 44)
+                    .background(.white, in: .rect(cornerRadius: 14))
+                    .onChange(of: kcal) { _, new in
+                        let digits = String(new.filter { "0"..."9" ~= $0 }.prefix(4))
+                        if digits != new { kcal = digits }
+                    }
+            }
+            Button(total.map { "Comi, \(Format.number($0)) kcal" } ?? "Comi") {
+                guard let total else { return }
+                let title = name.uppercasedFirst
+                finish(MealOption(name: title, items: [FoodPortion(name: title, amount: Amount("1 porção"), kcal: Double(total), proteinG: 0)]))
+            }
+            .display(.title3)
+            .buttonStyle(.pill(.filled))
+            .disabled(total == nil)
+            .opacity(total == nil ? 0.4 : 1)
+        }
+        .padding(16)
+        .background(.ground, in: .rect(cornerRadius: 22))
+    }
+
+    /// O tamanho em relação ao prato da dieta.
+    private func comparison(_ entry: DayOverview.MealEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Comparado a \(entry.option.name)").font(.subheadline.weight(.semibold))
             HStack(spacing: 4) {
@@ -402,29 +413,7 @@ struct OtherMealView: View {
             }
             .padding(4)
             .background(.white, in: .capsule)
-            HStack {
-                Text("Ou, se souber, as calorias").font(.subheadline)
-                Spacer(minLength: 8)
-                TextField("Calorias", text: $kcal, prompt: Text("\(size.kcal(planned: entry.option.kcal))"))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.center)
-                    .display(.title3)
-                    .frame(width: 92, height: 44)
-                    .background(.white, in: .rect(cornerRadius: 14))
-                    .onChange(of: kcal) { _, new in
-                        let digits = String(new.filter { "0"..."9" ~= $0 }.prefix(4))
-                        if digits != new { kcal = digits }
-                    }
-            }
-            Button("Comi, \(Format.number(total)) kcal") {
-                let title = name.uppercasedFirst
-                finish(MealOption(name: title, items: [FoodPortion(name: title, amount: Amount("1 porção"), kcal: Double(total), proteinG: 0)]))
-            }
-            .display(.title3)
-            .buttonStyle(.pill(.filled))
         }
-        .padding(16)
-        .background(.ground, in: .rect(cornerRadius: 22))
     }
 
     /// Sem busca, os pratos conhecidos. Com busca, também os alimentos soltos, como uma banana.

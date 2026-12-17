@@ -22,6 +22,8 @@ final class Conversation {
         var isSpoken = false
         var attachment: Attachment?
         var answer: ChatAnswer?
+        /// O dia da resposta: o que a pessoa contou que comeu entra nele, mesmo depois da meia-noite.
+        var day: CalendarDay?
         /// A mudança aceita, para dar para desfazer.
         var accepted: Accepted?
         /// Os pratos desta resposta que a pessoa somou às opções, pelo nome.
@@ -90,6 +92,14 @@ final class Conversation {
         messages[index].accepted = edit.map { Accepted(edit: $0, isOnlyToday: onlyToday) }
     }
 
+    /// Outra hora para o que ela contou que comeu.
+    func change(_ id: Message.ID, _ idea: EatenIdea) {
+        guard let index = messages.firstIndex(where: { $0.id == id }),
+            let place = messages[index].answer?.ate.firstIndex(where: { $0.id == idea.id })
+        else { return }
+        messages[index].answer?.ate[place] = idea
+    }
+
     func markAdded(_ id: Message.ID, _ dish: MealOption, _ isAdded: Bool) {
         guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
         if isAdded { messages[index].added.insert(dish.slug) } else { messages[index].added.remove(dish.slug) }
@@ -99,17 +109,20 @@ final class Conversation {
         let sharing = ChatSharing.saved
         let own = FoodCatalog.foods(of: model.diet, created: model.diary.createdFoods)
         model.refresh()
+        let (day, minutes) = (model.today, model.minutes)
         let instructions = ChatContext.instructions(
-            model.diary, days: model.lastDays(30), minutes: model.minutes, own: own, sharing: sharing)
+            model.diary, days: model.lastDays(30), minutes: minutes, own: own, sharing: sharing)
             + (messages.last?.isSpoken == true ? VoicePrompt.aloud : "")
         do {
             let text = try await chatGPT.respond(instructions: instructions, messages: history) { [weak self] text in
                 if self?.arriving != nil, !Task.isCancelled { self?.arriving = ChatAnswer.text(of: text) }
             }
             guard !Task.isCancelled else { return }
-            let answer = ChatAnswer(text, diet: sharing.diet ? model.diet : nil, own: own)
+            let answer = ChatAnswer(
+                text, diet: sharing.diet ? model.diet : nil, own: own, today: sharing.diet ? model.diary.overview(of: day) : nil,
+                now: model.time(on: day) ?? minutes)
             arriving = nil
-            messages.append(Message(role: .assistant, raw: text, answer: answer))
+            messages.append(Message(role: .assistant, raw: text, answer: answer, day: day))
         } catch {
             guard !Task.isCancelled else { return }
             arriving = nil

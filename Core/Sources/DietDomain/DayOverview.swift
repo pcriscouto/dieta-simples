@@ -10,7 +10,11 @@ public struct DayOverview: Equatable, Sendable {
         public let optionIndex: Int
         public let eaten: DayLog.Eaten?
         public let isSkipped: Bool
+        /// A hora em que foi comida ou, sem ela, a do cardápio.
+        public let minutes: Int
         public let vitamins: [VitaminEntry]
+        /// O que foi comido junto, fora do plano. Só de uma refeição feita.
+        public internal(set) var extras: [Extra] = []
 
         public var option: MealOption { meal.options[optionIndex] }
         /// O que mostrar: o que foi comido ou, em aberto, o prato da dieta. Uma marca antiga só tem o nome: os alimentos vêm
@@ -21,6 +25,8 @@ public struct DayOverview: Equatable, Sendable {
         }
         public var optionName: String { eaten?.dish.name ?? option.name }
         public var kcal: Int { eaten?.kcal ?? option.kcal }
+        /// Com o que foi comido junto.
+        public var totalKcal: Int { extras.reduce(kcal) { $0 + $1.kcal } }
         public var isEaten: Bool { eaten != nil }
         /// Comida ou pulada: não há mais o que decidir.
         public var isSettled: Bool { isEaten || isSkipped }
@@ -56,9 +62,13 @@ public struct DayOverview: Equatable, Sendable {
     /// cardápio não passar pelo café da manhã do outro; a mesma refeição vale em qualquer horário.
     private static let mealWindow = 30
     static let doseWindow = 150
+    /// Até quantos minutos do horário do cardápio a hora do toque vale como a hora da refeição.
+    public static let lateness = 90
 
     public let plan: DayPlan
     public let meals: [MealEntry]
+    /// As comidas fora do plano que não entraram em nenhuma refeição, em ordem.
+    public let snacks: [Snack]
     /// Agrupadas pela refeição; as que ficam longe de qualquer refeição têm grupo próprio.
     public let vitaminGroups: [VitaminGroup]
     public let kcalGoal: Int
@@ -98,7 +108,7 @@ public struct DayOverview: Equatable, Sendable {
             log.meals.map(\.planned), to: planned.map { ($0.slot, $0.meal.minutes) }, window: Self.mealWindow)
 
         self.plan = plan
-        meals = planned.enumerated().map { index, item in
+        var meals = planned.enumerated().map { index, item in
             let (slot, meal) = item
             let mark = settled[index].map { log.meals[$0] }
             // Trocar o preferido depois de comer não muda o que foi comido.
@@ -109,8 +119,12 @@ public struct DayOverview: Equatable, Sendable {
             return MealEntry(
                 slot: slot, planned: mark?.planned ?? Planned(slot, at: meal.minutes), meal: meal,
                 optionIndex: had ?? chosen ?? meal.preferredIndex, eaten: mark?.eaten,
-                isSkipped: mark.map { $0.eaten == nil } ?? false, vitamins: byMeal[slot] ?? [])
+                isSkipped: mark.map { $0.eaten == nil } ?? false, minutes: mark?.minutes ?? meal.minutes, vitamins: byMeal[slot] ?? [])
         }
+        let gathered = DayLog.gather(log.extras, around: meals.filter(\.isEaten).map { ($0.id, $0.minutes) })
+        for index in meals.indices { meals[index].extras = gathered.meals[meals[index].id] ?? [] }
+        self.meals = meals
+        snacks = gathered.snacks
         let withMeals = meals.filter { !$0.vitamins.isEmpty }
             .map { VitaminGroup(title: $0.meal.name, minutes: $0.meal.minutes, entries: $0.vitamins, isOutsideMeals: false) }
         let alone = loose.map {
@@ -118,9 +132,9 @@ public struct DayOverview: Equatable, Sendable {
         }
         vitaminGroups = (withMeals + alone).sorted { $0.minutes < $1.minutes }
         kcalGoal = plan.kcalGoal(on: weekday)
-        kcalEaten = log.eaten.reduce(0) { $0 + $1.kcal }
+        kcalEaten = log.eaten.reduce(0) { $0 + $1.kcal } + log.extras.reduce(0) { $0 + $1.kcal }
         macroGoals = plan.macroGoals(on: weekday)
-        macrosEaten = log.eaten.reduce(Macros()) { sum, eaten in
+        macrosEaten = log.eaten.reduce(log.extras.reduce(Macros()) { $0 + $1.dish.macros }) { sum, eaten in
             // Uma marca antiga só tem o nome: os alimentos vêm do cardápio, se o prato ainda estiver nele.
             let dish = !eaten.dish.items.isEmpty || eaten.isOther ? eaten.dish
                 : plan.meals.lazy.flatMap(\.options).first { $0.name == eaten.dish.name } ?? eaten.dish
@@ -153,6 +167,11 @@ public struct DayOverview: Equatable, Sendable {
     }
 
     public var vitamins: [VitaminEntry] { vitaminGroups.flatMap(\.entries) }
+    public var extras: [Extra] { meals.flatMap(\.extras) + snacks.flatMap(\.foods) }
+    /// A refeição feita a que uma comida desta hora se juntaria.
+    public func meal(around minutes: Int) -> MealEntry? {
+        meals.filter { $0.isEaten && abs($0.minutes - minutes) <= Extra.together }.min { abs($0.minutes - minutes) < abs($1.minutes - minutes) }
+    }
     public var takenCount: Int { vitamins.count { $0.isTaken } }
     public var eatenCount: Int { meals.count { $0.isEaten } }
     public var skippedCount: Int { meals.count { $0.isSkipped } }

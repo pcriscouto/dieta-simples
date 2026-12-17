@@ -10,7 +10,9 @@ public struct ChatAnswer: Equatable, Sendable {
     public var changes: [MealChange] = []
     /// Pratos para somar às opções de uma refeição, cada um com o próprio botão.
     public var options: [OptionIdea] = []
-    /// Os alimentos das mudanças e das opções que o app não conhece.
+    /// O que a pessoa contou que comeu hoje, cada comida com o próprio botão.
+    public var ate: [EatenIdea] = []
+    /// Os alimentos das mudanças, das opções e do que foi comido que o app não conhece.
     public var estimated: [String] = []
     /// Uma mudança maior, que pede a dieta inteira de novo.
     public var adjust: String?
@@ -27,7 +29,10 @@ public struct ChatAnswer: Equatable, Sendable {
         return String(text).trimmingCharacters(in: .whitespacesAndNewlines.union(["`"]))
     }
 
-    public init(_ answer: String, diet: Diet?, own: [FoodPortion]) {
+    /// - Parameters:
+    ///   - today: o dia de hoje, para achar a refeição que a pessoa contou. `nil` se ela não mostra a dieta.
+    ///   - now: a hora de agora, em minutos.
+    public init(_ answer: String, diet: Diet?, own: [FoodPortion], today: DayOverview? = nil, now: Int = 24 * 60 - 1) {
         text = Self.text(of: answer)
         guard let fence = answer.range(of: Self.fence) else { return }
         let rest = answer[fence.upperBound...]
@@ -43,6 +48,14 @@ public struct ChatAnswer: Equatable, Sendable {
         if let wanted = cards.options {
             if let diet, let resolved = Self.resolve(wanted, in: diet, own: own) {
                 (options, estimated) = resolved
+            } else {
+                isBroken = true
+            }
+        }
+        if let wanted = cards.ate, !wanted.isEmpty {
+            if let resolved = Self.resolve(wanted, on: today, now: now, own: own) {
+                ate = resolved.0
+                estimated += resolved.1.filter { !estimated.contains($0) }
             } else {
                 isBroken = true
             }
@@ -65,6 +78,7 @@ public struct ChatAnswer: Equatable, Sendable {
         var week: String?
         var changes: [Change]?
         var options: Options?
+        var ate: [Ate]?
         var adjust: String?
         var replies: [String]?
     }
@@ -74,6 +88,13 @@ public struct ChatAnswer: Equatable, Sendable {
         var meal: String
         var time: String?
         var replaces: String?
+        var dish: AnsweredDish?
+    }
+
+    private struct Ate: Decodable {
+        var time: String?
+        var meal: String?
+        var option: String?
         var dish: AnsweredDish?
     }
 
@@ -96,6 +117,34 @@ public struct ChatAnswer: Equatable, Sendable {
         let ideas = read.compactMap { $0 }.filter { seen.insert($0.dish.slug).inserted }.map { dish, unknown in
             estimated += unknown.filter { !estimated.contains($0) }
             return OptionIdea(places: places, dish: dish)
+        }
+        return (ideas, estimated)
+    }
+
+    private static func resolve(_ wanted: [Ate], on today: DayOverview?, now: Int, own: [FoodPortion]) -> ([EatenIdea], [String])? {
+        var estimated: [String] = []
+        var ideas: [EatenIdea] = []
+        for ate in wanted.prefix(5) {
+            let entry = today?.meals.first { $0.meal.id == ate.meal }
+            let read = ate.dish?.read(own: own)
+            guard (ate.dish == nil) == (read == nil) else { return nil }
+            var said: Int?
+            if let time = ate.time {
+                guard let minutes = Self.minutes(time) else { return nil }
+                said = minutes
+            }
+            // Uma refeição contada muito depois foi comida na hora dela.
+            let usual = entry.map { abs($0.meal.minutes - now) <= DayOverview.lateness ? now : $0.meal.minutes }
+            let minutes = min(said ?? usual ?? now, now)
+            if let read {
+                estimated += read.estimated.filter { !estimated.contains($0) }
+                ideas.append(EatenIdea(read.dish, at: minutes, meal: entry?.id))
+            } else if let entry {
+                let dish = ate.option.flatMap { name in entry.meal.options.first { $0.slug == name.slug } } ?? entry.option
+                ideas.append(EatenIdea(dish, at: minutes, meal: entry.id, isOther: false))
+            } else {
+                return nil
+            }
         }
         return (ideas, estimated)
     }

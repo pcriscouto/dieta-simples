@@ -14,8 +14,10 @@ public struct TodayState: Equatable {
     private let isThisMonth: Bool
     /// `nil` num dia sem cardápio.
     public let overview: DayOverview?
-    /// A refeição em destaque: a aberta pelo toque ou a da vez. `nil` quando todas foram resolvidas.
-    public let focus: DayOverview.MealEntry?
+    /// A faixa do dia: as refeições, o que foi comido fora do plano e o "+". Vazia num dia sem cardápio.
+    public let stops: [DayStop]
+    /// O cartão em destaque: o aberto pelo toque ou a refeição da vez. `nil` quando todas foram resolvidas.
+    public let focus: DayStop?
     /// A refeição da vez, mesmo com outra aberta. `nil` quando todas foram resolvidas.
     public let turn: DayOverview.MealEntry?
     /// Os cardápios da dieta que vale no dia.
@@ -25,10 +27,14 @@ public struct TodayState: Equatable {
     public let wantsReminders: Bool?
     private let tomorrow: DayOverview?
 
-    /// - Parameter minutes: a hora de agora.
+    /// - Parameters:
+    ///   - minutes: a hora de quando a pessoa abriu ou usou o app: a refeição da vez não troca sozinha na mão dela.
+    ///   - now: a hora de agora, para o "+". Sem ela, vale `minutes`.
+    ///   - opened: o lugar da faixa ou a comida fora do plano que foi aberta.
+    ///   - adding: a hora escolhida para o "+".
     init(
         _ diary: Diary, day: CalendarDay, today: CalendarDay, tomorrow: CalendarDay, minutes: Int,
-        opened: DayOverview.MealEntry.ID?
+        now: Int? = nil, opened: DayStop.ID?, adding: Int? = nil
     ) {
         self.day = day
         isToday = day == today
@@ -36,7 +42,8 @@ public struct TodayState: Equatable {
         overview = diary.overview(of: day)
         // Num dia que já passou, a hora não importa: vale a primeira que falta.
         turn = overview?.nextMeal(at: day == today ? minutes : nil)
-        focus = overview?.meals.first { $0.id == opened } ?? turn
+        stops = overview.map { DayStop.stops(of: $0, on: day, now: day == today ? now ?? minutes : nil, chosen: adding) } ?? []
+        focus = stops.first { $0.opens(with: opened) } ?? turn.map(DayStop.meal)
         plans = diary.diet(on: day)?.plans ?? []
         waterMl = diary.waterMl(on: day)
         wantsReminders = diary.wantsReminders
@@ -55,6 +62,8 @@ public struct TodayState: Equatable {
         let last = overview.meals.last(where: \.isEaten)?.meal.minutes ?? 0
         return Set(overview.meals.filter { !$0.isSettled && $0.meal.minutes < max(turn, last) }.map(\.id))
     }
+    /// A comida fora do plano que pode entrar agora. `nil` num dia sem cardápio.
+    public var adding: DayStop.Adding? { stops.lazy.compactMap { if case .adding(let adding) = $0 { adding } else { nil } }.first }
     public var waterGoalMl: Int { overview?.plan.waterMl ?? DayPlan.defaultWaterMl }
 
     /// Existe assim que não falta nenhuma refeição, mesmo com uma delas aberta.

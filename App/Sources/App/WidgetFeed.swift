@@ -61,7 +61,7 @@ final class WidgetFeed {
             // Um segundo toque por engano cairia na refeição seguinte, que já tomou o lugar desta.
             if let answer, answer.meal != nil, answer.meal != meal, now < answer.time + 2 { return }
             answer = .init(time: now, meal: meal)
-            model.edit("widget: comeu", dayKey: day) { $0.complete(meal: meal, vitamins: [], on: $1) }
+            model.edit("widget: comeu", dayKey: day) { [model] in $0.complete(meal: meal, vitamins: [], on: $1, at: model.time(on: $1)) }
         case .undo(let meal, let day):
             answer = nil
             model.edit("widget: desfez", dayKey: day) { diary, day in

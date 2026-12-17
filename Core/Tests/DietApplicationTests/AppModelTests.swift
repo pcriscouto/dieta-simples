@@ -91,7 +91,7 @@ import Testing
         model.edit("") { $0.use(.example, today: $1) }
         #expect(model.recent.count == 7 && model.recent.last == model.today)
         let yesterday = model.recent[5]
-        let meal = try #require(model.todayState(on: yesterday, opened: nil).focus)
+        let meal = try #require(model.todayState(on: yesterday, opened: nil).turn)
         model.edit("") { diary, _ in diary.toggleMeal(meal, on: yesterday) }
         #expect(model.diary.overview(of: yesterday)?.eatenCount == 1)
         #expect(model.todayOverview?.eatenCount == 0)

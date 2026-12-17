@@ -43,6 +43,7 @@ public struct Change {
         let slots = { (marks: [DayLog.MealMark]) in marks.map(\.planned.slot.text).sorted() }
         let (eaten, skipped) = (log.meals.filter { $0.eaten != nil }, log.meals.filter { $0.eaten == nil })
         return "\(date.formatted(.iso8601)) \(action) | \(today.key) comidas: \(slots(eaten)), puladas: \(slots(skipped)), "
+            + (log.extras.isEmpty ? "" : "a mais: \(log.extras.map { Format.time($0.minutes) }.sorted()), ")
             + "tomadas: \(log.doses.map(\.slot.text).sorted()), água: \(log.waterMl)"
     }
 }

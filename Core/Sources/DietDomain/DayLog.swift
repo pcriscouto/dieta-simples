@@ -20,10 +20,13 @@ public struct DayLog: Codable, Equatable, Sendable {
         public var planned: Planned<MealSlot>
         /// `nil` quando foi pulada.
         public var eaten: Eaten?
+        /// A hora em que foi comida. `nil` quando não se sabe: nos arquivos antigos e num dia corrigido depois.
+        public var minutes: Int?
 
-        public init(_ planned: Planned<MealSlot>, eaten: Eaten?) {
+        public init(_ planned: Planned<MealSlot>, eaten: Eaten?, at minutes: Int? = nil) {
             self.planned = planned
             self.eaten = eaten
+            self.minutes = minutes
         }
     }
 
@@ -35,8 +38,16 @@ public struct DayLog: Codable, Equatable, Sendable {
     public var choices: [Meal.ID: Int] = [:]
     /// Cardápio trocado só neste dia.
     public var planID: DayPlan.ID?
+    /// `nil` nos arquivos de antes das comidas fora do plano, e enquanto não há nenhuma.
+    private var added: [Extra]?
 
     public init() {}
+
+    /// Comidas fora do plano.
+    public var extras: [Extra] {
+        get { added ?? [] }
+        set { added = newValue.isEmpty ? nil : newValue }
+    }
 
     public var eaten: [Eaten] { meals.compactMap(\.eaten) }
 

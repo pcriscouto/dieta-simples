@@ -55,7 +55,7 @@ public struct DayRecord: Equatable, Identifiable, Sendable {
     public struct Entry: Equatable, Identifiable, Sendable {
         /// O lugar no dia: "lunch/750".
         public let id: String
-        /// "Almoço"
+        /// "Almoço" ou, fora do plano, "Almoço, 12:50" e "17:05".
         public let mealName: String
         public let dish: MealOption
         public let kcal: Int
@@ -117,10 +117,10 @@ extension Diary {
     public func record(of day: CalendarDay) -> DayRecord {
         let overview = overview(of: day)
         let plans = diet(on: day)?.plans ?? []
-        let minutes = { (planned: Planned<MealSlot>) in planned.minutes ?? planned.slot.usualMinutes ?? 0 }
-        let entries = (logs[day.key]?.meals ?? [])
-            .sorted { (minutes($0.planned), $0.planned.slot.text) < (minutes($1.planned), $1.planned.slot.text) }
-            .compactMap { mark -> DayRecord.Entry? in
+        let minutes = { (mark: DayLog.MealMark) in mark.minutes ?? mark.planned.minutes ?? mark.planned.slot.usualMinutes ?? 0 }
+        let meals = (logs[day.key]?.meals ?? [])
+            .sorted { (minutes($0), $0.planned.slot.text) < (minutes($1), $1.planned.slot.text) }
+            .compactMap { mark -> (minutes: Int, entry: DayRecord.Entry)? in
                 guard let eaten = mark.eaten else { return nil }
                 let slot = mark.planned.slot
                 let entry = overview?.meals.first { $0.isEaten && $0.planned == mark.planned }
@@ -128,9 +128,16 @@ extension Diary {
                 let name = entry?.meal.name
                     ?? slot.name.flatMap { name in plans.lazy.flatMap(\.meals).first { $0.name.slug == name }?.name }
                     ?? slot.type.title
-                return DayRecord.Entry(
-                    id: "\(slot.text)/\(mark.planned.minutes ?? -1)", mealName: name, dish: entry?.dish ?? eaten.dish, kcal: eaten.kcal)
+                return (minutes(mark), DayRecord.Entry(
+                    id: "\(slot.text)/\(mark.planned.minutes ?? -1)", mealName: name, dish: entry?.dish ?? eaten.dish, kcal: eaten.kcal))
             }
+        let extras = (logs[day.key]?.extras ?? []).map { extra in
+            let meal = overview?.meals.first { $0.extras.contains(extra) }?.meal.name
+            return (minutes: extra.minutes, entry: DayRecord.Entry(
+                id: extra.key, mealName: [meal, Format.time(extra.minutes)].compactMap(\.self).joined(separator: ", "), dish: extra.dish, kcal: extra.kcal))
+        }
+        // Na mesma hora, a refeição vem antes do que foi comido com ela.
+        let entries = (meals + extras).enumerated().sorted { ($0.element.minutes, $0.offset) < ($1.element.minutes, $1.offset) }.map(\.element.entry)
         let doses = (overview?.vitaminGroups ?? []).flatMap { group in
             group.entries.map {
                 DayRecord.Dose(
