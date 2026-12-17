@@ -27,14 +27,6 @@ final class Listener {
     private(set) var remaining: Double?
     @ObservationIgnored private var finishing: (() -> Void)?
 
-    /// O que acontece em volta da escuta, numa conversa em que o app também fala.
-    struct Surroundings {
-        /// O app ainda pensa ou fala: o silêncio da pessoa não conta.
-        var isBusy: () -> Bool = { false }
-        /// O que o app está dizendo agora, para não ouvir a si mesmo.
-        var speech: () -> String? = { nil }
-    }
-
     /// O silêncio que encerra a fala.
     private static let pause = Duration.seconds(1.8)
     /// Quando a frase para no "e", a pessoa está lembrando do resto.
@@ -45,23 +37,23 @@ final class Listener {
     private static let patience = Duration.seconds(10)
 
     /// Ouve até a pessoa parar de falar ou tocar em "Pronto". Cancelar a tarefa desliga o microfone.
-    /// - Parameter surroundings: numa conversa. Sem isto, só a pessoa fala.
+    /// - Parameter isBusy: o app ainda pensa, e o silêncio da pessoa não conta.
     /// - Returns: o que foi dito; vazio se não houve fala.
-    func listen(_ surroundings: Surroundings? = nil) async throws -> String {
+    func listen(while isBusy: @escaping () -> Bool = { false }) async throws -> String {
         // Quem cancelou e tocou de novo espera a escuta anterior se desfazer.
         while state != .idle { try await Task.sleep(for: .milliseconds(30)) }
         (state, text, level, remaining) = (.preparing, "", 0, nil)
         defer { (state, level, remaining, finishing) = (.idle, 0, nil, nil) }
-        do { return try await transcribe(surroundings) } catch let failure as Failure { throw failure } catch is CancellationError {
+        do { return try await transcribe(isBusy) } catch let failure as Failure { throw failure } catch is CancellationError {
             throw CancellationError()
         } catch { throw Failure.unavailable }
     }
 
     func finish() { finishing?() }
 
-    private func transcribe(_ surroundings: Surroundings?) async throws -> String {
+    private func transcribe(_ isBusy: @escaping () -> Bool) async throws -> String {
         #if DEBUG
-            if let line = VoiceRehearsal.next() { return try await rehearse(line, surroundings) }
+            if let line = VoiceRehearsal.next() { return try await rehearse(line, isBusy) }
         #endif
         guard await AVAudioApplication.requestRecordPermission() else { throw Failure.denied }
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "pt_BR")) else {
@@ -74,14 +66,14 @@ final class Listener {
         }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else { throw Failure.unavailable }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        do { return try await hear(analyzer, transcriber, format, surroundings) } catch {
+        do { return try await hear(analyzer, transcriber, format, isBusy) } catch {
             await analyzer.cancelAndFinishNow()
             throw error
         }
     }
 
     private func hear(
-        _ analyzer: SpeechAnalyzer, _ transcriber: SpeechTranscriber, _ format: AVAudioFormat, _ surroundings: Surroundings?
+        _ analyzer: SpeechAnalyzer, _ transcriber: SpeechTranscriber, _ format: AVAudioFormat, _ isBusy: @escaping () -> Bool
     ) async throws -> String {
         let (input, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
         defer { feed.finish() }
@@ -91,7 +83,7 @@ final class Listener {
         try VoiceAudio.start()
         let microphone = Microphone()
         defer { microphone.stop() }
-        try microphone.start(format, to: feed, cancelsEcho: surroundings != nil) { [weak self] level in
+        try microphone.start(format, to: feed) { [weak self] level in
             Task { @MainActor in
                 guard let self, self.state == .listening else { return }
                 self.level = self.level * 0.6 + level * 0.4
@@ -101,8 +93,8 @@ final class Listener {
 
         let (ends, end) = AsyncStream.makeStream(of: Void.self)
         finishing = { end.finish() }
-        let reading = Task { try await read(transcriber, surroundings) }
-        let clock = Task { await waitForSilence(surroundings); end.finish() }
+        let reading = Task { try await read(transcriber) }
+        let clock = Task { await waitForSilence(isBusy); end.finish() }
         // Uma ligação ou outro app que pegue o microfone encerra a fala com o que já foi dito.
         let interruption = Task {
             for await _ in NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification).map({ _ in () }) { end.finish() }
@@ -122,12 +114,12 @@ final class Listener {
 
     #if DEBUG
         /// Um teste: a fala chega palavra por palavra, sem microfone nem reconhecimento, que o simulador não tem.
-        private func rehearse(_ line: String, _ surroundings: Surroundings?) async throws -> String {
+        private func rehearse(_ line: String, _ isBusy: @escaping () -> Bool) async throws -> String {
             state = .listening
             let (ends, end) = AsyncStream.makeStream(of: Void.self)
             finishing = { end.finish() }
             let voice = Task {
-                while surroundings?.isBusy() == true { try await Task.sleep(for: .milliseconds(100)) }
+                while isBusy() { try await Task.sleep(for: .milliseconds(100)) }
                 for word in line.split(separator: " ") {
                     try await Task.sleep(for: .milliseconds(350))
                     text += text.isEmpty ? String(word) : " \(word)"
@@ -135,7 +127,7 @@ final class Listener {
                 }
                 level = 0
             }
-            let clock = Task { await waitForSilence(surroundings); end.finish() }
+            let clock = Task { await waitForSilence(isBusy); end.finish() }
             defer {
                 voice.cancel()
                 clock.cancel()
@@ -147,28 +139,22 @@ final class Listener {
     #endif
 
     /// O trecho que ainda pode mudar vem junto, para a pessoa se ver sendo ouvida.
-    private func read(_ transcriber: SpeechTranscriber, _ surroundings: Surroundings?) async throws {
+    private func read(_ transcriber: SpeechTranscriber) async throws {
         var settled = ""
-        /// Quantas palavras do começo são do próprio app, que voltaram pelo microfone.
-        var echo = 0
         for try await result in transcriber.results {
             let heard = String(result.text.characters)
             if result.isFinal { settled += heard }
-            let whole = result.isFinal ? settled : settled + heard
-            if let speech = surroundings?.speech() {
-                echo = SpokenFood.words(of: whole).count - SpokenFood.words(of: VoicePrompt.withoutEcho(whole, of: speech)).count
-            }
-            text = echo == 0 ? whole : SpokenFood.words(of: whole).dropFirst(echo).joined(separator: " ")
+            text = result.isFinal ? settled : settled + heard
         }
     }
 
-    private func waitForSilence(_ surroundings: Surroundings?) async {
+    private func waitForSilence(_ isBusy: @escaping () -> Bool) async {
         var last = text
         var since = ContinuousClock.now
         while (try? await Task.sleep(for: .milliseconds(60))) != nil {
             // Só palavras contam: com o volume, uma sala barulhenta nunca deixaria terminar.
             if text != last { (last, since) = (text, .now) }
-            if text.isEmpty, surroundings?.isBusy() == true { since = .now }
+            if text.isEmpty, isBusy() { since = .now }
             let quiet = since.duration(to: .now)
             let limit = text.isEmpty ? Self.patience : VoicePrompt.isUnfinished(text) ? Self.longPause : Self.pause
             if quiet > limit { return }

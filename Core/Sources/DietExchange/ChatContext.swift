@@ -28,7 +28,7 @@ public enum ChatContext {
             if let today = days.last, let plan = diary.overview(of: today)?.plan { parts.append("Cardápio de hoje: \(plan.name), plan \"\(plan.id)\".") }
             parts.append("## A dieta\n\n" + diet.plans.map { plan($0, of: diet) }.joined(separator: "\n\n"))
         } else {
-            parts.append("## A dieta\n\nSem acesso: \(hidden) Sem a dieta, não use \"options\", \"changes\", \"adjust\" nem \"meal\" em \"ate\".")
+            parts.append("## A dieta\n\nSem acesso: \(hidden) Sem a dieta, não use \"menu\", \"options\", \"changes\", \"adjust\" nem \"meal\" em \"ate\".")
         }
         if sharing.vitamins {
             let lines = (diary.diet?.plans ?? []).map { plan in
@@ -38,7 +38,7 @@ public enum ChatContext {
         } else {
             parts.append("## Vitaminas\n\nSem acesso: \(hidden)")
         }
-        parts.append("## O que foi marcado\n\n" + (sharing.log ? log(diary, days) : "Sem acesso: \(hidden) Não use \"week\"."))
+        parts.append("## O que foi marcado\n\n" + (sharing.log ? log(diary, days) : "Sem acesso: \(hidden) Não use \"day\", \"days\" nem \"week\"."))
         if sharing.diet { parts.append("## Alimentos do app, cada um com a sua medida\n\n" + AnsweredDish.foodList(own: own)) }
         return Resource.text("pedido-conversa").replacing("{{DADOS}}", with: parts.joined(separator: "\n\n"))
     }

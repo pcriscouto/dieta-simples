@@ -109,11 +109,6 @@ struct HistorySheet: View {
     }
 }
 
-extension Measure {
-    /// O azul é só da água.
-    fileprivate var tint: Color { self == .water ? .deepWater : .leaf }
-}
-
 /// Um dia no calendário: o anel diz quanto da meta foi cumprido; dentro dele, o prato principal, a água ou as vitaminas.
 private struct DayCell: View {
     let cell: HistoryMonth.Cell
@@ -311,12 +306,5 @@ private struct DayPanel: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(dose.name), \(dose.moment)")
         .accessibilityValue(dose.isTaken ? "Tomada" : "Não marcada")
-    }
-}
-
-extension DayRecord {
-    /// "Calorias: pelo menos 1.200 kcal de 1.810 kcal"
-    fileprivate func spoken(_ measure: Measure) -> String {
-        "\(isMinimum(measure) ? "pelo menos " : "")\(measure.text(value(measure)))" + (goal(measure).map { " de \(measure.text($0))" } ?? "")
     }
 }

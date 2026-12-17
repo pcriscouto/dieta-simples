@@ -63,15 +63,24 @@ struct ChatView: View {
 
     private var header: some View {
         ScreenHeader(title: "Conversa") {
+            // Numa conversa vazia, já é a nova.
+            if !conversation.isEmpty {
+                Button { withAnimation(.snappy) { conversation.clear() } } label: { circle("square.and.pencil") }
+                    .accessibilityLabel("Nova conversa")
+                    .transition(.opacity)
+            }
             Menu {
-                if !conversation.isEmpty { Button("Nova conversa", systemImage: "square.and.pencil") { conversation.clear() } }
                 if chatGPT.isConnected { Button("Conta do ChatGPT", systemImage: "person.crop.circle") { isShowingAccount = true } }
             } label: {
-                Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
-                    .frame(width: 44, height: 44).background(.white, in: .circle)
+                circle("ellipsis")
             }
             .accessibilityLabel("Mais opções")
         }
+    }
+
+    private func circle(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.headline).foregroundStyle(.ink)
+            .frame(width: 44, height: 44).background(.white, in: .circle)
     }
 
     // MARK: Começo
@@ -84,6 +93,11 @@ struct ChatView: View {
             VStack(spacing: 8) {
                 ChoiceRow(title: "Contar o que comi", detail: "Entra no dia, na hora certa", symbol: "plus") {
                     write("Comi ")
+                }
+                if ChatSharing.saved.log {
+                    ChoiceRow(title: "Como foi meu dia ontem?", detail: "Refeições, nutrientes e metas", symbol: "chart.bar.fill") {
+                        send("Como foi meu dia ontem?")
+                    }
                 }
                 ChoiceRow(title: "Como foi minha semana?", detail: "O que seguiu o plano e o que fugiu", symbol: "calendar") {
                     send("Como foi minha semana?")
@@ -117,7 +131,7 @@ struct ChatView: View {
             if message.role == .user { UserBubble(message: message) } else { answer(message) }
         }
         if let text = conversation.arriving {
-            if !text.isEmpty { AnswerText(text: text, read: conversation.wordsRead) }
+            if !text.isEmpty { AnswerText(text: text) }
             if let building = conversation.building {
                 BuildingCard(progress: building)
             } else {
@@ -135,8 +149,9 @@ struct ChatView: View {
 
     @ViewBuilder private func answer(_ message: Conversation.Message) -> some View {
         if let answer = message.answer {
-            if !answer.text.isEmpty { AnswerText(text: answer.text, read: message.id == conversation.messages.last?.id ? conversation.wordsRead : nil) }
+            if !answer.text.isEmpty { AnswerText(text: answer.text) }
             if let name = answer.week, let week = MealWeek(name, in: model.recent, of: model.diary), week.settledCount > 0 { MealWeekCard(week: week) }
+            pictures(answer, message)
             if !answer.ate.isEmpty, let day = message.day { eatenCard(answer, message, day) }
             if !answer.options.isEmpty { optionsCard(answer, message) }
             if !answer.changes.isEmpty { changeCard(answer, message) }
@@ -145,6 +160,21 @@ struct ChatView: View {
                 Text("Esta ideia veio incompleta e não dá para usar. Peça de novo.").font(.subheadline).foregroundStyle(.muted).padding(.horizontal, 4)
             }
             if message.id == conversation.messages.last?.id, !conversation.isAnswering { chips(answer, message) }
+        }
+    }
+
+    /// Os cartões que só mostram: os números saem do registro e mudam com ele.
+    @ViewBuilder private func pictures(_ answer: ChatAnswer, _ message: Conversation.Message) -> some View {
+        if let view = answer.day, view.day.key <= model.today.key {
+            let record = model.diary.record(of: view.day)
+            DayCard(record: record, today: model.today, yesterday: model.recent.dropLast().last, measure: view.measure)
+        }
+        if let trend = answer.trend {
+            let records = message.trendDays.map(model.diary.record)
+            if records.contains(where: { !$0.isEmpty }) { TrendCard(records: records, today: model.today, measure: trend.measure) }
+        }
+        if let menu = answer.menu, let plan = model.diet?.plan(menu.plan) {
+            MenuCard(plan: plan, meal: plan.meals.first { $0.id == menu.meal })
         }
     }
 
@@ -304,28 +334,9 @@ struct Bubble: ViewModifier {
 
 private struct AnswerText: View {
     let text: String
-    /// Quantas palavras já foram lidas em voz alta: elas escurecem, e o resto espera.
-    var read: Int?
 
     var body: some View {
-        Text(shown).textSelection(.enabled).padding(.horizontal, 4)
-    }
-
-    private var shown: AttributedString {
-        var shown = styled
-        guard let read else { return shown }
-        var count = 0
-        var isInWord = false
-        var index = shown.characters.startIndex
-        while index < shown.characters.endIndex {
-            let isSpace = shown.characters[index].isWhitespace
-            if !isSpace, !isInWord { count += 1 }
-            if count > read { break }
-            isInWord = !isSpace
-            index = shown.characters.index(after: index)
-        }
-        shown[index...].foregroundColor = .muted
-        return shown
+        Text(styled).textSelection(.enabled).padding(.horizontal, 4)
     }
 
     /// Só negrito e itálico: um link numa resposta poderia levar a qualquer lugar.

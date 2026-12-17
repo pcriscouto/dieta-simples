@@ -146,6 +146,53 @@ struct ChatTests {
         #expect(diary.overview(of: today)?.kcalEaten == lunch.options[1].kcal)
     }
 
+    @Test func ignoresLogCardsWhenTheLogIsHidden() {
+        let answer = ChatAnswer("""
+            Uma ideia.
+            ```app
+            {"day":{"date":"2026-12-15"},"days":{"count":7},"week":"Almoço","menu":{"plan":"\(plan.id)"}}
+            ```
+            """, diet: diet, own: [], showLog: false)
+        #expect(answer.day == nil && answer.trend == nil && answer.week == nil)
+        #expect(answer.menu?.plan == plan.id && answer.text == "Uma ideia.")
+    }
+
+    @Test func keepsYesterdayWhileExploringTheDay() throws {
+        let dates = days(15...16)
+        func ask(_ text: String, after previous: ChatAnswer? = nil) -> ChatAnswer? {
+            ChatAnswer.localDay(text, days: dates, previous: previous?.day, sharing: .init())
+        }
+        let summary = try #require(ask("Me mostre como foi meu dia ontem."))
+        #expect(summary.day?.day == dates[0] && summary.day?.measure == nil)
+        let detail = try #require(ask("Poderia detalhar um pouco mais o que eu comi e essas coisas.", after: summary))
+        #expect(detail.day?.measure == .calories)
+        let feedback = try #require(ask("Certo a representação não tá ligando legal tá.", after: detail))
+        #expect(feedback.day?.day == dates[0])
+        let chart = try #require(ask("Quero algo mais visual", after: feedback))
+        #expect(chart.day?.day == dates[0] && chart.day?.measure == .calories)
+        let protein = try #require(ask("Ver proteínas por refeição", after: chart))
+        #expect(protein.day?.day == dates[0] && protein.day?.measure == .protein)
+        #expect(ask("Como foi meu dia hoje?", after: protein)?.day?.day == dates[1])
+        #expect(ask("Quero algo mais visual") == nil)
+        #expect(ask("O que posso melhorar no meu dia hoje?", after: chart) == nil)
+        #expect(ask("Comi uma maçã hoje", after: chart) == nil)
+        #expect(ChatAnswer.localDay("Como foi meu dia ontem?", days: dates, previous: nil, sharing: .init(log: false)) == nil)
+    }
+
+    @Test func showsADayATrendOrTheMenu() {
+        let day = answer(#"{"day":{"date":"2026-12-15","measure":"protein"}}"#)
+        #expect(day.day?.day.key == "2026-12-15" && day.day?.measure == .protein)
+        // A água não vem das refeições.
+        #expect(answer(#"{"day":{"date":"2026-12-15","measure":"water"}}"#).day?.measure == nil)
+        #expect(answer(#"{"days":{"measure":"water","count":90}}"#).trend == .init(measure: .water, count: 30))
+        #expect(answer(#"{"days":{}}"#).trend == .init(measure: .calories, count: 7))
+        #expect(answer(#"{"menu":{"plan":"\#(plan.id)","meal":"\#(lunch.id)"}}"#).menu == .init(plan: plan.id, meal: lunch.id))
+        #expect(ChatAnswer("a```app\n{\"menu\":{\"plan\":\"\(plan.id)\"}}```", diet: nil, own: []).menu == nil)
+        // Um cartão torto some sem levar os outros.
+        let broken = answer(#"{"day":"ontem","days":7,"menu":{"plan":"outro"},"replies":["Outra ideia"]}"#)
+        #expect(broken.day == nil && broken.trend == nil && broken.menu == nil && !broken.isBroken && broken.replies == ["Outra ideia"])
+    }
+
     @Test func refusesWhatDoesNotFitTheMenu() {
         let other = plan.meals.first { $0.id != lunch.id }!
         for cards in [

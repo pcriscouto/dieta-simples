@@ -6,6 +6,12 @@ public struct ChatAnswer: Equatable, Sendable {
     public let text: String
     /// O nome da refeição cujo registro da semana vale mostrar. Os números são do app.
     public var week: String?
+    /// O retrato de um dia do registro.
+    public var day: DayView?
+    /// Uma medida ao longo dos últimos dias.
+    public var trend: Trend?
+    /// Os pratos de um cardápio da dieta.
+    public var menu: Menu?
     /// Uma mudança pronta para aceitar. Vazia quando não há.
     public var changes: [MealChange] = []
     /// Pratos para somar às opções de uma refeição, cada um com o próprio botão.
@@ -21,6 +27,24 @@ public struct ChatAnswer: Equatable, Sendable {
     /// Veio um cartão que não dá para usar.
     public var isBroken = false
 
+    public struct DayView: Equatable, Sendable {
+        public let day: CalendarDay
+        /// A medida que já abre por refeição. Sem ela, o dia inteiro.
+        public let measure: DietDomain.Measure?
+    }
+
+    public struct Trend: Equatable, Sendable {
+        public let measure: DietDomain.Measure
+        /// De 2 a 30, com hoje no fim.
+        public let count: Int
+    }
+
+    public struct Menu: Equatable, Sendable {
+        public let plan: DayPlan.ID
+        /// Uma refeição só, com todas as opções dela.
+        public let meal: Meal.ID?
+    }
+
     static let fence = "```"
 
     /// O texto de uma resposta que ainda está chegando, sem o trecho que é só para o app.
@@ -32,7 +56,7 @@ public struct ChatAnswer: Equatable, Sendable {
     /// - Parameters:
     ///   - today: o dia de hoje, para achar a refeição que a pessoa contou. `nil` se ela não mostra a dieta.
     ///   - now: a hora de agora, em minutos.
-    public init(_ answer: String, diet: Diet?, own: [FoodPortion], today: DayOverview? = nil, now: Int = 24 * 60 - 1) {
+    public init(_ answer: String, diet: Diet?, own: [FoodPortion], today: DayOverview? = nil, now: Int = 24 * 60 - 1, showLog: Bool = true) {
         text = Self.text(of: answer)
         guard let fence = answer.range(of: Self.fence) else { return }
         let rest = answer[fence.upperBound...]
@@ -42,8 +66,18 @@ public struct ChatAnswer: Equatable, Sendable {
             isBroken = true
             return
         }
-        week = cards.week.flatMap(Self.clean)
         adjust = diet == nil ? nil : cards.adjust.flatMap(Self.clean)
+        if showLog {
+            week = cards.week.flatMap(Self.clean)
+            day = cards.day.flatMap { wanted in
+                CalendarDay(key: wanted.date).map { DayView(day: $0, measure: wanted.measure.flatMap(Self.measure).flatMap { $0.isFood ? $0 : nil }) }
+            }
+            trend = cards.days.map { Trend(measure: $0.measure.flatMap(Self.measure) ?? .calories, count: min(max($0.count ?? 7, 2), 30)) }
+        }
+        menu = cards.menu.flatMap { wanted in
+            guard let plan = diet?.plan(wanted.plan) else { return nil }
+            return Menu(plan: plan.id, meal: plan.meals.first { $0.id == wanted.meal }?.id)
+        }
         replies = Array((cards.replies ?? []).compactMap(Self.clean).filter { $0.count <= 40 }.prefix(3))
         if let wanted = cards.options {
             if let diet, let resolved = Self.resolve(wanted, in: diet, own: own) {
@@ -76,12 +110,32 @@ public struct ChatAnswer: Equatable, Sendable {
 
     private struct Cards: Decodable {
         var week: String?
+        @Lenient var day: Day?
+        @Lenient var days: Days?
+        @Lenient var menu: Place?
         var changes: [Change]?
         var options: Options?
         var ate: [Ate]?
         var adjust: String?
         var replies: [String]?
     }
+
+    private struct Day: Decodable {
+        var date: String
+        var measure: String?
+    }
+
+    private struct Days: Decodable {
+        var measure: String?
+        var count: Int?
+    }
+
+    private struct Place: Decodable {
+        var plan: String
+        var meal: String?
+    }
+
+    private static func measure(_ name: String) -> DietDomain.Measure? { DietDomain.Measure(rawValue: name) }
 
     private struct Change: Decodable {
         var plan: String
@@ -195,5 +249,19 @@ public struct ChatAnswer: Equatable, Sendable {
             hour < 24, minute < 60
         else { return nil }
         return hour * 60 + minute
+    }
+}
+
+/// Um cartão que só mostra dados e veio torto some sozinho, sem levar os outros junto.
+@propertyWrapper private struct Lenient<Value: Decodable>: Decodable {
+    var wrappedValue: Value?
+
+    init(wrappedValue: Value?) { self.wrappedValue = wrappedValue }
+    init(from decoder: any Decoder) { wrappedValue = try? Value(from: decoder) }
+}
+
+extension KeyedDecodingContainer {
+    fileprivate func decode<Value>(_ type: Lenient<Value>.Type, forKey key: Key) throws -> Lenient<Value> {
+        try decodeIfPresent(type, forKey: key) ?? Lenient(wrappedValue: nil)
     }
 }

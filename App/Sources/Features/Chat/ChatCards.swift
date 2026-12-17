@@ -38,16 +38,10 @@ struct MealWeekCard: View {
     @ViewBuilder private func picture(_ mark: MealWeek.Mark) -> some View {
         switch mark {
         case .planned(let dish): Plate(dish: dish)
-        case .other: hole("pencil")
-        case .skipped: hole("forward.end")
-        case .open: hole(nil)
+        case .other: MissingPlate(symbol: "pencil")
+        case .skipped: MissingPlate(symbol: "forward.end")
+        case .open: MissingPlate(symbol: nil)
         case .absent: Color.clear
-        }
-    }
-
-    private func hole(_ symbol: String?) -> some View {
-        Circle().strokeBorder(Color.muted.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [4, 3])).overlay {
-            if let symbol { Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(.muted) }
         }
     }
 

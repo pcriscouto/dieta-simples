@@ -84,6 +84,8 @@ struct RecordKeepingTests {
         let record = diary.record(of: before)
         #expect(record.entries.map(\.mealName) == ["Café da manhã", "Almoço"])
         #expect(record.entries.map(\.dish.name) == ["Prato", "Pizza"])
+        #expect(record.entries.map(\.minutes) == [450, 750])
+        #expect(record.missed.isEmpty)
         #expect(record.kcal == 400 && record.mainEntry?.dish.name == "Pizza")
         #expect(record.value(.calories) == 400 && record.goal(.calories) == 260 && record.share(.calories) == 1)
         #expect(record.value(.water) == 500 && record.share(.water) == 0.25)
@@ -94,8 +96,21 @@ struct RecordKeepingTests {
         #expect(Measure.protein.amount(in: record.entries[1]) == 11 && Measure.fat.amount(in: record.entries[1]) == nil)
 
         // Só pular não é comer.
-        diary.skipMeal("breakfast", on: today)
-        #expect(diary.record(of: today).isEmpty)
+        diary.skipMeal(overview.meals[0].id, on: today)
+        let skipped = diary.record(of: today)
+        #expect(skipped.isEmpty)
+        #expect(skipped.missed.map(\.isSkipped) == [true, false])
+        #expect(skipped.missed.map(\.minutes) == [450, 750])
+    }
+
+    @Test func theTrendKeepsFractionalVitaminAverages() throws {
+        var diary = started()
+        let previous = day(7)
+        let doses = try #require(diary.overview(of: today)).vitamins
+        diary.toggleVitamin(doses[0], on: previous)
+        for dose in doses { diary.toggleVitamin(dose, on: today) }
+        let mean = try #require(Measure.vitamins.average([diary.record(of: previous), diary.record(of: today)]))
+        #expect(Measure.vitamins.number(mean) == "1,5")
     }
 
     @Test func theRecordKeepsMealsThatLeftTheMenu() throws {

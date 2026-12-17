@@ -18,12 +18,14 @@ final class Conversation {
         let role: ChatGPTMessage.Role
         /// Como foi ou veio, com o trecho que é só para o app: vai junto na próxima pergunta.
         let raw: String
-        /// Foi falada: a resposta também é.
+        /// Foi falada, e a transcrição pode ter errado.
         var isSpoken = false
         var attachment: Attachment?
         var answer: ChatAnswer?
         /// O dia da resposta: o que a pessoa contou que comeu entra nele, mesmo depois da meia-noite.
         var day: CalendarDay?
+        /// Datas do gráfico na hora da pergunta. Os valores continuam vindo do diário.
+        var trendDays: [CalendarDay] = []
         /// A mudança aceita, para dar para desfazer.
         var accepted: Accepted?
         /// Os pratos desta resposta que a pessoa somou às opções, pelo nome.
@@ -41,8 +43,6 @@ final class Conversation {
     /// O cartão da resposta que está chegando.
     private(set) var building: ChatProgress?
     private(set) var problem: ChatGPTProblem?
-    /// Quantas palavras da última resposta já foram lidas em voz alta. `nil` quando ninguém está lendo.
-    var wordsRead: Int?
     /// A dieta nova pedida por uma destas respostas.
     let work = DietWork()
     private(set) var workOwner: Message.ID?
@@ -63,6 +63,7 @@ final class Conversation {
     func clear() {
         task?.cancel()
         work.cancel()
+        isTalking = false
         (messages, arriving, building, problem, draft, attachment, workOwner) = ([], nil, nil, nil, "", nil, nil)
     }
 
@@ -126,8 +127,8 @@ final class Conversation {
     enum Understood {
         /// Já está em Hoje ou no cardápio.
         case done
-        /// Mudou o cartão. Traz o que dizer em voz alta.
-        case changed(String)
+        /// Mudou o cartão, que espera um sim.
+        case changed
     }
 
     /// Resolve aqui mesmo uma resposta curta à última proposta: "pode", "três ovos", "foi às 8h". `nil` quando é conversa para o ChatGPT.
@@ -152,14 +153,12 @@ final class Conversation {
             guard open.count == 1, var idea = open.first, minutes <= model.time(on: day) ?? 24 * 60 - 1 else { return nil }
             idea.minutes = minutes
             change(last.id, idea)
-            return .changed("Às \(minutes / 60)\(minutes % 60 == 0 ? " horas" : " e \(minutes % 60)"). Confirmo?")
+            return .changed
         case nil:
             let corrected = open.compactMap { $0.corrected(by: text) }
-            guard corrected.count == 1, let idea = corrected.first, let old = open.first(where: { $0.id == idea.id }),
-                let food = zip(old.dish.items, idea.dish.items).first(where: { $0 != $1 })?.1
-            else { return nil }
+            guard corrected.count == 1, let idea = corrected.first else { return nil }
             change(last.id, idea)
-            return .changed("\(food.text.uppercasedFirst). Confirmo?")
+            return .changed
         }
     }
 
@@ -186,9 +185,22 @@ final class Conversation {
         let own = FoodCatalog.foods(of: model.diet, created: model.diary.createdFoods)
         model.refresh()
         let (day, minutes) = (model.today, model.minutes)
+        let days = model.lastDays(30)
+        if let question = messages.last, question.attachment == nil,
+            let answer = ChatAnswer.localDay(question.raw, days: days, previous: messages.dropLast().last?.answer?.day, sharing: sharing),
+            let view = answer.day
+        {
+            guard !Task.isCancelled else { return }
+            let summary = "Resumo de \(view.day.key), \(view.measure?.name ?? "metas") no cartão."
+            withAnimation(.smooth(duration: 0.3)) {
+                (arriving, building) = (nil, nil)
+                messages.append(Message(role: .assistant, raw: summary, answer: answer, day: day))
+            }
+            return
+        }
         let instructions = ChatContext.instructions(
-            model.diary, days: model.lastDays(30), minutes: minutes, own: own, sharing: sharing)
-            + (messages.last?.isSpoken == true ? VoicePrompt.aloud : "")
+            model.diary, days: days, minutes: minutes, own: own, sharing: sharing)
+            + (messages.last?.isSpoken == true ? VoicePrompt.talk : "")
         do {
             let text = try await chatGPT.respond(instructions: instructions, messages: history) { [weak self] text in
                 guard let self, self.arriving != nil, !Task.isCancelled else { return }
@@ -200,10 +212,11 @@ final class Conversation {
             guard !Task.isCancelled else { return }
             let answer = ChatAnswer(
                 text, diet: sharing.diet ? model.diet : nil, own: own, today: sharing.diet ? model.diary.overview(of: day) : nil,
-                now: model.time(on: day) ?? minutes)
+                now: model.time(on: day) ?? minutes, showLog: sharing.log)
             withAnimation(.smooth(duration: 0.3)) {
                 (arriving, building) = (nil, nil)
-                messages.append(Message(role: .assistant, raw: text, answer: answer, day: day))
+                let trendDays = answer.trend.map { Array(days.suffix($0.count)) } ?? []
+                messages.append(Message(role: .assistant, raw: text, answer: answer, day: day, trendDays: trendDays))
             }
         } catch {
             guard !Task.isCancelled else { return }

@@ -43,15 +43,8 @@ public struct HistoryMonth: Equatable {
 
     /// "média de 1.630 kcal". Só dos dias com algo marcado, e sem hoje, que ainda não acabou.
     public func average(_ measure: Measure) -> String? {
-        let values = cells.compactMap { $0.day == today ? nil : $0.record?.value(measure) }.filter { $0 > 0 }
-        guard !values.isEmpty else { return nil }
-        let mean = values.reduce(0, +) / Double(values.count)
-        let text = switch measure {
-        case .calories: measure.text((mean / 10).rounded() * 10)
-        case .water: measure.text((mean / 100).rounded() * 100)
-        case .vitamins: Format.number((mean * 10).rounded() / 10) + " por dia"
-        default: measure.text(mean)
-        }
+        guard let mean = measure.average(cells.compactMap { $0.day == today ? nil : $0.record }) else { return nil }
+        let text = measure == .vitamins ? measure.number(mean) + " por dia" : measure.text(mean)
         return "média de \(text)"
     }
 

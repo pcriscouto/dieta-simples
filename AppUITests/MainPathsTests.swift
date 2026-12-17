@@ -380,8 +380,11 @@ final class MainPathsTests: XCTestCase {
         // Um toque numa resposta pronta entra na conversa por voz.
         tap(app.buttons["Quanto falta?"])
         XCTAssertTrue(app.staticTexts["Faltam 300 calorias."].firstMatch.waitForExistence(timeout: 20))
-        tap(app.buttons["Encerrar a conversa por voz"])
+        // Começar outra conversa também encerra a voz.
+        tap(app.buttons["Nova conversa"])
         expect(app.buttons["Falar"])
+        expect(button(app, "Contar o que comi"))
+        XCTAssertFalse(app.buttons["Nova conversa"].exists)
     }
 
     @MainActor func testRecordingAnotherMealWithoutThePlan() {
@@ -502,6 +505,79 @@ final class MainPathsTests: XCTestCase {
         expect(button(app, "Almoço, 12:30, Frango com arroz"))
     }
 
+    @MainActor func testExploringYesterdayWithoutAChatGPTCard() {
+        func capture() {
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        let app = openConnected(answer: "Resposta sem cartão")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Quarta, 16"])
+        tap(app.buttons["Terça, dia 15"])
+        tap(app.buttons["Marcar"])
+        tap(button(app, "Comi, "))
+        tap(app.buttons["Agora não"])
+        tap(button(app, "Comi, "))
+        tap(button(app, "Comi, "))
+        tap(button(app, "Comi, "))
+        tap(app.buttons["Voltar para hoje"])
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Como foi meu dia ontem?"))
+        expect(app.staticTexts["Ontem"])
+        XCTAssertEqual(app.buttons["Calorias"].value as? String, "1.770 kcal de 1.770 kcal")
+        capture()
+        tap(app.buttons["Ver por refeição"])
+        tap(app.buttons["Proteína"])
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Mingau de aveia' AND label CONTAINS '32 g'")).firstMatch)
+        XCTAssertTrue(app.buttons["Proteína"].isSelected)
+        capture()
+        tap(app.buttons["Voltar ao resumo"])
+        expect(app.buttons["Ver por refeição"])
+        XCTAssertFalse(app.staticTexts["Resposta sem cartão"].exists)
+    }
+
+    /// Perguntar sobre um dia mostra o cartão dele, com os números do registro.
+    @MainActor func testSeeingTheDayTheWeekAndTheMenuInTheConversation() {
+        let app = openConnected(answer: """
+            O dia começou bem.
+            ```app
+            {"day":{"date":"2026-12-16"},"replies":["E a semana?"]}
+            ```
+            ---
+            Só hoje tem marca.
+            ```app
+            {"days":{"measure":"calories","count":7},"replies":["O que tem no almoço?"]}
+            ```
+            ---
+            Três opções.
+            ```app
+            {"menu":{"plan":"plan-1","meal":"plan-1/3-almoco"}}
+            ```
+            """)
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Agora não"])
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Como foi minha semana?"))
+        let calories = app.buttons["Calorias"]
+        expect(calories)
+        XCTAssertEqual(calories.value as? String, "410 kcal de 1.810 kcal")
+        // Tocar numa medida mostra de onde ela veio.
+        let dish = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Ovos com pão' AND label CONTAINS '410 kcal'")).firstMatch
+        tap(app.buttons["Café da manhã, Ovos com pão, 410 kcal"])
+        expect(dish)
+        XCTAssertTrue(calories.isSelected)
+
+        tap(app.buttons["E a semana?"])
+        tap(app.buttons["Terça, dia 15"])
+        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sem marca' AND label CONTAINS 'terça'")).firstMatch)
+        tap(app.buttons["Quarta, dia 16"])
+        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kcal hoje'")).firstMatch)
+        tap(app.buttons["O que tem no almoço?"])
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Frango com arroz' AND label CONTAINS 'kcal'")).firstMatch)
+    }
+
     /// "Comi um pastel" na Conversa: confere, muda a hora se quiser, e entra em Hoje.
     @MainActor func testTellingWhatWasEatenInTheConversation() {
         let app = openConnected(answer: """
@@ -571,7 +647,6 @@ final class MainPathsTests: XCTestCase {
     /// Do que foi dito ao que está em Hoje, sem tocar no cartão.
     @MainActor func testConfirmingWhatWasEatenBySpeaking() {
         let app = openConnected(answer: """
-            Dois ovos e um pão francês. Confirmo?
             ```app
             {"ate":[{"dish":{"name":"Ovos com pão francês","items":[{"food":"Ovo cozido","quantity":2,"unit":"ovos","kcal":156,"proteinG":12},
              {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
@@ -579,7 +654,7 @@ final class MainPathsTests: XCTestCase {
             """, speech: "Comi dois ovos e um pão francês\n---\nTrês ovos\n---\nPode")
         tap(app.buttons["Conversa"])
         tap(app.buttons["Falar"])
-        XCTAssertTrue(app.staticTexts["Dois ovos e um pão francês. Confirmo?"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons["Comi: Ovos com pão francês"].waitForExistence(timeout: 40))
         // "Três ovos" muda o cartão, e "Pode" registra e fecha a voz.
         XCTAssertTrue(app.staticTexts["Em Hoje, 09:00"].waitForExistence(timeout: 60))
         expect(app.descendants(matching: .any)["3 ovos"].firstMatch)
