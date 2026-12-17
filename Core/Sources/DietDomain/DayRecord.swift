@@ -57,8 +57,8 @@ public enum Measure: String, CaseIterable, Sendable {
         switch self {
         case .calories: return Double(entry.kcal)
         case .protein: return entry.dish.items.isEmpty ? nil : macros.proteinG
-        case .carbs: return macros.isComplete && !entry.dish.items.isEmpty ? macros.carbsG : nil
-        case .fat: return macros.isComplete && !entry.dish.items.isEmpty ? macros.fatG : nil
+        case .carbs: return !macros.isMinimum(self) && !entry.dish.items.isEmpty ? macros.carbsG : nil
+        case .fat: return !macros.isMinimum(self) && !entry.dish.items.isEmpty ? macros.fatG : nil
         case .water, .vitamins: return nil
         }
     }
@@ -135,7 +135,7 @@ public struct DayRecord: Equatable, Identifiable, Sendable {
 
     /// Com um alimento que o app não conhece por inteiro, o que se sabe dos macros é só um mínimo.
     public func isMinimum(_ measure: Measure) -> Bool {
-        [.protein, .carbs, .fat].contains(measure) && !macros.isComplete
+        macros.isMinimum(measure)
     }
 }
 

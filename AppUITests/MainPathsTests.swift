@@ -74,6 +74,9 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Terça, 15"])
         expect(app.buttons["Corrigir"])
         expect(app.staticTexts["Calorias, média de 390 kcal"])
+        tap(app.buttons["Ver resumo do dia"])
+        expect(app.staticTexts["3 refeições ficaram sem marca. O total é parcial."])
+        tap(app.buttons["Fechar"].firstMatch)
         tap(app.buttons["Água"])
         expect(app.staticTexts["meta 3,5 L"])
         tap(app.buttons["Mês anterior"])
@@ -193,6 +196,24 @@ final class MainPathsTests: XCTestCase {
         expect(app.staticTexts["Falta pouco"])
         tap(app.buttons["Tomei todas"])
         expect(app.staticTexts["Só falta a água"])
+        expect(app.staticTexts["Calorias · Na meta"])
+        tap(app.buttons["Ver resumo do dia"])
+        expect(app.staticTexts["Resumo do dia"])
+        let water = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Água' AND label CONTAINS '3,5 L abaixo'")).firstMatch
+        expect(water)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+        tap(app.buttons["Fechar"])
+        expect(app.staticTexts["Só falta a água"])
+        let glass = app.buttons["Somar 250 ml de água"]
+        expect(glass)
+        for _ in 0..<14 { glass.tap() }
+        expect(app.staticTexts["Dia completo"])
+        expect(app.staticTexts["Proteína, carboidrato e gordura na meta."])
+        let completed = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        completed.lifetime = .keepAlways
+        add(completed)
     }
 
     @MainActor func testAddingAndRemovingAVitamin() {
@@ -573,7 +594,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Terça, dia 15"])
         expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sem marca' AND label CONTAINS 'terça'")).firstMatch)
         tap(app.buttons["Quarta, dia 16"])
-        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kcal hoje'")).firstMatch)
+        expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kcal, hoje'")).firstMatch)
         tap(app.buttons["O que tem no almoço?"])
         expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Frango com arroz' AND label CONTAINS 'kcal'")).firstMatch)
     }

@@ -181,6 +181,9 @@ private struct DayPanel: View {
                 ForEach(Measure.allCases, id: \.self, content: tile)
             }
             .padding(10)
+            if !record.isEmpty || record.missed.contains(where: \.isSkipped) {
+                BalanceButton(balance: DayBalance(record)).padding(.horizontal, 20).padding(.bottom, 12)
+            }
             detail.padding(.horizontal, 20)
         }
         .padding(.top, 18)

@@ -16,9 +16,9 @@ struct CaloriesPanel: View {
             layout {
                 plate
                 VStack(spacing: 15) {
-                    macro("Proteína", day.macrosEaten.proteinG, day.macroGoals.proteinG, order: 1)
-                    macro("Carboidrato", day.macrosEaten.carbsG, day.macroGoals.carbsG, order: 2)
-                    macro("Gordura", day.macrosEaten.fatG, day.macroGoals.fatG, order: 3)
+                    macro(.protein, day.macrosEaten.proteinG, day.macroGoals.proteinG, order: 1)
+                    macro(.carbs, day.macrosEaten.carbsG, day.macroGoals.carbsG, order: 2)
+                    macro(.fat, day.macrosEaten.fatG, day.macroGoals.fatG, order: 3)
                 }
             }
             // Só o que os traços não mostram: o porquê do "+".
@@ -57,9 +57,10 @@ struct CaloriesPanel: View {
         .accessibilityLabel("\(Format.number(day.kcalEaten)) de \(Format.number(day.kcalGoal)) kcal")
     }
 
-    private func macro(_ name: String, _ eaten: Double, _ goal: Double?, order: Int) -> some View {
+    private func macro(_ measure: Measure, _ eaten: Double, _ goal: Double?, order: Int) -> some View {
         // Com um alimento desconhecido, o que se sabe é só um mínimo.
-        let isMinimum = !day.macrosEaten.isComplete
+        let name = measure.name
+        let isMinimum = day.macrosEaten.isMinimum(measure)
         let amount = Format.number(Int(eaten.rounded())) + (isMinimum ? "+" : "")
         let total = goal.map { "de \(Format.grams($0))" } ?? "g"
         return VStack(spacing: 6) {

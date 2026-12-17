@@ -37,7 +37,10 @@ struct TrendCard: View {
         let value = record.map { $0.value(measure) } ?? average
         let hasData = record.map { !$0.isEmpty } ?? (average != nil)
         let minimum = record?.isMinimum(measure) ?? records.contains { ($0.day != today || pastMean == nil) && $0.isMinimum(measure) }
-        let goal = (record ?? records.last)?.goal(measure)
+        // A meta muda com o cardápio: ao lado da média, vai a média delas.
+        let goals = records.compactMap { $0.goal(measure) }
+        let usual = goals.isEmpty ? nil : goals.reduce(0, +) / Double(goals.count)
+        let goal = record.map { $0.goal(measure) } ?? usual.map { measure == .calories ? ($0 / 10).rounded() * 10 : $0 }
         return VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Menu {
@@ -61,7 +64,7 @@ struct TrendCard: View {
                 if hasData, let value {
                     Text(measure.number(value) + (minimum ? "+" : ""))
                         .display(.largeTitle).contentTransition(.numericText(value: value))
-                    Text([measure.unit, caption(record)].filter { !$0.isEmpty }.joined(separator: " ")).font(.subheadline).foregroundStyle(.muted)
+                    Text([measure.unit, caption(record)].filter { !$0.isEmpty }.joined(separator: record == nil ? " " : ", ")).font(.subheadline).foregroundStyle(.muted)
                 } else {
                     Text(record == nil ? "Sem marcas no período" : "Sem marca").display(.headline)
                     if record != nil { Text(caption(record)).font(.subheadline).foregroundStyle(.muted) }
@@ -75,7 +78,7 @@ struct TrendCard: View {
 
     private func caption(_ record: DayRecord?) -> String {
         guard let record else { return "por dia, em média" }
-        return record.day == today ? "hoje" : "\(record.day.weekday.name.lowercased()), \(record.day.number)"
+        return record.day == today ? "hoje" : "\(record.day.weekday.name.lowercased()) \(record.day.number)"
     }
 
     // MARK: As colunas

@@ -92,3 +92,9 @@ A dieta entra por um JSON `liferoutine.diet`, versões 1 a 4, o mesmo do No Piqu
 - **Pequena · Médias · Implementada.** O gráfico segue o arredondamento do calendário, inclusive nas frações de doses. Considera valores positivos da medida e inclui hoje apenas quando não há valores anteriores no período. Um dia vazio aparece como “Sem marca”.
 - **Média · Resumo do dia na Conversa · Implementada.** Para consultas diretas de hoje e ontem, `DayRequest` abre o cartão a partir do diário, sem esperar uma resposta do ChatGPT. Pedidos de detalhe usam a data do cartão anterior. A consulta fica no contexto da conversa para perguntas futuras. Anexos, perguntas abertas e pedidos de mudança seguem o fluxo habitual.
 - **Pequena · Leitura por refeição · Implementada.** O cartão alterna entre o resumo e a comparação dos pratos. A barra mais longa representa a maior contribuição para a medida escolhida. O horário ajuda a localizar a refeição e os rótulos distinguem refeições puladas das que ficaram sem marca.
+
+### Resumo do dia · 17/12/2026
+
+- **Média · Quando mostrar · Implementada.** Assim que todas as refeições forem marcadas como comidas ou puladas, Hoje mostra o saldo de calorias e um destaque sobre os nutrientes. Água e vitaminas podem continuar pendentes. O resumo também abre pelo histórico e acompanha correções no diário.
+- **Média · Como comparar · Implementada.** `DayBalance` usa as metas do cardápio daquele dia e inclui extras. Compara os valores exibidos em gramas e calorias e usa mililitros para a água. O destaque considera a maior diferença proporcional entre os macronutrientes. O cálculo é local e descreve os registros em relação ao plano.
+- **Pequena · Dados ausentes · Implementada.** Uma refeição sem marca deixa o balanço de comida parcial. Uma refeição pulada é uma escolha registrada. Quando faltam dados em um alimento, só os nutrientes afetados ficam com a comparação incompleta.

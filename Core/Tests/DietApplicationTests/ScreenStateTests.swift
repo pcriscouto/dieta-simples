@@ -107,6 +107,42 @@ struct TodayStateTests {
         #expect(state(diary).ending?.title == "Dia fechado")
     }
 
+    @Test func balanceCountsExtrasAndUpdatesAfterCorrections() throws {
+        var diary = started(finish)
+        func balance() -> DayBalance { DayBalance(diary.record(of: today)) }
+        #expect(balance().result(.calories) == .met)
+        #expect(balance().result(.protein) == .met)
+        diary.addWater(3250, on: today)
+        #expect(balance().difference(.water) == "250 ml abaixo")
+        diary.addWater(500, on: today)
+        #expect(balance().difference(.water) == "250 ml acima")
+        let food = FoodPortion(name: "Iogurte", amount: Amount("100 g"), kcal: 100, proteinG: 18, carbsG: 6, fatG: 0)
+        let extra = Extra(MealOption(name: "Iogurte", items: [food]), at: 900)
+        diary.save(extra, on: today)
+        #expect(balance().result(.calories) == .above(100))
+        #expect(balance().insight == "Proteína ficou 18 g acima da meta.")
+        diary.remove(extra, on: today)
+        #expect(balance().result(.calories) == .met)
+        let lunch = try #require(diary.overview(of: today)?.meals.first { $0.id == "lunch" })
+        diary.toggleMeal(lunch, on: today)
+        #expect(balance().result(.calories) == .partial && balance().unmarked == 1)
+        diary.skipMeal(lunch.id, on: today)
+        #expect(balance().result(.calories) == .below(Double(lunch.kcal)) && balance().skipped == 1)
+    }
+
+    @Test func partialMacrosAndMissingGoalsAreNotShortfalls() {
+        var diary = started(finish)
+        let food = FoodPortion(name: "Bolo", amount: Amount("1 fatia"), kcal: 170, proteinG: 3)
+        diary.save(Extra(MealOption(name: "Bolo", items: [food]), at: 1000), on: today)
+        let balance = DayBalance(diary.record(of: today))
+        #expect(balance.result(.carbs) == .partial && balance.result(.fat) == .partial)
+        #expect(balance.result(.protein) == .above(3))
+        #expect(balance.result(.calories) == .above(170))
+        let partial = Macros([FoodPortion(name: "Bolo", amount: Amount("1 fatia"), kcal: 170, proteinG: 3, carbsG: 20)])
+        #expect(partial.isMinimum(.fat) && !partial.isMinimum(.carbs) && !partial.isMinimum(.protein))
+        #expect(DayBalance(Diary().record(of: today)).result(.calories) == .noGoal)
+    }
+
     @Test func repeatedDosesSayTheirMeal() {
         #expect(state(started()).repeatedDoses == ["omega-3/lunch": "almoço", "omega-3/dinner": "jantar"])
     }

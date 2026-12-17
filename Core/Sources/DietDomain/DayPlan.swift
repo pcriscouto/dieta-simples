@@ -50,8 +50,8 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
     public func macroGoals(on weekday: Weekday) -> MacroGoals {
         let usual = meals(on: weekday).reduce(Macros()) { $0 + $1.options[0].macros }
         return MacroGoals(
-            proteinG: macroGoals?.proteinG ?? usual.proteinG, carbsG: macroGoals?.carbsG ?? (usual.isComplete ? usual.carbsG : nil),
-            fatG: macroGoals?.fatG ?? (usual.isComplete ? usual.fatG : nil))
+            proteinG: macroGoals?.proteinG ?? usual.proteinG, carbsG: macroGoals?.carbsG ?? (!usual.isMinimum(.carbs) ? usual.carbsG : nil),
+            fatG: macroGoals?.fatG ?? (!usual.isMinimum(.fat) ? usual.fatG : nil))
     }
 
     /// As calorias do dia com os pratos preferidos.

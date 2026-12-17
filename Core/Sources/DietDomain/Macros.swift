@@ -6,7 +6,9 @@ public struct Macros: Equatable, Sendable {
     /// Alimentos sem o carboidrato ou a gordura: com eles, o total é só um mínimo.
     public private(set) var unknown: [String] = []
 
-    public var isComplete: Bool { unknown.isEmpty }
+    private var missing: Set<Measure> = []
+    public var isComplete: Bool { missing.isEmpty }
+    public func isMinimum(_ measure: Measure) -> Bool { missing.contains(measure) }
 
     public init(_ foods: [FoodPortion] = []) {
         for food in foods {
@@ -14,12 +16,19 @@ public struct Macros: Equatable, Sendable {
             carbsG += food.carbsG ?? 0
             fatG += food.fatG ?? 0
             // Água, sal e temperos não fazem falta na conta.
-            if food.carbsG == nil || food.fatG == nil, food.kcal >= 5 { addUnknown(food.name) }
+            if food.carbsG == nil || food.fatG == nil, food.kcal >= 5 {
+                addUnknown(food.name)
+                if food.carbsG == nil { missing.insert(.carbs) }
+                if food.fatG == nil { missing.insert(.fat) }
+            }
         }
     }
 
     /// Um prato de que só se sabem as calorias.
-    init(unknown dish: String) { unknown = [dish] }
+    init(unknown dish: String) {
+        unknown = [dish]
+        missing = [.protein, .carbs, .fat]
+    }
 
     private mutating func addUnknown(_ name: String) { if !unknown.contains(name) { unknown.append(name) } }
 
@@ -28,6 +37,7 @@ public struct Macros: Equatable, Sendable {
         sum.proteinG += b.proteinG
         sum.carbsG += b.carbsG
         sum.fatG += b.fatG
+        sum.missing.formUnion(b.missing)
         for name in b.unknown { sum.addUnknown(name) }
         return sum
     }

@@ -7,6 +7,7 @@ struct EndingCard: View {
     @Environment(PhotoLibrary.self) private var photos
     let ending: TodayState.Ending
     let day: DayOverview
+    let balance: DayBalance
     /// De qual refeição é cada dose de uma vitamina tomada mais de uma vez.
     let repeated: [DayOverview.VitaminEntry.ID: String]
     let onVitamin: (DayOverview.VitaminEntry) -> Void
@@ -16,8 +17,14 @@ struct EndingCard: View {
         VStack(alignment: .leading, spacing: 6) {
             plates
             Text(ending.title).display(.largeTitle).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Calorias · \(balance.difference(.calories))").display(.headline)
+                Text(balance.insight).font(.subheadline)
+            }
+            .padding(.vertical, 4)
+            BalanceButton(balance: balance)
             if let message = ending.message {
-                Text(message).foregroundStyle(day.isComplete ? Color.white.opacity(0.85) : .muted)
+                Text(message).font(.subheadline).padding(.top, 4).foregroundStyle(day.isComplete ? Color.white.opacity(0.85) : .muted)
             }
             if !day.pendingVitamins.isEmpty {
                 FlowLayout {

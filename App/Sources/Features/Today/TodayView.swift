@@ -191,7 +191,7 @@ struct TodayView: View {
             card(stop, state)
         } ending: {
             if let ending = state.ending {
-                EndingCard(ending: ending, day: overview, repeated: state.repeatedDoses) { vitamin in
+                EndingCard(ending: ending, day: overview, balance: DayBalance(model.diary.record(of: state.day)), repeated: state.repeatedDoses) { vitamin in
                     edit("vitamina") { $0.toggleVitamin(vitamin, on: state.day) }
                 } onAll: {
                     edit("tomou todas") { $0.complete(meal: nil, vitamins: overview.pendingVitamins.map(\.id), on: state.day) }

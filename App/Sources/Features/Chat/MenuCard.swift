@@ -25,12 +25,17 @@ struct MenuCard: View {
         }
     }
 
+    /// Com refeições que só existem em alguns dias, a soma não seria a de nenhum deles.
+    private var total: String {
+        Set(plan.meals.map(\.days)).count == 1 ? "\(Format.number(rows.reduce(0) { $0 + $1.dish.kcal })) kcal" : ""
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(meal?.name ?? plan.name).display(.headline).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                Text(meal.map { Format.time($0.minutes) } ?? "\(Format.number(rows.reduce(0) { $0 + $1.dish.kcal })) kcal")
+                Text(meal.map { Format.time($0.minutes) } ?? total)
                     .font(.subheadline).foregroundStyle(.muted)
             }
             ForEach(rows) { row in
