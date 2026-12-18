@@ -777,6 +777,20 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
     }
 
+    /// Segurar o microfone dita; soltar envia, sem tocar em mais nada.
+    @MainActor func testHoldingTheMicSendsOnRelease() {
+        let app = openConnected(answer: """
+            ```app
+            {"ate":[{"dish":{"name":"Ovos com pão francês","items":[{"food":"Ovo cozido","quantity":2,"unit":"ovos","kcal":156,"proteinG":12},
+             {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
+            ```
+            """, speech: "Comi dois ovos e um pão francês")
+        tap(app.buttons["Conversa"])
+        expect(app.buttons["Ditar"])
+        app.buttons["Ditar"].press(forDuration: 4)
+        XCTAssertTrue(app.buttons["Comi: Ovos com pão francês"].waitForExistence(timeout: 30))
+    }
+
     @MainActor func testDictationNeverConfirmsOrSendsOnSilence() {
         let app = openConnected(answer: """
             ```app
@@ -926,8 +940,8 @@ final class MainPathsTests: XCTestCase {
         let app = open(["DIETA_CHATGPT": "limite"])
         sendTextToChatGPT(app)
         expect(app.staticTexts["Limite de uso atingido"])
-        // Sem o plano, ainda dá para trazer a dieta por outra IA.
-        tap(button(app, "Usar outra IA"))
+        // Sem o plano, ainda dá para trazer a dieta por outra IA. A primeira tela continua por trás, com um botão de mesmo nome.
+        tap(button(app, "Usar outra IA, Para"))
         expect(app.buttons["Copiar pedido"])
     }
 

@@ -22,6 +22,16 @@ struct ChatComposer: View {
     @State private var isPicking = false
     @State private var isPickingPDF = false
     @State private var failure: String?
+    /// Segurar o microfone dita; soltar conclui e envia. O toque continua ditando para revisar.
+    @State private var hold = Hold()
+
+    private struct Hold {
+        var timer: Task<Void, Never>?
+        /// O ditado começou pelo dedo parado no botão.
+        var isOn = false
+        /// Soltou: assim que a fala virar texto, ele vai.
+        var sendsWhenDone = false
+    }
 
     private var isEmpty: Bool { attachment == nil && text.allSatisfy(\.isWhitespace) }
 
@@ -53,6 +63,11 @@ struct ChatComposer: View {
         .animation(reduceMotion ? nil : .flow, value: shape)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: isListening)
         .padding(.bottom, isWriting.wrappedValue ? 8 : 0)
+        .onChange(of: isListening) { wasListening, isListening in
+            guard wasListening, !isListening, hold.sendsWhenDone else { return }
+            hold.sendsWhenDone = false
+            if !isEmpty { onSend() }
+        }
         .onChange(of: phase) {
             if phase == .background || phase == .inactive && dictation?.listener?.state == .listening {
                 dictation?.keep($text)
@@ -132,7 +147,7 @@ struct ChatComposer: View {
         return ScrollView {
             ZStack(alignment: .topLeading) {
                 if heard.isEmpty {
-                    Text(isReady ? "Fale no seu ritmo…" : " ").foregroundStyle(.muted).transition(.mist)
+                    Text(isReady ? hold.isOn ? "Solte para enviar" : "Fale no seu ritmo…" : " ").foregroundStyle(.muted).transition(.mist)
                 } else {
                     ArrivingText(Text(heard), count: heard.unicodeScalars.count, from: text.unicodeScalars.count)
                         .fixedSize(horizontal: false, vertical: true)
@@ -201,9 +216,48 @@ struct ChatComposer: View {
                 .contentShape(.circle)
         }
         .buttonStyle(Press())
+        .simultaneousGesture(holdToTalk)
         .accessibilityLabel(label)
-        .disabled(isListening ? dictation?.listener?.state != .listening || dictation?.finishing == true
+        .accessibilityHint(label == "Ditar" ? "Ou segure para falar e solte para enviar" : "")
+        .disabled(isListening ? !hold.isOn && (dictation?.listener?.state != .listening || dictation?.finishing == true)
             : !isAnswering && isEmpty && dictation == nil)
+    }
+
+    /// Parado no botão por um instante, com o campo vazio, começa a ouvir. Ao soltar, conclui; quem envia é a volta do texto.
+    private var holdToTalk: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard hold.timer == nil, !hold.isOn, let dictation, isEmpty, !isListening, !isAnswering else { return }
+                hold.timer = Task {
+                    guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+                    hold.isOn = true
+                    begin(dictation)
+                }
+            }
+            .onEnded { _ in
+                hold.timer?.cancel()
+                hold.timer = nil
+                guard hold.isOn else { return }
+                hold.isOn = false
+                hold.sendsWhenDone = true
+                finishWhenReady()
+            }
+    }
+
+    /// Soltar logo depois de segurar pode chegar antes de o microfone abrir.
+    private func finishWhenReady() {
+        Task {
+            for _ in 0..<40 {
+                guard let dictation, dictation.active else { return }
+                if dictation.listener?.state == .listening {
+                    dictation.finish()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            dictation?.cancel()
+            hold.sendsWhenDone = false
+        }
     }
 
     private var attachMenu: some View {
