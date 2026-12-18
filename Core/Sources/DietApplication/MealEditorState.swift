@@ -8,19 +8,33 @@ public struct MealEditorState: Equatable {
     private let weekday: Weekday
     /// Os dias do cardápio: só neles a refeição pode valer.
     public let planDays: [Weekday]
+    /// As da dieta toda, para escolher quais vão com a refeição.
+    public let knownVitamins: [Vitamin]
+    private let originalVitamins: Set<String>
+    /// Os `slug` das que vão com ela.
+    public var vitaminSlugs: Set<String>
 
     /// - Parameters:
     ///   - meal: `nil` para uma refeição nova.
     ///   - planDays: os dias da semana do cardápio. Sem eles, todos.
-    public init(_ meal: Meal?, in plan: DayPlan, on weekday: Weekday, planDays: [Weekday] = Weekday.allCases) {
+    public init(_ meal: Meal?, in plan: DayPlan, on weekday: Weekday, planDays: [Weekday] = Weekday.allCases, knownVitamins: [Vitamin] = []) {
         self.plan = plan
         self.weekday = weekday
         self.planDays = planDays.isEmpty ? Weekday.allCases : planDays
+        self.knownVitamins = knownVitamins
+        originalVitamins = Set(meal.map { plan.vitamins(with: $0).map(\.slug) } ?? [])
+        vitaminSlugs = originalVitamins
         original = meal.map { MealDraft($0) } ?? MealDraft(newIn: plan)
         draft = original
     }
 
-    public var hasChanges: Bool { draft != original }
+    public var hasChanges: Bool { draft != original || vitaminSlugs != originalVitamins }
+    /// `nil` quando as vitaminas não mudaram.
+    public var changedVitamins: Set<String>? { vitaminSlugs == originalVitamins ? nil : vitaminSlugs }
+
+    public mutating func toggle(vitamin slug: String) {
+        if vitaminSlugs.contains(slug) { vitaminSlugs.remove(slug) } else { vitaminSlugs.insert(slug) }
+    }
     public var canSave: Bool { hasChanges && draft.problem(in: plan) == nil && !draft.days.isDisjoint(with: planDays) }
 
     /// O aviso embaixo do horário.

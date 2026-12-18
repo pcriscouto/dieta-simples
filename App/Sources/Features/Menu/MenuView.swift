@@ -14,7 +14,7 @@ struct MenuView: View {
     let onImport: () -> Void
 
     private enum Sheet: Identifiable {
-        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders, chatGPT, about
+        case plan, meal(Meal.ID), edit(MealEditing), photos, reminders, chatGPT, about, versions
 
         var id: String {
             switch self {
@@ -25,6 +25,7 @@ struct MenuView: View {
             case .reminders: "lembretes"
             case .chatGPT: "ChatGPT"
             case .about: "sobre"
+            case .versions: "versões"
             }
         }
     }
@@ -54,6 +55,9 @@ struct MenuView: View {
             Menu {
                 Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
                 Button("Lembretes", systemImage: "bell") { sheet = .reminders }
+                if model.diary.dietVersions.count > 1 {
+                    Button("Versões", systemImage: "clock.arrow.circlepath") { sheet = .versions }
+                }
                 if chatGPT.isConnected { Button("Conta do ChatGPT", systemImage: "person.crop.circle") { sheet = .chatGPT } }
                 Button("Sobre o app", systemImage: "info.circle") { sheet = .about }
             } label: {
@@ -101,7 +105,7 @@ struct MenuView: View {
                     meal: entry.meal, days: Format.mealDays(entry.meal.days, among: planDays(plan)),
                     vitamins: entry.vitamins.map(\.vitamin.name)) { sheet = .meal(entry.meal.id) }
             }
-            Button { sheet = .edit(MealEditing(plan: plan, planDays: planDays(plan))) } label: { Label("Adicionar refeição", systemImage: "plus") }
+            Button { sheet = .edit(MealEditing(plan: plan, planDays: planDays(plan), vitamins: model.diet?.allVitamins ?? [])) } label: { Label("Adicionar refeição", systemImage: "plus") }
                 .buttonStyle(.pill(.soft))
             if missing > 0 {
                 Button { sheet = .photos } label: {
@@ -121,13 +125,14 @@ struct MenuView: View {
                 MealSheet(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
                     model.edit("preferiu um prato") { $0.prefer(option: option, meal: id, plan: plan.id, today: $1) }
                 } onEdit: { dish in
-                    self.sheet = .edit(MealEditing(plan: plan, meal: entry.meal, dish: dish, planDays: planDays(plan)))
+                    self.sheet = .edit(MealEditing(plan: plan, meal: entry.meal, dish: dish, planDays: planDays(plan), vitamins: model.diet?.allVitamins ?? []))
                 }
             }
         case .edit(let editing): MealEditorView(editing, on: weekday)
         case .photos: PhotoRequestSheet(dishes: model.diet?.dishes ?? [])
         case .reminders: RemindersSheet()
         case .chatGPT: ChatGPTSheet()
+        case .versions: VersionsSheet()
         case .about: AboutSheet()
         }
     }

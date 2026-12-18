@@ -9,6 +9,8 @@ struct MealEditing: Identifiable {
     var dish: Int?
     /// Os dias da semana do cardápio.
     var planDays: [Weekday] = Weekday.allCases
+    /// As da dieta toda.
+    var vitamins: [Vitamin] = []
 
     var id: String { "\(plan.id)-\(meal?.id ?? "nova")" }
 }
@@ -30,7 +32,7 @@ struct MealEditorView: View {
     }
 
     init(_ editing: MealEditing, on weekday: Weekday) {
-        let state = MealEditorState(editing.meal, in: editing.plan, on: weekday, planDays: editing.planDays)
+        let state = MealEditorState(editing.meal, in: editing.plan, on: weekday, planDays: editing.planDays, knownVitamins: editing.vitamins)
         _state = State(initialValue: state)
         _path = State(initialValue: editing.dish.map { [state.draft.dishes[$0].id] } ?? [])
     }
@@ -45,7 +47,15 @@ struct MealEditorView: View {
                     header
                     time
                     days
+                    if !state.knownVitamins.isEmpty { vitamins }
                     dishes
+                    if state.hasChanges {
+                        // Só aparece quando há o que salvar: diz o que o "Salvar" vai fazer com os dias que passaram.
+                        Label("Vira a versão \(model.diary.versionNumber(changingOn: model.today)) a partir de hoje. Os dias anteriores não mudam.",
+                              systemImage: "clock.arrow.circlepath")
+                            .font(.subheadline)
+                            .foregroundStyle(.muted)
+                    }
                     if !draft.isNew {
                         Button("Excluir refeição", role: .destructive) { isRemoving = true }
                             .font(.callout.weight(.semibold))
@@ -200,6 +210,33 @@ struct MealEditorView: View {
         .background(.white, in: .rect(cornerRadius: 22))
     }
 
+    /// Só neste cardápio: a que sai dele continua nos outros.
+    private var vitamins: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Vitaminas").display(.title3).accessibilityAddTraits(.isHeader)
+            FlowLayout {
+                ForEach(state.knownVitamins, id: \.slug) { vitamin in
+                    let isOn = state.vitaminSlugs.contains(vitamin.slug)
+                    Button { withAnimation(.snappy) { state.toggle(vitamin: vitamin.slug) } } label: {
+                        Label(vitamin.name, systemImage: isOn ? "checkmark" : "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(isOn ? .white : .ink)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background(isOn ? Color.leaf : .soft, in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(vitamin.name)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            Text("Vale só em \(plan.name.lowercasedFirst).").font(.subheadline).foregroundStyle(.muted)
+        }
+        .padding(16)
+        .background(.white, in: .rect(cornerRadius: 22))
+    }
+
     private var dishes: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Pratos").display(.title3).accessibilityAddTraits(.isHeader)
@@ -269,7 +306,7 @@ struct MealEditorView: View {
     private func save() {
         guard state.canSave, let meal = draft.meal else { return }
         let changed = state.changedDishes
-        withAnimation { model.edit("salvou refeição") { $0.save(meal, in: plan.id, today: $1) } }
+        withAnimation { model.edit("salvou refeição") { [vitamins = state.changedVitamins] in $0.save(meal, in: plan.id, vitamins: vitamins, today: $1) } }
         Task { [photos] in
             for (old, new) in changed { await photos.carry(from: old, to: new) }
         }

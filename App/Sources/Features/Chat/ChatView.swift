@@ -70,6 +70,7 @@ struct ChatView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .task(id: conversation.opening) { open() }
         .task(id: conversation.messages.count) {
             // Só depois de a fala nova ocupar o lugar dela: antes, o fim ainda é o antigo.
             if conversation.isEmpty {
@@ -311,6 +312,18 @@ struct ChatView: View {
     }
 
     // MARK: Escrever
+
+    /// Vindo da barra "Peça ou conte": já com o teclado ou já ouvindo. Ouvir só com o campo vazio, para não juntar ao que estava escrito.
+    private func open() {
+        guard let opening = conversation.opening, chatGPT.isConnected else { return }
+        conversation.opening = nil
+        switch opening {
+        case .write: isWriting = true
+        case .talk:
+            guard conversation.draft.isEmpty, !conversation.isAnswering, !conversation.dictation.active else { isWriting = true; return }
+            conversation.dictation.begin($conversation.draft, selection: nil)
+        }
+    }
 
     @ViewBuilder private var footer: some View {
         if chatGPT.isConnected {

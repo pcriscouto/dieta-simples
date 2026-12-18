@@ -294,6 +294,47 @@ final class MainPathsTests: XCTestCase {
         expect(button(app, "Almoço, 12:30 · menos sáb, Carne com batata-doce"))
     }
 
+    /// As vitaminas da refeição mudam só no cardápio dela, e o salvar vira uma versão nova da dieta.
+    @MainActor func testChoosingTheVitaminsOfAMealMakesANewVersion() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Plano"])
+        XCTAssertFalse(app.buttons["Versões"].exists)
+        let before = button(app, "Almoço, 12:30")
+        expect(before)
+        let listed = before.label.contains("Creatina")
+        tap(before)
+        tap(app.buttons["Editar refeição"])
+        let chip = app.buttons["Creatina"]
+        expect(chip)
+        let wasOn = chip.isSelected
+        XCTAssertEqual(wasOn, listed, "O editor começa com as vitaminas que o cartão mostra")
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Vira a versão 2'")).firstMatch
+        XCTAssertFalse(note.exists, "Sem mudança, não há versão nova")
+        tap(chip)
+        expect(note)
+        tap(app.buttons["Salvar"])
+        let lunch = button(app, "Almoço, 12:30")
+        expect(lunch)
+        XCTAssertEqual(lunch.label.contains("Creatina"), !wasOn)
+        tap(app.buttons["Mais opções"])
+        tap(app.buttons["Versões"])
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Versão 2'")).firstMatch)
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Versão 1, Desde o começo'")).firstMatch)
+    }
+
+    /// De qualquer aba, a barra abre a Conversa pronta para escrever ou já ouvindo.
+    @MainActor func testTheAskBarOpensTheConversation() {
+        let app = openConnected(answer: "Anotado.", speech: "Comi uma maçã")
+        tap(app.buttons["Falar com o ChatGPT"])
+        let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'maçã'")).firstMatch
+        XCTAssertTrue(heard.waitForExistence(timeout: 30))
+        tap(app.buttons["Concluir"])
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Peça ou conte"])
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+    }
+
     @MainActor func testChoosingTheDishAndThePlanOfADay() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])

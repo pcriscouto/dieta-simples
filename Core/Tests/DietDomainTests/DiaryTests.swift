@@ -28,6 +28,15 @@ struct DiaryTests {
         #expect(diary.overview(of: wednesday)?.takenCount == 0)
     }
 
+    @Test func versionsAreNumberedOncePerDay() throws {
+        var diary = started()
+        // A primeira vale desde antes de qualquer dia: mudar já no primeiro cria a segunda.
+        #expect(diary.dietVersions.count == 1 && diary.versionNumber(changingOn: wednesday) == 2)
+        diary.assignPlan("plan-1", to: .friday, today: wednesday)
+        #expect(diary.dietVersions.count == 2 && diary.versionNumber(changingOn: wednesday) == 2)
+        #expect(diary.versionNumber(changingOn: nextWednesday) == 3)
+    }
+
     @Test func followingThePlanMarksWhatIsOpenAndUndoesOnlyThat() throws {
         var diary = started()
         diary.skipMeal(try meals(diary)[0].id, on: wednesday)

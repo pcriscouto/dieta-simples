@@ -52,5 +52,11 @@ public struct Diet: Codable, Equatable, Sendable {
     }
 
     /// Quantas vitaminas diferentes há, sem contar as doses.
+    /// Uma de cada, de todos os cardápios.
+    public var allVitamins: [Vitamin] {
+        var seen = Set<String>()
+        return plans.flatMap(\.vitamins).filter { seen.insert($0.slug).inserted }
+    }
+
     public var vitaminCount: Int { Set(plans.flatMap(\.vitamins).map(\.slug)).count }
 }

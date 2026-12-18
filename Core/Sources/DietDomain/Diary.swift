@@ -35,6 +35,15 @@ public struct Diary: Codable, Equatable, Sendable {
     /// A dieta que valia no dia.
     public func diet(on day: CalendarDay) -> Diet? { versions.last { $0.since <= day.key }?.diet }
 
+    /// Da primeira à atual. Cada uma vale de `since` até a seguinte.
+    public var dietVersions: [DietVersion] { versions }
+
+    /// O número que uma mudança feita hoje vai ter: se hoje já tem a sua, ela é refeita.
+    public func versionNumber(changingOn today: CalendarDay) -> Int {
+        guard let last = versions.last else { return 1 }
+        return last.since >= today.key ? versions.count : versions.count + 1
+    }
+
     public func plan(on day: CalendarDay) -> DayPlan? {
         let diet = diet(on: day)
         return diet?.plan(logs[day.key]?.planID) ?? diet?.plan(diet?.week[day.weekday])
@@ -236,8 +245,13 @@ public struct Diary: Codable, Equatable, Sendable {
     }
 
     /// Guarda uma refeição nova ou mudada, só neste cardápio. O que já foi comido não muda.
-    public mutating func save(_ meal: Meal, in plan: DayPlan.ID, today: CalendarDay) {
-        changePlan(plan, from: today) { $0.save(meal) }
+    /// - Parameter vitamins: os `slug` das que vão com ela; `nil` deixa como estão.
+    public mutating func save(_ meal: Meal, in plan: DayPlan.ID, vitamins: Set<String>? = nil, today: CalendarDay) {
+        let known = diet?.plans.flatMap(\.vitamins) ?? []
+        changePlan(plan, from: today) { plan in
+            plan.save(meal)
+            if let vitamins { plan.choose(vitamins: vitamins, for: meal, known: known) }
+        }
         log(today) {
             $0.choices[meal.id] = nil
             $0.setSpecial(nil, for: meal.id)

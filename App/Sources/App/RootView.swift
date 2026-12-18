@@ -91,6 +91,10 @@ struct RootView: View {
         }
         // Na Conversa o campo fica apoiado nele: os dois não saem do lugar.
         .tabBarMinimizeBehavior(tab == .chat ? .never : .onScrollDown)
+        .askBar(isEnabled: chatGPT.isConnected && tab != .chat) { opening in
+            conversation.opening = opening
+            tab = .chat
+        }
     }
 }
 

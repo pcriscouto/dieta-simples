@@ -51,6 +51,11 @@ final class Conversation {
     var attachment: Attachment?
     /// O teclado está aberto.
     var isWriting = false
+
+    /// Como a Conversa deve abrir quando vem da barra "Peça ou conte".
+    enum Opening { case write, talk }
+    /// Pedido de fora, atendido pela tela da Conversa ao aparecer.
+    var opening: Opening?
     let dictation = ChatDictation()
     @ObservationIgnored private var task: Task<Void, Never>?
 

@@ -73,6 +73,31 @@ public struct DayPlan: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
+    /// As que vão com a refeição: pelo tipo dela ou pela hora marcada perto dela.
+    public func vitamins(with meal: Meal) -> [Vitamin] {
+        let timed = Set(timedVitamins(with: meal).map(\.id))
+        return vitamins.filter { $0.moment == .meal(meal.type) && !$0.days.isDisjoint(with: meal.days) || timed.contains($0.id) }
+    }
+
+    /// Escolhe as vitaminas da refeição, só neste cardápio: as que entram vão para ela; as que saem deixam o cardápio.
+    ///
+    /// - Parameter known: de onde vêm as que ainda não estão no cardápio, pelo `slug`.
+    mutating func choose(vitamins slugs: Set<String>, for meal: Meal, known: [Vitamin]) {
+        let current = vitamins(with: meal)
+        let leaving = Set(current.map(\.slug)).subtracting(slugs)
+        vitamins.removeAll { leaving.contains($0.slug) && current.contains($0) }
+        let moment: Vitamin.Moment = meal.type == .custom ? .time(meal.minutes) : .meal(meal.type)
+        for slug in slugs.subtracting(current.map(\.slug)) {
+            if let index = vitamins.firstIndex(where: { $0.slug == slug }) {
+                vitamins[index].moment = moment
+            } else if var vitamin = known.first(where: { $0.slug == slug }) {
+                vitamin.moment = moment
+                vitamin.days = .everyDay
+                vitamins.append(vitamin)
+            }
+        }
+    }
+
     /// Guarda a refeição, nova ou mudada. As vitaminas tomadas com ela acompanham o horário novo.
     mutating func save(_ meal: Meal) {
         guard let index = meals.firstIndex(where: { $0.id == meal.id }) else {

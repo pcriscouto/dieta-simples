@@ -108,6 +108,20 @@ struct MealDraftTests {
         #expect(draft.problem(in: try #require(diary.diet?.plans[0])) == .noDays)
     }
 
+    @Test func vitaminsOfAMealAreChosenOnlyInItsPlan() throws {
+        var diary = started()
+        let plan = try #require(diary.diet?.plans[0])
+        let lunch = try #require(plan.meals.first { $0.type == .lunch })
+        let before = Set(plan.vitamins(with: lunch).map(\.slug))
+        let others = try #require(diary.diet?.allVitamins.first { !before.contains($0.slug) })
+        let chosen = Set([others.slug])
+        diary.save(lunch, in: plan.id, vitamins: chosen, today: wednesday)
+        let after = try #require(diary.diet?.plans[0])
+        #expect(Set(after.vitamins(with: lunch).map(\.slug)) == chosen)
+        // Os outros cardápios não mudam.
+        #expect(diary.diet?.plans[1] == Diet.example.plans[1])
+    }
+
     @Test(arguments: [
         (Set<Weekday>.everyDay, nil), (Set<Weekday>.everyDay.subtracting([.tuesday]), "menos ter"),
         ([.monday, .wednesday], "só seg e qua"), ([], "nenhum dia"),

@@ -5,7 +5,11 @@ import SwiftUI
 /// Segunda etapa: conferir a dieta lida antes de usar.
 struct ReviewStep: View {
     @Environment(PhotoLibrary.self) private var photos
+    @Environment(AppModel.self) private var model
+    @Environment(ReminderCenter.self) private var reminders
     @State private var isAddingPhotos = false
+    /// Só na primeira dieta: depois, a escolha já foi feita e fica nos Lembretes.
+    @State private var remindsOnUse = false
     let diet: Diet
     /// O que o ChatGPT precisou supor.
     let notes: [String]
@@ -44,7 +48,8 @@ struct ReviewStep: View {
                 .font(.footnote)
                 .foregroundStyle(.muted)
         } actions: {
-            Button("Usar esta dieta", action: onUse).buttonStyle(.pill(.filled))
+            if model.diary.wantsReminders == nil { remindersToggle }
+            Button("Usar esta dieta", action: use).buttonStyle(.pill(.filled))
             if let onCorrect {
                 Button("Pedir uma correção", action: onCorrect)
                     .font(.body.weight(.semibold))
@@ -85,6 +90,30 @@ struct ReviewStep: View {
             Text("\(all.count.counted("prato", "pratos")), \(pictured.count)\u{00A0}com\u{00A0}foto")
                 .font(.body.weight(.semibold))
         }
+    }
+
+    /// A pergunta do iOS vem ao ligar, e não ao usar: assim ela tem a ver com o que a pessoa acabou de tocar.
+    private var remindersToggle: some View {
+        Toggle(isOn: Binding { remindsOnUse } set: { isOn in
+            remindsOnUse = isOn
+            guard isOn else { return }
+            Task { if await !reminders.authorize() { remindsOnUse = false } }
+        }) {
+            Label("Avisar na hora das refeições", systemImage: "bell")
+                .font(.body.weight(.semibold))
+        }
+        .tint(.leaf)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 56)
+        .background(.white, in: .rect(cornerRadius: 18))
+    }
+
+    private func use() {
+        if remindsOnUse {
+            model.edit("lembretes") { diary, _ in diary.setReminders(true) }
+        }
+        onUse()
+        if remindsOnUse { model.refresh() }
     }
 
     private func fact(_ value: String, _ label: String, background: Color) -> some View {
