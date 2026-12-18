@@ -35,6 +35,13 @@ public struct CalendarDay: Hashable, Identifiable, Sendable {
         return calendar
     }()
 
+    /// O dia antes deste, ou depois com `offset` positivo.
+    public func adding(days offset: Int) -> CalendarDay {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        let date = Self.reading.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2] + offset, hour: 12))!
+        return CalendarDay(date, calendar: Self.reading)
+    }
+
     public var year: Int { Int(key.prefix(4)) ?? 0 }
     /// De 1 a 12.
     public var month: Int { Int(key.dropFirst(5).prefix(2)) ?? 0 }

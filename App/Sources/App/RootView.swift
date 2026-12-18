@@ -76,10 +76,10 @@ struct RootView: View {
         TabView(selection: selection) {
             Tab(value: AppTab.today) {
                 // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
-                TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: openChat).background(Color.ground)
+                TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: openChat).background { Meadow() }
             } label: { AppTab.today.label }
             Tab(value: AppTab.menu) {
-                MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background(Color.ground)
+                MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background { Meadow() }
             } label: { AppTab.menu.label }
             // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
             if chatGPT.isConnected || tab == .chat {
@@ -115,5 +115,12 @@ extension AppModel.Notice {
         case .recovered: "O arquivo estava danificado. Confira o que você marcou desde ontem: pode faltar algo."
         case .startedOver: "O arquivo estava danificado. Guardei uma cópia dele. Importe a dieta de novo para continuar."
         }
+    }
+}
+
+/// O fundo de Hoje e do Plano: creme no alto, verde bem claro embaixo.
+struct Meadow: View {
+    var body: some View {
+        LinearGradient(colors: [.morning, .meadow], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
     }
 }

@@ -5,6 +5,11 @@ extension View {
     func display(_ style: Font.TextStyle) -> some View {
         font(.system(style, design: .rounded, weight: .semibold))
     }
+
+    /// O nome do prato e os títulos que pedem calor: serifa em itálico, na cor da folha.
+    func dish(_ style: Font.TextStyle) -> some View {
+        font(.system(style, design: .serif, weight: .regular).italic()).foregroundStyle(.leaf)
+    }
 }
 
 struct Hairline: View {

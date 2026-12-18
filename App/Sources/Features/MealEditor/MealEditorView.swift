@@ -127,9 +127,10 @@ struct MealEditorView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(plan.name, systemImage: plan.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+            Text("\(plan.name) · versão \(state.hasChanges ? model.diary.versionNumber(changingOn: model.today) : max(model.diary.dietVersions.count, 1))")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.muted)
             HStack {
-                TextField("Nome da refeição", text: $state.draft.name).display(.largeTitle).submitLabel(.done)
+                TextField("Nome da refeição", text: $state.draft.name).dish(.largeTitle).submitLabel(.done)
                 PencilMark()
             }
             if draft.isNew, !MealDraft.missingTypes(in: plan).isEmpty {
@@ -218,12 +219,13 @@ struct MealEditorView: View {
                 ForEach(state.knownVitamins, id: \.slug) { vitamin in
                     let isOn = state.vitaminSlugs.contains(vitamin.slug)
                     Button { withAnimation(.snappy) { state.toggle(vitamin: vitamin.slug) } } label: {
-                        Label(vitamin.name, systemImage: isOn ? "checkmark" : "plus")
+                        Text(vitamin.name)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isOn ? .white : .ink)
-                            .padding(.horizontal, 14)
+                            .foregroundStyle(isOn ? .white : Color.beet)
+                            .padding(.horizontal, 16)
                             .frame(minHeight: 44)
-                            .background(isOn ? Color.leaf : .soft, in: .capsule)
+                            .background { Capsule().fill(isOn ? Color.beet : .white) }
+                            .overlay { Capsule().strokeBorder(Color.beet, lineWidth: 1.5) }
                             .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)

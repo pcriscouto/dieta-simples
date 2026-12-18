@@ -89,10 +89,6 @@ struct TodayView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-            WaterCard(amount: state.waterMl, goal: state.waterGoalMl, isCompact: isCompact) { drink($0, on: state.day) } onOpen: { sheet = .water }
-                // Desfazer o gole de um dia não pode mexer em outro.
-                .id(state.day)
-                .padding(.horizontal, 16)
         }
         .padding(.top, 4)
         .padding(.bottom, 8)
@@ -137,7 +133,11 @@ struct TodayView: View {
     // MARK: Partes
 
     private func header(_ state: TodayState) -> some View {
-        TodayHeader(title: state.title, shortTitle: state.shortTitle, day: state.overview, plans: state.plans, isHidden: isShowingCalories) {
+        TodayHeader(
+            title: state.title, shortTitle: state.shortTitle, name: dayName(state), date: longDate(state.day),
+            water: (state.waterMl, state.waterGoalMl), onDrink: { drink($0, on: state.day) }, onWater: { sheet = .water },
+            day: state.overview, plans: state.plans, isHidden: isShowingCalories
+        ) {
             sheet = .history
         } onPlan: {
             sheet = .day
@@ -153,6 +153,16 @@ struct TodayView: View {
                 }
             }
             .animation(.snappy, value: undo)
+    }
+
+    private func dayName(_ state: TodayState) -> String {
+        if state.isToday { return "Hoje" }
+        if model.today.adding(days: -1) == state.day { return "Ontem" }
+        return state.day.weekday.name
+    }
+
+    private func longDate(_ day: CalendarDay) -> String {
+        "\(day.weekday.name.lowercased()), \(day.number) de \(day.monthName.lowercased())"
     }
 
     /// Um toque em qualquer lugar fecha.
@@ -244,6 +254,7 @@ struct TodayView: View {
             entry: entry, isCompact: isCompact, places: places, isLanding: landing?.meal == entry.id, extras: extras,
             isForgotten: isForgotten, onToggle: { toggle(entry, on: day) },
             onChange: { sheet = .change(entry) }, onSkip: { skip(entry, on: day) },
+            onChoose: { option in edit("trocou o prato") { $0.choose(option: option, for: entry, on: day) } },
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
                 if entry.pendingVitamins.isEmpty {

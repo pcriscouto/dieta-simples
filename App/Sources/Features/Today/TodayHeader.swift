@@ -7,6 +7,13 @@ struct TodayHeader: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let shortTitle: String
+    /// "Hoje", "Ontem" ou o dia da semana, grande.
+    let name: String
+    /// "sexta, 18 de dezembro", pequeno, em cima.
+    let date: String
+    let water: (amount: Int, goal: Int)
+    let onDrink: (Int) -> Void
+    let onWater: () -> Void
     /// `nil` num dia sem cardápio.
     let day: DayOverview?
     /// Os cardápios do dia. Com um só, não há o que trocar.
@@ -19,20 +26,26 @@ struct TodayHeader: View {
     let onCalories: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onHistory) {
-                HStack(spacing: 6) {
-                    Text(typeSize.isAccessibilitySize ? shortTitle : title).display(.title2)
-                    chevron
-                }
-                .frame(minHeight: 48)
-                .contentShape(.rect)
+        VStack(alignment: .leading, spacing: 0) {
+            // A data inteira em cima, pequena. Ela e o dia grande abrem o histórico; para o VoiceOver, só o botão do dia.
+            HStack(spacing: 4) {
+                Text(typeSize.isAccessibilitySize ? shortTitle : date).font(.subheadline.weight(.semibold)).foregroundStyle(.muted)
+                chevron
             }
-            .accessibilityLabel(title)
-            .accessibilityHint("Mostra o que você comeu em cada dia")
-            if let plan = day?.plan, plans.count > 1 { switcher(plan) }
-            Spacer(minLength: 0)
-            if let day { calories(day) }
+            .contentShape(.rect)
+            .onTapGesture(perform: onHistory)
+            .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 8) {
+                Button(action: onHistory) {
+                    Text(name).font(.system(.largeTitle, design: .rounded, weight: .bold)).frame(minHeight: 48).contentShape(.rect)
+                }
+                .accessibilityLabel(title)
+                .accessibilityHint("Mostra o que você comeu em cada dia")
+                if let plan = day?.plan, plans.count > 1 { switcher(plan) }
+                Spacer(minLength: 0)
+                WaterPill(amount: water.amount, goal: water.goal, onAdd: onDrink, onOpen: onWater)
+                if let day { calories(day) }
+            }
         }
         .buttonStyle(.plain)
         .lineLimit(1)
@@ -73,16 +86,25 @@ struct TodayHeader: View {
         .accessibilityHint("Troca o cardápio do dia")
     }
 
+    /// O anel das calorias, com a porcentagem no meio.
     private func calories(_ day: DayOverview) -> some View {
-        Button(action: onCalories) {
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(Format.number(day.kcalEaten))
-                    .display(.title2)
-                    .contentTransition(.numericText(value: Double(day.kcalEaten)))
-                Text("de \(Format.number(day.kcalGoal)) kcal").font(.subheadline).foregroundStyle(.muted)
+        let level = Double(day.kcalEaten) / Double(max(day.kcalGoal, 1))
+        return Button(action: onCalories) {
+            ZStack {
+                Circle().stroke(Color.soft, lineWidth: 5)
+                Circle()
+                    .trim(from: 0, to: min(level, 1))
+                    .stroke(Color.leaf, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.spring(duration: 0.8), value: level)
+                Text("\(Int((level * 100).rounded()))%")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText(value: level))
+                    .minimumScaleFactor(0.6)
             }
-            .frame(minWidth: 88, minHeight: 48, alignment: .topTrailing)
-            .contentShape(.rect)
+            .frame(width: 44, height: 44)
+            .background(.white, in: .circle)
+            .contentShape(.circle)
         }
         .layoutPriority(1)
         .accessibilityLabel("Calorias, \(Format.number(day.kcalEaten)) de \(Format.number(day.kcalGoal)) kcal")

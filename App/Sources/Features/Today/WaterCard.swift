@@ -140,3 +140,92 @@ private nonisolated struct Wave: Shape {
         }
     }
 }
+
+/// A água no alto de Hoje: o quanto foi, com a cor subindo por dentro, e um copo num toque.
+/// O toque longo no "+" é o atalho para uma garrafa; logo depois de beber, o "+" vira "Desfazer".
+struct WaterPill: View {
+    let amount: Int
+    let goal: Int
+    let onAdd: (Int) -> Void
+    let onOpen: () -> Void
+    @State private var last: Int?
+
+    private let step = 250
+    private static let bottles: [(name: String, ml: Int, symbol: String)] = [
+        ("Copo", 250, "cup.and.saucer.fill"), ("Garrafa pequena", 500, "waterbottle"), ("Garrafa grande", 1000, "waterbottle.fill"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onOpen) {
+                HStack(spacing: 5) {
+                    Image(systemName: "drop.fill").foregroundStyle(.deepWater)
+                    Text(Format.liters(amount))
+                        .contentTransition(.numericText(value: Double(amount)))
+                        .foregroundStyle(.deepWater)
+                }
+                .font(.subheadline.weight(.bold))
+                .padding(.leading, 12)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Água, \(Format.liters(amount)) de \(Format.liters(goal))")
+            .accessibilityHint("Abre outras medidas")
+            Group {
+                if let last {
+                    Button { onAdd(-last) } label: {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.deepWater)
+                            .frame(width: 36, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityLabel("Desfazer \(Format.number(last)) ml de água")
+                }
+                    Button { onAdd(step) } label: { symbol("plus") }
+                        .accessibilityLabel("Somar \(step) ml de água")
+                        .contextMenu {
+                            ForEach(Self.bottles, id: \.ml) { bottle in
+                                Button("\(bottle.name), \(Format.liters(bottle.ml))", systemImage: bottle.symbol) { onAdd(bottle.ml) }
+                            }
+                        }
+                        .accessibilityActions {
+                            ForEach(Self.bottles.dropFirst(), id: \.ml) { bottle in
+                                Button("Somar \(bottle.name.lowercased()), \(Format.liters(bottle.ml))") { onAdd(bottle.ml) }
+                            }
+                        }
+            }
+            .transition(.opacity)
+        }
+        .buttonStyle(.plain)
+        .background {
+            GeometryReader { proxy in
+                let level = min(Double(amount) / Double(max(goal, 1)), 1)
+                ZStack(alignment: .leading) {
+                    Color.white
+                    Color.water.frame(width: proxy.size.width * level)
+                }
+                .animation(.spring(duration: 0.8, bounce: 0.3), value: amount)
+            }
+        }
+        .clipShape(.capsule)
+        .fixedSize()
+        .animation(.snappy, value: last)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: amount)
+        .onChange(of: amount) { old, new in last = new > old ? (last ?? 0) + new - old : nil }
+        .task(id: last) {
+            guard last != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            last = nil
+        }
+    }
+
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(Color.deepWater, in: .circle)
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+    }
+}

@@ -17,6 +17,15 @@ final class MainPathsTests: XCTestCase {
         button.tap()
     }
 
+    /// O dia grande no alto de Hoje: a barra de desfazer o cobre por alguns segundos, e mesmo depois o XCUITest às vezes
+    /// não o dá como "hittable". O toque vai no centro dele.
+    @MainActor private func tapTitle(_ button: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "Não achei \(button)", line: line)
+        let start = Date()
+        while !button.isHittable, Date().timeIntervalSince(start) < 10 { RunLoop.current.run(until: .now + 0.25) }
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     @MainActor private func expect(_ element: XCUIElement, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Não achei \(element)", line: line)
     }
@@ -71,7 +80,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Agora não"])
 
         // A data abre o histórico no dia que está na tela.
-        tap(app.buttons["Terça, 15"])
+        tapTitle(app.buttons["Terça, 15"])
         expect(app.buttons["Corrigir"])
         expect(app.staticTexts["Calorias, média de 390 kcal"])
         tap(app.buttons["Ver resumo do dia"])
@@ -142,16 +151,16 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testChangingAMealAndDrinkingWater() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons["Outra coisa"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mingau de aveia'")).firstMatch)
         expect(app.buttons["Comi, 390 kcal"])
 
-        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons["Outra coisa"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Comi outra coisa'")).firstMatch)
         expect(app.navigationBars["O que você comeu?"])
         tap(app.buttons["Fechar"])
 
-        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons["Outra coisa"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pular café da manhã'")).firstMatch)
         expect(app.staticTexts["Frango com arroz"])
 
@@ -444,7 +453,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor private func openOtherMeal(answer: String) -> XCUIApplication {
         let app = openConnected(answer: answer)
         tap(app.buttons["Hoje"])
-        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons["Outra coisa"])
         tap(button(app, "Comi outra coisa"))
         tap(app.descendants(matching: .any)["O que você comeu"].firstMatch)
         app.typeText("Abacate e coxinha")
@@ -473,7 +482,7 @@ final class MainPathsTests: XCTestCase {
         let dish = "{\"name\":\"Tapioca\",\"items\":[{\"food\":\"Coxinha\",\"quantity\":100,\"unit\":\"g\",\"kcal\":280,\"proteinG\":10}]}"
         let app = openConnected(answer: "\(dish)\n---\nVocê está indo bem. Falta pouco para a meta.\n```app\n{\"replies\":[\"Quanto falta?\"]}\n```\n---\nFaltam 300 calorias.", speech: "Quero comer tapioca com queijo no café da manhã\n---\nQuero comer tapioca com queijo no café da manhã")
         tap(app.buttons["Hoje"])
-        tap(app.buttons["Trocar ou pular"])
+        tap(app.buttons["Outra coisa"])
         tap(button(app, "Comi outra coisa"))
         tap(app.buttons["Falar"])
         XCTAssertTrue(app.buttons["Comi, 280 kcal"].waitForExistence(timeout: 40))
@@ -799,8 +808,8 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Hoje"])
         tap(button(app, "Almoço, 12:30, Frango com arroz"))
         // Depois de escrever na Conversa, o iOS deixa uma janela invisível do teclado: o toque passa por ela, mas o teste a vê por cima.
-        expect(app.buttons["Trocar ou pular"])
-        app.buttons["Trocar ou pular"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        expect(app.buttons["Outra coisa"])
+        app.buttons["Outra coisa"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         expect(button(app, "Abacate puro"))
         XCTAssertFalse(button(app, "Coxinha").exists)
         tap(button(app, "Abacate puro"))
@@ -994,7 +1003,7 @@ final class MainPathsTests: XCTestCase {
             """])
         tap(app.buttons["Experimentar com um exemplo"])
         let openFoods = {
-            self.tap(app.buttons["Trocar ou pular"])
+            self.tap(app.buttons["Outra coisa"])
             self.tap(self.button(app, "Comi outra coisa"))
             self.tap(app.buttons["Montar com alimentos"])
         }

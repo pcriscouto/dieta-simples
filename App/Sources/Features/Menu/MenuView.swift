@@ -52,6 +52,18 @@ struct MenuView: View {
 
     private var header: some View {
         ScreenHeader(title: "Plano") {
+            if model.diary.dietVersions.count > 1 {
+                Button { sheet = .versions } label: {
+                    Label("Versão \(model.diary.dietVersions.count)", systemImage: "clock.arrow.circlepath")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.leaf)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(.white, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Versão \(model.diary.dietVersions.count), ver versões")
+            }
             Menu {
                 Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
                 Button("Lembretes", systemImage: "bell") { sheet = .reminders }
@@ -103,7 +115,11 @@ struct MenuView: View {
             ForEach(day.meals) { entry in
                 MenuMealCard(
                     meal: entry.meal, days: Format.mealDays(entry.meal.days, among: planDays(plan)),
-                    vitamins: entry.vitamins.map(\.vitamin.name)) { sheet = .meal(entry.meal.id) }
+                    vitamins: entry.vitamins.map(\.vitamin.name),
+                    onEdit: {
+                        sheet = .edit(MealEditing(
+                            plan: plan, meal: entry.meal, dish: nil, planDays: planDays(plan), vitamins: model.diet?.allVitamins ?? []))
+                    }) { sheet = .meal(entry.meal.id) }
             }
             Button { sheet = .edit(MealEditing(plan: plan, planDays: planDays(plan), vitamins: model.diet?.allVitamins ?? [])) } label: { Label("Adicionar refeição", systemImage: "plus") }
                 .buttonStyle(.pill(.soft))

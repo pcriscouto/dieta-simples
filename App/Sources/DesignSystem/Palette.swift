@@ -19,6 +19,14 @@ extension ShapeStyle where Self == Color {
     static var avocado: Color { Color(hex: 0xA5C66B) }
     static var beet: Color { Color(hex: 0xB5446E) }
     static var cream: Color { Color(hex: 0xFFF0D2) }
+
+    // Os macros, sempre nas mesmas cores: proteína, carboidrato, gordura.
+    static var protein: Color { Color(hex: 0xA3375F) }
+    static var carbs: Color { Color(hex: 0xB7791F) }
+    static var fat: Color { Color(hex: 0x4E7A2A) }
+    /// O fundo de Hoje e do Plano: creme no alto, verde bem claro embaixo.
+    static var morning: Color { Color(hex: 0xF7F1DF) }
+    static var meadow: Color { Color(hex: 0xE3EEDC) }
 }
 
 extension Color {
