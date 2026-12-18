@@ -41,7 +41,7 @@ O que acontece fora do diário (avisos, fotos, histórico) se inscreve com `mode
 
 Telas e folhas falam com o `AppModel`. Linhas e cartões recebem valores e avisam por closures; a exceção é o `DishChoice`, que cuida da própria foto.
 
-As abas são as do iOS (`TabView`, em `RootView`): um menu de vidro que flutua sobre o conteúdo e se recolhe ao rolar. O vidro fica só no que flutua; cartões e botões são lisos.
+As abas são as do iOS (`TabView`, em `RootView`): um menu de vidro que flutua sobre o conteúdo e se recolhe ao rolar. O vidro fica só no que flutua; cartões e botões são lisos. São duas: Hoje e Plano (a semana, as refeições com as vitaminas de cada uma e, no fim, as vitaminas de hoje para marcar, em `VitaminsSection`). A Conversa entra como terceira quando o ChatGPT está ligado.
 
 Ao marcar "Comi", o prato voa do cartão até a faixa do dia (`LandingPlate`); o registro já foi gravado quando ele sai. Tocar nas calorias abre o `CaloriesPanel` por cima da tela, com os macros.
 
@@ -66,7 +66,7 @@ A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodaySt
 - **Mudança que pode esconder uma marca:** a tela pergunta antes, com `model.preview`. Desmarcar uma vitamina ou o que foi escrito à mão também pede confirmação (`Unmark`); uma refeição recém-marcada tem "Desfazer" (`MealUndo`), na mesma barra em que dá para marcar as vitaminas dela.
 - **Mudança na dieta:** vale de hoje em diante. O `Diary` guarda a dieta em versões com data (`DietVersion`), e cada dia é lido com a que valia nele.
 - **Campo novo no formato da dieta:** `DietFile`, depois `DietBuilder` e `pedido.md`.
-- **Edição à mão** (horário, dias, prato padrão, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. Os dias da refeição só podem ser os do cardápio dela; o cartão do Cardápio resume os que faltam (`Format.mealDays`: "menos sáb", "só seg e qua"). O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
+- **Edição à mão** (horário, dias, prato padrão, pratos, alimentos): as regras, em `MealDraft` e `DayPlan.save`; as telas, em `Features/MealEditor`. Os dias da refeição só podem ser os do cardápio dela; o cartão do Plano resume os que faltam (`Format.mealDays`: "menos sáb", "só seg e qua"). O `DietExporter` leva as mudanças no pedido "Ajustar a atual".
 - **Alimentos da busca:** `alimentos.json`, da base USDA (domínio público), por 100 g. Quem lê é o `FoodCatalog`. O carboidrato é o total da base, com a fibra.
 - **Macros:** `Macros` soma proteína, carboidrato e gordura. Os dois últimos podem faltar num alimento; aí o total do dia é só um mínimo, e a tela diz de quem falta saber. As metas são as da dieta (`targets`) ou a soma dos pratos de sempre. O que foi gravado antes de o app usar esses números é completado ao abrir, pelo `MacroFiller`.
 - **Código de barras:** a leitura, em `Dishes/BarcodeFoodView`; a consulta ao Open Food Facts, em `ProductBase`; o que aparece para conferir, em `FoodForm`. Só o código sai do aparelho. O alimento conferido fica no diário (`Diary.remember`), e o mesmo código não precisa mais de internet.

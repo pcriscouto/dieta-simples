@@ -64,7 +64,7 @@ struct ReviewStep: View {
         return VStack(alignment: .leading, spacing: 12) {
             count(all, pictured)
             if !missing.isEmpty {
-                // Demora, então é opção: dá para usar a dieta já e criar depois, no Cardápio.
+                // Demora, então é opção: dá para usar a dieta já e criar depois, no Plano.
                 Button { isAddingPhotos = true } label: {
                     Label("Completar \(missing.count.counted("foto", "fotos"))", systemImage: "sparkles")
                 }

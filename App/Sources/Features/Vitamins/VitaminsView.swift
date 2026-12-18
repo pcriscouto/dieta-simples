@@ -2,7 +2,8 @@ import DietApplication
 import DietDomain
 import SwiftUI
 
-struct VitaminsView: View {
+/// As vitaminas de hoje, no fim do Plano: marcar, ver a semana, adicionar e excluir.
+struct VitaminsSection: View {
     @Environment(AppModel.self) private var model
     @State private var isAdding = false
     @State private var isEditing = false
@@ -10,9 +11,10 @@ struct VitaminsView: View {
     @State private var unmarking: Unmark?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: "Vitaminas") {
+        VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 8) {
+                    Text("Vitaminas de hoje").display(.title2).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
                     if model.todayOverview?.vitamins.isEmpty == false {
                         Button(isEditing ? "Pronto" : "Editar") { withAnimation(.snappy) { isEditing.toggle() } }
                             .font(.callout.weight(.semibold))
@@ -30,14 +32,8 @@ struct VitaminsView: View {
                 } else {
                     Text(model.todayOverview == nil ? "Hoje está sem cardápio." : "Nenhuma vitamina para hoje.")
                         .foregroundStyle(.muted)
-                    Button("Adicionar vitamina") { isAdding = true }
-                        .font(.headline)
-                        .buttonStyle(.pill(.filled))
                 }
-            }
-            .padding(20)
         }
-        .scrollIndicators(.hidden)
         .sheet(isPresented: $isAdding) {
             NewVitaminView(times: model.diet?.vitaminTimes ?? []) { name, dose, moment in
                 model.edit("adicionou vitamina") { $0.addVitamin(name: name, dose: dose, at: moment, today: $1) }
@@ -70,7 +66,7 @@ struct VitaminsView: View {
     private func total(_ day: DayOverview) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(day.takenCount)")
-                .font(.system(size: 72, weight: .semibold, design: .rounded))
+                .font(.system(size: 52, weight: .semibold, design: .rounded))
                 .foregroundStyle(.leaf)
                 .contentTransition(.numericText(value: Double(day.takenCount)))
             Text("de \(day.vitamins.count) \(day.vitamins.count == 1 ? "tomada" : "tomadas") hoje").display(.headline)

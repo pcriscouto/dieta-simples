@@ -504,7 +504,7 @@ struct TodayView: View {
         (sheet, isOfferingReminders) = (.reminders, true)
     }
 
-    /// Fechar a oferta sem responder é um "agora não": ela não volta a cada refeição. A chave continua no Cardápio.
+    /// Fechar a oferta sem responder é um "agora não": ela não volta a cada refeição. A chave continua no Plano.
     private func settleReminders() {
         guard isOfferingReminders else { return }
         isOfferingReminders = false

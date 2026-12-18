@@ -99,7 +99,7 @@ struct MealCard: View {
         }
     }
 
-    /// Todas as da refeição num toque. Uma por uma, na aba Vitaminas.
+    /// Todas as da refeição num toque. Uma por uma, no Plano.
     private var vitamins: some View {
         let pending = entry.pendingVitamins
         let isTaken = pending.isEmpty

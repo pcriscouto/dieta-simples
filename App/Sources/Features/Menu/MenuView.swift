@@ -3,7 +3,7 @@ import DietApplication
 import DietDomain
 import SwiftUI
 
-/// A semana e as refeições de cada dia dela.
+/// O Plano: a semana, as refeições de cada dia dela e, no fim, as vitaminas de hoje.
 struct MenuView: View {
     @Environment(AppModel.self) private var model
     @Environment(PhotoLibrary.self) private var photos
@@ -40,6 +40,7 @@ struct MenuView: View {
                 WeekStrip(selection: weekday) { picked = $0 }
                 planTitle(plan).padding(.horizontal, 4)
                 if let plan, let day { meals(of: day, plan) }
+                VitaminsSection().padding(.top, 16).padding(.horizontal, 4)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 20)
@@ -49,7 +50,7 @@ struct MenuView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: "Cardápio") {
+        ScreenHeader(title: "Plano") {
             Menu {
                 Button("Importar dieta", systemImage: "square.and.arrow.down", action: onImport)
                 Button("Lembretes", systemImage: "bell") { sheet = .reminders }
@@ -96,7 +97,9 @@ struct MenuView: View {
         let missing = model.diet?.dishes.count { photos.image(of: $0) == nil } ?? 0
         return VStack(spacing: 10) {
             ForEach(day.meals) { entry in
-                MenuMealCard(meal: entry.meal, days: Format.mealDays(entry.meal.days, among: planDays(plan))) { sheet = .meal(entry.meal.id) }
+                MenuMealCard(
+                    meal: entry.meal, days: Format.mealDays(entry.meal.days, among: planDays(plan)),
+                    vitamins: entry.vitamins.map(\.vitamin.name)) { sheet = .meal(entry.meal.id) }
             }
             Button { sheet = .edit(MealEditing(plan: plan, planDays: planDays(plan))) } label: { Label("Adicionar refeição", systemImage: "plus") }
                 .buttonStyle(.pill(.soft))

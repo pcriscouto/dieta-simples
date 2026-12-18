@@ -2,8 +2,8 @@ import SwiftUI
 
 enum AppTab: String {
     case today = "Hoje"
-    case menu = "Cardápio"
-    case vitamins = "Vitaminas"
+    /// O cardápio da semana e as vitaminas, numa aba só.
+    case menu = "Plano"
     /// Só com o ChatGPT ligado ao app.
     case chat = "Conversa"
 
@@ -12,7 +12,6 @@ enum AppTab: String {
             switch self {
             case .today: Image(.prato)
             case .menu: Image(systemName: "calendar")
-            case .vitamins: Image(systemName: "pills")
             case .chat: Image(systemName: "bubble")
             }
         }

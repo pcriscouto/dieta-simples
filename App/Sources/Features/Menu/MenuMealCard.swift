@@ -7,6 +7,8 @@ struct MenuMealCard: View {
     let meal: Meal
     /// "menos ter", quando ela não vale em todos os dias do cardápio.
     var days: String?
+    /// As que vão junto com ela.
+    var vitamins: [String] = []
     let onOpen: () -> Void
 
     private var dish: MealOption { meal.options[meal.preferredIndex] }
@@ -25,6 +27,13 @@ struct MenuMealCard: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.muted)
+                if !vitamins.isEmpty {
+                    Label(vitamins.joinedInPortuguese, systemImage: "pills.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.leaf)
+                        .lineLimit(2)
+                        .padding(.top, 4)
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.vertical, 16)

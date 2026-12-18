@@ -26,7 +26,7 @@ final class MainPathsTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(kcal) kcal")).firstMatch
     }
 
-    /// Um botão do Cardápio, pelo começo do texto: o resto traz calorias e alimentos.
+    /// Um botão do Plano, pelo começo do texto: o resto traz calorias e alimentos.
     @MainActor private func button(_ app: XCUIApplication, _ start: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
@@ -251,7 +251,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testAddingAndRemovingAVitamin() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Vitaminas"])
+        tap(app.buttons["Plano"])
         tap(app.buttons["Adicionar vitamina"])
         // O teclado já abre no nome.
         expect(app.keyboards.firstMatch)
@@ -273,7 +273,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testEditingAMealChangesTheMenu() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         tap(button(app, "Pré-treino, 06:15"))
         tap(app.buttons["Editar refeição"])
         tap(app.buttons["15 minutos mais tarde"])
@@ -285,7 +285,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testChoosingTheDaysAndTheDefaultDishOfAMeal() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         tap(button(app, "Almoço, 12:30"))
         tap(app.buttons["Editar refeição"])
         tap(app.buttons["Sábado"])
@@ -297,7 +297,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testChoosingTheDishAndThePlanOfADay() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         tap(button(app, "Café da manhã, 08:30, Ovos com pão"))
         tap(button(app, "Mingau de aveia"))
         // Um toque fora fecha a folha.
@@ -345,7 +345,7 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Criar 3 fotos"])
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
         tap(app.buttons["Usar esta dieta"])
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         tap(app.buttons["Completar 3 fotos"])
         expect(app.buttons["Criar 3 fotos"])
     }
@@ -371,8 +371,8 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Usar esta dieta"])
         expect(app.buttons["Comi, 140 kcal"])
 
-        // A conta fica no Cardápio, e sair dela não mexe na dieta.
-        tap(app.buttons["Cardápio"])
+        // A conta fica no Plano, e sair dela não mexe na dieta.
+        tap(app.buttons["Plano"])
         tap(app.buttons["Mais opções"])
         tap(app.buttons["Conta do ChatGPT"])
         expect(app.staticTexts["voce@email.com, Usando o plano ChatGPT"])
@@ -382,13 +382,13 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi, 140 kcal"])
     }
 
-    /// Com a dieta de exemplo, entra no ChatGPT. Termina no Cardápio.
+    /// Com a dieta de exemplo, entra no ChatGPT. Termina no Plano.
     @MainActor private func openConnected(answer: String, speech: String? = nil, hour: String = "9") -> XCUIApplication {
         var settings = ["DIETA_CHATGPT": answer, "DIETA_HORA": hour]
         settings["DIETA_FALA"] = speech
         let app = open(settings)
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         XCTAssertFalse(app.buttons["Conversa"].exists, "Sem login, não há Conversa")
         tap(app.buttons["Mais opções"])
         tap(app.buttons["Importar dieta"])
@@ -773,7 +773,7 @@ final class MainPathsTests: XCTestCase {
         expect(macros)
         tap(app.buttons["Fechar calorias"])
         XCTAssertTrue(macros.waitForNonExistence(timeout: 5))
-        tap(app.buttons["Cardápio"])
+        tap(app.buttons["Plano"])
         expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
     }
 
@@ -992,7 +992,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Agora não"])
 
         let settings = {
-            self.tap(app.buttons["Cardápio"])
+            self.tap(app.buttons["Plano"])
             self.tap(app.buttons["Mais opções"])
             self.tap(app.buttons["Lembretes"])
         }

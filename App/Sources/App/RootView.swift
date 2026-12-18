@@ -81,9 +81,6 @@ struct RootView: View {
             Tab(value: AppTab.menu) {
                 MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background(Color.ground)
             } label: { AppTab.menu.label }
-            Tab(value: AppTab.vitamins) {
-                VitaminsView().dietWork(conversation.work, onOpen: openChat).background(Color.ground)
-            } label: { AppTab.vitamins.label }
             // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
             if chatGPT.isConnected || tab == .chat {
                 Tab(value: AppTab.chat) {
