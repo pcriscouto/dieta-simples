@@ -95,6 +95,20 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Quarta, 16"])
     }
 
+    /// Um dia que passou sem marca se resolve num toque, e volta atrás também.
+    @MainActor func testFollowingThePlanOnABlankDay() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Quarta, 16"])
+        tap(app.buttons["Terça, dia 15"])
+        tap(app.buttons["Marcar"])
+        tap(app.buttons["Segui o plano"])
+        expect(app.staticTexts["Dia marcado como o plano"])
+        XCTAssertFalse(app.buttons["Segui o plano"].exists)
+        tap(app.buttons["Desfazer"])
+        expect(app.buttons["Segui o plano"])
+    }
+
     @MainActor func testChangingThePlanOfToday() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])

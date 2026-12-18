@@ -62,6 +62,11 @@ public struct TodayState: Equatable {
         let last = overview.meals.last(where: \.isEaten)?.meal.minutes ?? 0
         return Set(overview.meals.filter { !$0.isSettled && $0.meal.minutes < max(turn, last) }.map(\.id))
     }
+    /// Um dia que passou sem nenhuma marca: dá para dizer de uma vez que foi como o plano.
+    public var canFollowPlan: Bool {
+        guard !isToday, let overview else { return false }
+        return overview.meals.allSatisfy { !$0.isSettled } && overview.extras.isEmpty && !overview.meals.isEmpty
+    }
     /// A comida fora do plano que pode entrar agora. `nil` num dia sem cardápio.
     public var adding: DayStop.Adding? { stops.lazy.compactMap { if case .adding(let adding) = $0 { adding } else { nil } }.first }
     public var waterGoalMl: Int { overview?.plan.waterMl ?? DayPlan.defaultWaterMl }

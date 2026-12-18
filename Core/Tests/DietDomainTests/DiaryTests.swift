@@ -28,6 +28,20 @@ struct DiaryTests {
         #expect(diary.overview(of: wednesday)?.takenCount == 0)
     }
 
+    @Test func followingThePlanMarksWhatIsOpenAndUndoesOnlyThat() throws {
+        var diary = started()
+        diary.skipMeal(try meals(diary)[0].id, on: wednesday)
+        let followed = diary.followPlan(on: wednesday)
+        let overview = try #require(diary.overview(of: wednesday))
+        // A pulada continua pulada; as outras, comidas com o prato do dia.
+        #expect(overview.meals[0].isSkipped && overview.meals.dropFirst().allSatisfy(\.isEaten))
+        #expect(overview.pendingVitamins.isEmpty && followed.meals.count == overview.meals.count - 1)
+        diary.unfollow(followed, on: wednesday)
+        let undone = try #require(diary.overview(of: wednesday))
+        #expect(undone.meals[0].isSkipped && undone.meals.dropFirst().allSatisfy { !$0.isSettled })
+        #expect(undone.takenCount == 0)
+    }
+
     @Test(arguments: [("150 g", "Arroz", "150 g", "arroz"), ("3 ovos", "Ovo", "3", "ovos"), ("a gosto", "Salada", "a gosto", "salada")])
     func splitsAPortionForAList(amount: String, name: String, quantity: String, food: String) {
         let line = FoodPortion(name: name, amount: Amount(amount), kcal: 1, proteinG: 1).line

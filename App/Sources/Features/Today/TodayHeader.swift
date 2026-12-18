@@ -97,6 +97,8 @@ struct MealUndo: Equatable {
         /// Uma comida fora do plano.
         case added(Extra)
         case removed(Extra)
+        /// "Segui o plano" num dia que passou.
+        case followed(Diary.Followed)
     }
 
     let id = UUID()

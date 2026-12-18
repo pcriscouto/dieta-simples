@@ -65,7 +65,12 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     header(state)
-                    if !state.isToday { backToToday }
+                    if !state.isToday {
+                        HStack(spacing: 10) {
+                            backToToday
+                            if state.canFollowPlan { followPlan(on: state.day) }
+                        }
+                    }
                     if let overview = state.overview {
                         DayStrip(
                             stops: state.stops, selection: state.focus?.id, forgotten: state.forgotten, size: isCompact ? 50 : 62, places: places,
@@ -181,6 +186,23 @@ struct TodayView: View {
             Label("Voltar para hoje", systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
         }
         .buttonStyle(.pill(.white, height: 44))
+    }
+
+    /// Um dia sem nenhuma marca: num toque, foi como o plano.
+    private func followPlan(on day: CalendarDay) -> some View {
+        Button {
+            withAnimation(.spring(duration: 0.45)) {
+                var followed: Diary.Followed?
+                model.edit("seguiu o plano") { diary, _ in followed = diary.followPlan(on: day) }
+                if let followed, !followed.isEmpty {
+                    undo = MealUndo(text: "Dia marcado como o plano", action: .followed(followed), day: day)
+                }
+            }
+            if let undo { AccessibilityNotification.Announcement(undo.text).post() }
+        } label: {
+            Label("Segui o plano", systemImage: "checkmark").font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.pill(.filled, height: 44))
     }
 
     private func pager(_ state: TodayState, _ overview: DayOverview) -> some View {
@@ -443,6 +465,9 @@ struct TodayView: View {
         case .removed(let extra):
             edit("desfez") { $0.save(extra, on: undo.day) }
             opened = extra.key
+        case .followed(let followed):
+            edit("desfez") { $0.unfollow(followed, on: undo.day) }
+            opened = nil
         }
     }
 

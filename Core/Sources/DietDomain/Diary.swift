@@ -165,6 +165,32 @@ public struct Diary: Codable, Equatable, Sendable {
         setTaken(true, overview.vitamins.filter { !$0.isTaken && vitamins.contains($0.id) }, on: day)
     }
 
+    /// O que "Segui o plano" marcou, para voltar atrás.
+    public struct Followed: Equatable, Sendable {
+        public let meals: [DayOverview.MealEntry.ID]
+        public let vitamins: [DayOverview.VitaminEntry.ID]
+        public var isEmpty: Bool { meals.isEmpty && vitamins.isEmpty }
+    }
+
+    /// Num dia que passou sem marca: cada refeição em aberto com o prato do dia, e as vitaminas tomadas. O que já foi marcado
+    /// fica como está.
+    @discardableResult
+    public mutating func followPlan(on day: CalendarDay) -> Followed {
+        guard let overview = overview(of: day) else { return Followed(meals: [], vitamins: []) }
+        let meals = overview.meals.filter { !$0.isSettled }
+        for entry in meals { record(.init(entry.option), for: entry, on: day) }
+        let vitamins = overview.vitamins.filter { !$0.isTaken }
+        setTaken(true, vitamins, on: day)
+        return Followed(meals: meals.map(\.id), vitamins: vitamins.map(\.id))
+    }
+
+    /// Desfaz o "Segui o plano", sem mexer no que foi marcado depois dele em outras refeições.
+    public mutating func unfollow(_ followed: Followed, on day: CalendarDay) {
+        guard let overview = overview(of: day) else { return }
+        for entry in overview.meals where followed.meals.contains(entry.id) && entry.isEaten { log(day) { $0.unmark(entry.planned) } }
+        setTaken(false, overview.vitamins.filter { followed.vitamins.contains($0.id) && $0.isTaken }, on: day)
+    }
+
     /// Escolhe outro prato da refeição, só neste dia.
     public mutating func choose(option: Int, for entry: DayOverview.MealEntry, on day: CalendarDay) {
         guard entry.meal.options.indices.contains(option) else { return }
