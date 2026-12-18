@@ -91,6 +91,16 @@ public enum Format {
         return "\(pad(minutes / 60)):\(pad(minutes % 60))"
     }
 
+    /// Os dias de uma refeição, dentro dos do cardápio: `nil` quando ela vale em todos. "menos ter", "só seg e qua".
+    public static func mealDays(_ days: Set<Weekday>, among planDays: [Weekday]) -> String? {
+        let on = planDays.filter(days.contains)
+        let off = planDays.filter { !days.contains($0) }
+        guard !off.isEmpty else { return nil }
+        if on.isEmpty { return "nenhum dia" }
+        let short = { (list: [Weekday]) in list.map { $0.shortName.lowercased() }.joinedInPortuguese }
+        return off.count < on.count ? "menos \(short(off))" : "só \(short(on))"
+    }
+
     public static func days(_ days: [Weekday]) -> String {
         switch days.count {
         case 0: "sem dia fixo"

@@ -7,6 +7,8 @@ struct MealEditing: Identifiable {
     let plan: DayPlan
     var meal: Meal?
     var dish: Int?
+    /// Os dias da semana do cardápio.
+    var planDays: [Weekday] = Weekday.allCases
 
     var id: String { "\(plan.id)-\(meal?.id ?? "nova")" }
 }
@@ -28,7 +30,7 @@ struct MealEditorView: View {
     }
 
     init(_ editing: MealEditing, on weekday: Weekday) {
-        let state = MealEditorState(editing.meal, in: editing.plan, on: weekday)
+        let state = MealEditorState(editing.meal, in: editing.plan, on: weekday, planDays: editing.planDays)
         _state = State(initialValue: state)
         _path = State(initialValue: editing.dish.map { [state.draft.dishes[$0].id] } ?? [])
     }
@@ -42,6 +44,7 @@ struct MealEditorView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
                     time
+                    days
                     dishes
                     if !draft.isNew {
                         Button("Excluir refeição", role: .destructive) { isRemoving = true }
@@ -166,12 +169,47 @@ struct MealEditorView: View {
         .accessibilityLabel(label)
     }
 
+    /// Só os dias do cardápio: nos outros, quem vale é outro cardápio.
+    private var days: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Dias").display(.title3).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
+                ForEach(state.planDays, id: \.self) { day in
+                    let isOn = draft.days.contains(day)
+                    Button { withAnimation(.snappy) { state.draft.toggle(day) } } label: {
+                        Text(day.shortName)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(isOn ? .white : .ink)
+                            .frame(width: 48, height: 44)
+                            .background(isOn ? Color.leaf : .soft, in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(day.name)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            Text(state.daysNote)
+                .font(.subheadline.weight(draft.days.isDisjoint(with: state.planDays) ? .semibold : .regular))
+                .foregroundStyle(draft.days.isDisjoint(with: state.planDays) ? Color.ink : .muted)
+        }
+        .padding(16)
+        .background(.white, in: .rect(cornerRadius: 22))
+    }
+
     private var dishes: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Pratos").display(.title3).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(draft.dishes) { dish in
-                    NavigationLink(value: dish.id) { DishLine(dish: dish) }.buttonStyle(.plain)
+                    HStack(spacing: 4) {
+                        NavigationLink(value: dish.id) { DishLine(dish: dish, isPreferred: draft.dishes.count > 1 && draft.isPreferred(dish)) }
+                            .buttonStyle(.plain)
+                        if draft.dishes.count > 1 { preference(dish) }
+                    }
                     Hairline()
                 }
                 Button { sheet = .pick } label: {
@@ -187,6 +225,21 @@ struct MealEditorView: View {
             .background(.white, in: .rect(cornerRadius: 22))
             Text(state.balance).font(.subheadline).foregroundStyle(.muted)
         }
+    }
+
+    /// O padrão é o prato que Hoje mostra primeiro.
+    private func preference(_ dish: DishDraft) -> some View {
+        let isOn = draft.isPreferred(dish)
+        return Button { withAnimation(.snappy) { state.draft.prefer(dish.id) } } label: {
+            Image(systemName: isOn ? "star.fill" : "star")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isOn ? Color.leaf : .muted)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isOn ? "Padrão" : "Usar \(dish.title) como padrão")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: Contas
@@ -240,6 +293,7 @@ extension PhotoLibrary {
 
 private struct DishLine: View {
     let dish: DishDraft
+    var isPreferred = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -247,6 +301,7 @@ private struct DishLine: View {
             Plate(dish: dish.original ?? MealOption(name: dish.title, items: [])).frame(width: 56)
             VStack(alignment: .leading, spacing: 2) {
                 Text(dish.title).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                if isPreferred { Text("Padrão").font(.caption.weight(.bold)).foregroundStyle(.leaf) }
                 Text(dish.option.map { "\(Format.number($0.kcal)) kcal" } ?? "Falta adicionar os alimentos")
                     .font(.subheadline)
                     .foregroundStyle(.muted)

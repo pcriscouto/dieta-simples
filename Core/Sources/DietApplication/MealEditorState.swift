@@ -6,22 +6,33 @@ public struct MealEditorState: Equatable {
     public let original: MealDraft
     public var draft: MealDraft
     private let weekday: Weekday
+    /// Os dias do cardápio: só neles a refeição pode valer.
+    public let planDays: [Weekday]
 
-    /// - Parameter meal: `nil` para uma refeição nova.
-    public init(_ meal: Meal?, in plan: DayPlan, on weekday: Weekday) {
+    /// - Parameters:
+    ///   - meal: `nil` para uma refeição nova.
+    ///   - planDays: os dias da semana do cardápio. Sem eles, todos.
+    public init(_ meal: Meal?, in plan: DayPlan, on weekday: Weekday, planDays: [Weekday] = Weekday.allCases) {
         self.plan = plan
         self.weekday = weekday
+        self.planDays = planDays.isEmpty ? Weekday.allCases : planDays
         original = meal.map { MealDraft($0) } ?? MealDraft(newIn: plan)
         draft = original
     }
 
     public var hasChanges: Bool { draft != original }
-    public var canSave: Bool { hasChanges && draft.problem(in: plan) == nil }
+    public var canSave: Bool { hasChanges && draft.problem(in: plan) == nil && !draft.days.isDisjoint(with: planDays) }
 
     /// O aviso embaixo do horário.
     public enum TimeNote: Equatable {
         case taken(String)
         case vitaminsFollow(String)
+    }
+
+    /// Embaixo dos dias: o que falta ou em quais ela vale.
+    public var daysNote: String {
+        if draft.days.isDisjoint(with: planDays) { return "Escolha pelo menos um dia." }
+        return Format.mealDays(draft.days, among: planDays).map { "Vale \($0)." } ?? "Vale em todos os dias do cardápio."
     }
 
     public var timeNote: TimeNote? {

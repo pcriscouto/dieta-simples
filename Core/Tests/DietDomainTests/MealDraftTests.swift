@@ -90,6 +90,32 @@ struct MealDraftTests {
         #expect(draft.problem(in: plan) == .noDishes)
     }
 
+    @Test func preferredDishAndDaysAreChosenInTheDraft() throws {
+        let diary = started()
+        let lunch = try #require(diary.diet?.plans[0].meals[2])
+        var draft = MealDraft(lunch)
+        #expect(draft.isPreferred(draft.dishes[0]))
+        draft.prefer(draft.dishes[1].id)
+        #expect(draft.isPreferred(draft.dishes[1]) && !draft.isPreferred(draft.dishes[0]))
+        #expect(draft.meal?.preferredIndex == 1)
+        // Sem o padrão na lista, o primeiro volta a ser.
+        draft.dishes.remove(at: 1)
+        #expect(draft.isPreferred(draft.dishes[0]) && draft.meal?.preferredIndex == 0)
+
+        draft.toggle(.tuesday)
+        #expect(draft.meal?.days == Set<Weekday>.everyDay.subtracting([.tuesday]))
+        draft.days = []
+        #expect(draft.problem(in: try #require(diary.diet?.plans[0])) == .noDays)
+    }
+
+    @Test(arguments: [
+        (Set<Weekday>.everyDay, nil), (Set<Weekday>.everyDay.subtracting([.tuesday]), "menos ter"),
+        ([.monday, .wednesday], "só seg e qua"), ([], "nenhum dia"),
+    ] as [(Set<Weekday>, String?)])
+    func mealDaysAreSaidInFewWords(days: Set<Weekday>, said: String?) {
+        #expect(Format.mealDays(days, among: Weekday.allCases) == said)
+    }
+
     @Test func newMealStartsAtItsUsualTimeAndCannotShareOne() throws {
         var diary = started()
         var plan = try #require(diary.diet?.plans[0])

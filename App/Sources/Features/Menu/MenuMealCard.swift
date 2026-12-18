@@ -5,6 +5,8 @@ import SwiftUI
 struct MenuMealCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let meal: Meal
+    /// "menos ter", quando ela não vale em todos os dias do cardápio.
+    var days: String?
     let onOpen: () -> Void
 
     private var dish: MealOption { meal.options[meal.preferredIndex] }
@@ -15,7 +17,7 @@ struct MenuMealCard: View {
     var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(meal.name), \(Format.time(meal.minutes))").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                Text("\(meal.name), \(Format.time(meal.minutes))" + (days.map { " · \($0)" } ?? "")).font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
                 Text(dish.name).display(.title3)
                 Group {
                     Text("\(Format.number(dish.kcal)) kcal")

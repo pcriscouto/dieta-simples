@@ -267,6 +267,19 @@ final class MainPathsTests: XCTestCase {
         expect(button(app, "Pré-treino, 06:30"))
     }
 
+    /// Sem um dia do cardápio e com outro prato padrão: o cartão diz em poucas palavras.
+    @MainActor func testChoosingTheDaysAndTheDefaultDishOfAMeal() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons["Cardápio"])
+        tap(button(app, "Almoço, 12:30"))
+        tap(app.buttons["Editar refeição"])
+        tap(app.buttons["Sábado"])
+        tap(app.buttons["Usar Carne com batata-doce como padrão"])
+        tap(app.buttons["Salvar"])
+        expect(button(app, "Almoço, 12:30 · menos sáb, Carne com batata-doce"))
+    }
+
     @MainActor func testChoosingTheDishAndThePlanOfADay() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])

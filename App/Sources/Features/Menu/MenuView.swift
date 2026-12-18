@@ -86,6 +86,8 @@ struct MenuView: View {
         }
     }
 
+    private func planDays(_ plan: DayPlan) -> [Weekday] { model.diet?.days(of: plan.id) ?? Weekday.allCases }
+
     private func summary(_ plan: DayPlan) -> String {
         "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(Format.liters(plan.waterMl)) de água"
     }
@@ -93,8 +95,10 @@ struct MenuView: View {
     private func meals(of day: DayOverview, _ plan: DayPlan) -> some View {
         let missing = model.diet?.dishes.count { photos.image(of: $0) == nil } ?? 0
         return VStack(spacing: 10) {
-            ForEach(day.meals) { entry in MenuMealCard(meal: entry.meal) { sheet = .meal(entry.meal.id) } }
-            Button { sheet = .edit(MealEditing(plan: plan)) } label: { Label("Adicionar refeição", systemImage: "plus") }
+            ForEach(day.meals) { entry in
+                MenuMealCard(meal: entry.meal, days: Format.mealDays(entry.meal.days, among: planDays(plan))) { sheet = .meal(entry.meal.id) }
+            }
+            Button { sheet = .edit(MealEditing(plan: plan, planDays: planDays(plan))) } label: { Label("Adicionar refeição", systemImage: "plus") }
                 .buttonStyle(.pill(.soft))
             if missing > 0 {
                 Button { sheet = .photos } label: {
@@ -114,7 +118,7 @@ struct MenuView: View {
                 MealSheet(meal: entry.meal, vitamins: entry.vitamins.map(\.vitamin.name)) { option in
                     model.edit("preferiu um prato") { $0.prefer(option: option, meal: id, plan: plan.id, today: $1) }
                 } onEdit: { dish in
-                    self.sheet = .edit(MealEditing(plan: plan, meal: entry.meal, dish: dish))
+                    self.sheet = .edit(MealEditing(plan: plan, meal: entry.meal, dish: dish, planDays: planDays(plan)))
                 }
             }
         case .edit(let editing): MealEditorView(editing, on: weekday)

@@ -8,8 +8,10 @@ public struct MealDraft: Equatable, Identifiable, Sendable {
     public var name: String
     public var minutes: Int
     public var dishes: [DishDraft]
-    private let days: Set<Weekday>
-    private let preferred: DishDraft.ID?
+    /// Os dias da semana em que a refeição vale, dentro dos dias do cardápio.
+    public var days: Set<Weekday>
+    /// O prato que aparece primeiro em Hoje. Sem ele, o primeiro da lista.
+    public private(set) var preferred: DishDraft.ID?
 
     public init(_ meal: Meal) {
         id = meal.id
@@ -47,13 +49,25 @@ public struct MealDraft: Equatable, Identifiable, Sendable {
         minutes = type.usualMinutes
     }
 
+    public func isPreferred(_ dish: DishDraft) -> Bool { (dishes.contains { $0.id == preferred } ? preferred : dishes.first?.id) == dish.id }
+
+    public mutating func prefer(_ dish: DishDraft.ID) {
+        if dishes.contains(where: { $0.id == dish }) { preferred = dish }
+    }
+
+    public mutating func toggle(_ day: Weekday) {
+        if days.contains(day) { days.remove(day) } else { days.insert(day) }
+    }
+
     public enum Problem: Equatable, Sendable {
+        case noDays
         case noDishes
         case emptyDish(String)
         case timeTaken(by: String)
     }
 
     public func problem(in plan: DayPlan) -> Problem? {
+        if days.isEmpty { return .noDays }
         if dishes.isEmpty { return .noDishes }
         if let empty = dishes.first(where: { $0.foods.isEmpty }) { return .emptyDish(empty.title) }
         return plan.meals.first { $0.id != id && $0.minutes == minutes && !$0.days.isDisjoint(with: days) }
