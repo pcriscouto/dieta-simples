@@ -47,6 +47,8 @@ Ao marcar "Comi", o prato voa do cartão até a faixa do dia (`LandingPlate`); o
 
 A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e uma lista longa de alimentos rola dentro dele. Arrastar para os lados passa de uma refeição para outra (`MealPager`). Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.
 
+Uma refeição que ficou para trás sem marca (ou qualquer uma num dia que passou) mostra "Pulei" ao lado de "Comi"; "Trocar ou pular" vira "Comi outra coisa". O toque longo é sempre um atalho, nunca o único caminho: nos pratos da fila (`StripActions`) ele marca, pula ou troca sem abrir o cartão; no botão da água, soma uma garrafa. O VoiceOver tem as mesmas ações. A barra de desfazer fecha com um toque fora do botão.
+
 A lógica de Hoje, do pedido de fotos e do editor de refeição fica em `TodayState`, `PhotoRequest` e `MealEditorState`: valores sem SwiftUI, testados no Mac. As outras telas não precisam disso.
 
 ## Onde mexer

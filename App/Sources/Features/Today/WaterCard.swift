@@ -16,6 +16,18 @@ struct WaterCard: View {
 
     private let step = 250
 
+    private struct Bottle {
+        let name: String
+        let ml: Int
+        let symbol: String
+    }
+
+    private static let bottles = [
+        Bottle(name: "Copo", ml: 250, symbol: "cup.and.saucer"),
+        Bottle(name: "Garrafa pequena", ml: 500, symbol: "waterbottle"),
+        Bottle(name: "Garrafa grande", ml: 1000, symbol: "waterbottle.fill"),
+    ]
+
     private struct Sip: Equatable {
         let id = UUID()
         let ml: Int
@@ -59,6 +71,17 @@ struct WaterCard: View {
             .buttonStyle(.pill(.water, height: 60, fullWidth: false))
             .fixedSize()
             .accessibilityLabel("Somar \(step) ml de água")
+            // O toque longo é o atalho para uma garrafa; o toque continua sendo um copo.
+            .contextMenu {
+                ForEach(Self.bottles, id: \.ml) { bottle in
+                    Button("\(bottle.name), \(Format.liters(bottle.ml))", systemImage: bottle.symbol) { onAdd(bottle.ml) }
+                }
+            }
+            .accessibilityActions {
+                ForEach(Self.bottles.dropFirst(), id: \.ml) { bottle in
+                    Button("Somar \(bottle.name.lowercased()), \(Format.liters(bottle.ml))") { onAdd(bottle.ml) }
+                }
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, 16)

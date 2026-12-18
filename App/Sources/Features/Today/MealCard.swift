@@ -13,8 +13,11 @@ struct MealCard: View {
     let isLanding: Bool
     /// Do que foi comido junto, fora do plano.
     let extras: ExtraActions
+    /// Ficou para trás sem marca: pular deixa de estar atrás de "Trocar".
+    var isForgotten = false
     let onToggle: () -> Void
     let onChange: () -> Void
+    var onSkip: () -> Void = {}
     let onVitamins: () -> Void
     @State private var openRow: Extra.ID?
 
@@ -126,12 +129,21 @@ struct MealCard: View {
                 .padding(.bottom, 16)
         } else {
             VStack(spacing: 0) {
-                Button("Comi", action: onToggle)
-                    .display(.title3)
-                    .buttonStyle(.pill(.filled, height: isCompact ? 50 : 56))
-                    .accessibilityLabel("Comi, \(Format.number(entry.option.kcal)) kcal")
+                HStack(spacing: 10) {
+                    Button("Comi", action: onToggle)
+                        .display(.title3)
+                        .buttonStyle(.pill(.filled, height: isCompact ? 50 : 56))
+                        .accessibilityLabel("Comi, \(Format.number(entry.option.kcal)) kcal")
+                    if isForgotten {
+                        Button("Pulei", action: onSkip)
+                            .display(.headline)
+                            .buttonStyle(.pill(.soft, height: isCompact ? 50 : 56, fullWidth: false))
+                            .fixedSize()
+                            .accessibilityLabel("Pulei \(entry.meal.name.lowercasedFirst)")
+                    }
+                }
                 Button(action: onChange) {
-                    Text("Trocar ou pular")
+                    Text(isForgotten ? "Comi outra coisa" : "Trocar ou pular")
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(.muted)
                         .frame(maxWidth: .infinity, minHeight: 46)

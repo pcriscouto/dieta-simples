@@ -149,6 +149,24 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Água, 0,5 L de 3,5 L"])
     }
 
+    /// À tarde, o café da manhã ficou para trás: pular está à vista, e o toque longo num prato da fila marca sem abrir o cartão.
+    @MainActor func testSkippingAForgottenMealAndMarkingFromTheStrip() {
+        let app = open(["DIETA_HORA": "14"])
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(button(app, "Café da manhã, "))
+        tap(app.buttons["Pulei café da manhã"])
+        XCTAssertTrue((button(app, "Café da manhã, ").value as? String)?.hasPrefix("Pulada") == true)
+        // Um toque fora do "Desfazer" fecha o aviso e mantém a marca.
+        tap(app.staticTexts["Café da manhã: pulou"])
+        expect(header(app, "0 de 1.810"))
+        XCTAssertTrue((button(app, "Café da manhã, ").value as? String)?.hasPrefix("Pulada") == true)
+
+        button(app, "Almoço, ").press(forDuration: 1)
+        tap(app.buttons["Comi"])
+        tap(app.buttons["Agora não"])
+        XCTAssertTrue((button(app, "Almoço, ").value as? String)?.hasPrefix("Comida") == true)
+    }
+
     @MainActor func testTakingTheVitaminsOfAMarkedMeal() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])

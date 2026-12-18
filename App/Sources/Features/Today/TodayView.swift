@@ -68,10 +68,9 @@ struct TodayView: View {
                     if !state.isToday { backToToday }
                     if let overview = state.overview {
                         DayStrip(
-                            stops: state.stops, selection: state.focus?.id, forgotten: state.forgotten, size: isCompact ? 50 : 62, places: places, landing: landing?.meal
-                        ) { stop in
-                            withAnimation(.spring(duration: 0.4)) { opened = stop.id }
-                        }
+                            stops: state.stops, selection: state.focus?.id, forgotten: state.forgotten, size: isCompact ? 50 : 62, places: places,
+                            landing: landing?.meal, onOpen: { stop in withAnimation(.spring(duration: 0.4)) { opened = stop.id } },
+                            actions: stripActions(state))
                         // Outro dia, outra fila: ela volta para o fim.
                         .id(state.day)
                         pager(state, overview)
@@ -144,7 +143,7 @@ struct TodayView: View {
             .accessibilityHidden(undo != nil)
             .overlay {
                 if let undo {
-                    UndoBar(undo: undo, isTaken: isTaken(undo)) { take(undo) } onUndo: { revert(undo) }
+                    UndoBar(undo: undo, isTaken: isTaken(undo)) { take(undo) } onUndo: { revert(undo) } onDismiss: { self.undo = nil }
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
@@ -206,7 +205,9 @@ struct TodayView: View {
 
     @ViewBuilder private func card(_ stop: DayStop, _ state: TodayState) -> some View {
         switch stop {
-        case .meal(let entry): card(entry, extras: extraActions(state), on: state.day)
+        case .meal(let entry):
+            // Num dia que passou, toda refeição sem marca ficou para trás.
+            card(entry, extras: extraActions(state), isForgotten: state.forgotten.contains(entry.id) || !state.isToday, on: state.day)
         case .snack(let snack): SnackCard(snack: snack, isCompact: isCompact, actions: extraActions(state))
         case .adding(let adding):
             AddingCard(
@@ -216,10 +217,11 @@ struct TodayView: View {
         }
     }
 
-    private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, on day: CalendarDay) -> some View {
+    private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay) -> some View {
         MealCard(
             entry: entry, isCompact: isCompact, places: places, isLanding: landing?.meal == entry.id, extras: extras,
-            onToggle: { toggle(entry, on: day) }, onChange: { sheet = .change(entry) },
+            isForgotten: isForgotten, onToggle: { toggle(entry, on: day) },
+            onChange: { sheet = .change(entry) }, onSkip: { skip(entry, on: day) },
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
                 if entry.pendingVitamins.isEmpty {
@@ -312,6 +314,16 @@ struct TodayView: View {
         } else {
             withAnimation(.spring(duration: 0.45), change)
         }
+    }
+
+    private func stripActions(_ state: TodayState) -> StripActions {
+        StripActions { toggle($0, on: state.day) } onSkip: { skip($0, on: state.day) } onChange: { sheet = .change($0) } onUnmark: {
+            toggle($0, on: state.day)
+        }
+    }
+
+    private func skip(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
+        settle(entry, "pulou", on: day) { $0.skipMeal(entry.id, on: day) }
     }
 
     // MARK: Fora do plano

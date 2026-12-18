@@ -15,6 +15,8 @@ struct DayStrip: View {
     /// O prato que ainda está a caminho: o lugar dele espera vazio.
     let landing: DayOverview.MealEntry.ID?
     let onOpen: (DayStop) -> Void
+    /// O toque longo num prato: um atalho para marcar sem tirar o cartão aberto da tela.
+    var actions: StripActions?
     @State private var width = 361.0
     /// Há pratos escondidos à esquerda e à direita.
     @State private var hidden = Hidden()
@@ -98,6 +100,7 @@ struct DayStrip: View {
         .accessibilityLabel(label(stop))
         .accessibilityValue(status(stop))
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .modifier(StripMenu(stop: stop, actions: actions))
     }
 
     private func time(_ stop: DayStop) -> String {
@@ -193,6 +196,59 @@ struct DayStrip: View {
             guard entry.isSettled else { return forgotten.contains(entry.id) ? "Sem marca" : "" }
             let missing = entry.pendingVitamins.map(\.vitamin.name)
             return (entry.isSkipped ? "Pulada" : "Comida") + (missing.isEmpty ? "" : ", falta \(missing.joinedInPortuguese)")
+        }
+    }
+}
+
+/// O que o toque longo num prato da fila faz. Tudo isso também está no cartão: aqui é só o caminho curto.
+struct StripActions {
+    let onEat: (DayOverview.MealEntry) -> Void
+    let onSkip: (DayOverview.MealEntry) -> Void
+    let onChange: (DayOverview.MealEntry) -> Void
+    let onUnmark: (DayOverview.MealEntry) -> Void
+}
+
+/// Só as refeições têm atalhos. O prato cresce na prévia, com o nome e a hora, como no cartão.
+private struct StripMenu: ViewModifier {
+    /// A prévia fica fora da tela e não herda o ambiente: a foto do prato tem de ir junto.
+    @Environment(PhotoLibrary.self) private var photos
+    let stop: DayStop
+    let actions: StripActions?
+
+    func body(content: Content) -> some View {
+        if case .meal(let entry) = stop, let actions {
+            content
+                .contextMenu {
+                    if entry.isSettled {
+                        Button(entry.isSkipped ? "Não pulei" : "Desmarcar", systemImage: "arrow.uturn.backward") { actions.onUnmark(entry) }
+                    } else {
+                        Button("Comi", systemImage: "checkmark") { actions.onEat(entry) }
+                        Button("Pulei", systemImage: "forward.end") { actions.onSkip(entry) }
+                        Button("Trocar o prato", systemImage: "arrow.triangle.2.circlepath") { actions.onChange(entry) }
+                    }
+                } preview: {
+                    VStack(spacing: 12) {
+                        Plate(dish: entry.dish, symbol: entry.meal.symbol).frame(width: 200, height: 200)
+                        VStack(spacing: 2) {
+                            Text("\(entry.meal.name), \(Format.time(entry.meal.minutes))").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                            Text(entry.dish.name).display(.title3).multilineTextAlignment(.center)
+                        }
+                    }
+                    .padding(24)
+                    .frame(width: 280)
+                    .background(Color.ground)
+                    .environment(photos)
+                }
+                .accessibilityActions {
+                    if entry.isSettled {
+                        Button(entry.isSkipped ? "Não pulei" : "Desmarcar") { actions.onUnmark(entry) }
+                    } else {
+                        Button("Comi") { actions.onEat(entry) }
+                        Button("Pulei") { actions.onSkip(entry) }
+                    }
+                }
+        } else {
+            content
         }
     }
 }

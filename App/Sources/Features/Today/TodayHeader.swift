@@ -108,12 +108,14 @@ struct MealUndo: Equatable {
 }
 
 /// Por cima do cabeçalho, para não tapar a próxima refeição. Com vitaminas pendentes, elas tomam o lugar do texto: o prato
-/// que pousou na faixa já diz que a refeição foi marcada.
+/// que pousou na faixa já diz que a refeição foi marcada. Um toque fora dos botões fecha a barra e devolve o cabeçalho na hora,
+/// sem desfazer nada.
 struct UndoBar: View {
     let undo: MealUndo
     let isTaken: Bool
     let onTake: () -> Void
     let onUndo: () -> Void
+    let onDismiss: () -> Void
 
     var body: some View {
         HStack {
@@ -133,6 +135,10 @@ struct UndoBar: View {
         .frame(minHeight: 50)
         .foregroundStyle(.white)
         .background(.ink, in: .rect(cornerRadius: 25))
+        .contentShape(.rect(cornerRadius: 25))
+        .onTapGesture(perform: onDismiss)
+        .accessibilityAction(.escape, onDismiss)
+        .accessibilityAction(named: "Fechar", onDismiss)
     }
 
     private var vitamins: some View {
