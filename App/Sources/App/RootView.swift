@@ -87,11 +87,12 @@ struct RootView: View {
             if chatGPT.isConnected || tab == .chat {
                 Tab(value: AppTab.chat) {
                     ChatView(conversation: conversation) { importing = Importing(reading: $0) }
-                    .toolbarVisibility(conversation.isWriting || conversation.isTalking ? .hidden : .automatic, for: .tabBar)
+                    .toolbarVisibility(conversation.isWriting ? .hidden : .automatic, for: .tabBar)
                 } label: { AppTab.chat.label }
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Na Conversa o campo fica apoiado nele: os dois não saem do lugar.
+        .tabBarMinimizeBehavior(tab == .chat ? .never : .onScrollDown)
     }
 }
 

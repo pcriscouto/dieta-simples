@@ -271,7 +271,6 @@ struct OtherMealView: View {
 
     /// A pessoa confere antes de registrar, então o que ela disse já segue para o cálculo.
     private func listen() async {
-        defer { VoiceAudio.stop() }
         do {
             let heard = try await listener.listen()
             guard !Task.isCancelled else { return }

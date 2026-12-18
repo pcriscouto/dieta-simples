@@ -28,6 +28,56 @@ struct TodayStateTests {
         for meal in diary.overview(of: today)!.meals { diary.toggleMeal(meal, on: today) }
     }
 
+    @Test func conversationFollowsTheTimeAndTheDiary() throws {
+        var diary = started()
+        func start(_ hour: Int) -> ConversationStart {
+            ConversationStart(diary, today: today, minutes: hour * 60, sharesLog: true, sharesDiet: true)
+        }
+        #expect(start(9).greeting == "Bom dia" && start(9).meal?.id == "breakfast")
+        #expect(start(12).greeting == "Boa tarde" && start(12).meal?.id == "lunch")
+        #expect(start(21).greeting == "Boa noite" && start(21).meal?.id == "dinner")
+        let breakfast = try #require(start(9).meal)
+        diary.toggleMeal(breakfast, on: today)
+        #expect(start(9).record?.kcal == 410 && start(9).meal?.id == "lunch")
+        #expect(start(9).suggestion == "Qual opção de almoço tem mais proteína?")
+        diary = started(finish)
+        #expect(start(21).finished && start(21).meal == nil)
+        #expect(start(21).suggestion == DayBalance(diary.record(of: today)).insight)
+    }
+
+    @Test func openingTracksTheMealWithoutRepeatingOnNewChats() throws {
+        var diary = started()
+        func start(_ minute: Int) -> ConversationStart {
+            ConversationStart(diary, today: today, minutes: minute, sharesLog: true, sharesDiet: true)
+        }
+        let morning = start(540)
+        #expect(morning.opening(variation: 0).title == "Bom dia!")
+        let breakfast = try #require(morning.meal)
+        diary.toggleMeal(breakfast, on: today)
+        let ahead = start(541).opening(variation: 0)
+        #expect(ahead.invitation.contains("almoço"))
+        #expect(ahead == start(542).opening(variation: 0))
+        #expect(start(719).opening(variation: 0).title == "Bom dia!")
+        let lunch = start(720)
+        #expect(lunch.opening(variation: 0).title == "Hora do almoço.")
+        #expect(Set((0..<6).map { lunch.opening(variation: $0).invitation }).count == 6)
+        #expect(start(1439).opening(variation: 0).title == "Boa noite!")
+        diary = started(finish)
+        #expect(start(1260).opening(variation: 0).title == "Dia registrado.")
+    }
+
+    @Test func conversationKeepsHiddenDataOffTheStartScreen() {
+        for (log, diet) in [(false, true), (true, false), (false, false), (true, true)] {
+            let diary = log && diet ? Diary() : started(finish)
+            let start = ConversationStart(diary, today: today, minutes: 540, sharesLog: log, sharesDiet: diet)
+            #expect(start.meal == nil && start.record == nil && start.suggestion == nil)
+            let hidden = ConversationStart(Diary(), today: today, minutes: 540, sharesLog: false, sharesDiet: false)
+            for index in 0..<6 {
+                #expect(start.opening(variation: index) == hidden.opening(variation: index))
+            }
+        }
+    }
+
     @Test func focusIsTheOpenedMealOrTheNextOne() {
         let diary = started()
         #expect(state(diary, at: 12).focus?.id == "lunch")

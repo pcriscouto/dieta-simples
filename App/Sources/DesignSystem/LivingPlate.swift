@@ -37,13 +37,16 @@ struct Swirl: View {
 /// Um prato pequeno com a comida em movimento, no lugar de uma rodinha.
 struct LivingDot: View {
     let size: CGFloat
+    /// O prato de que ele nasce.
+    var link: Namespace.ID?
 
     var body: some View {
         Swirl(speed: 1.8)
             .padding(size * 0.12)
             .background(.white, in: .circle)
-            .frame(width: size, height: size)
             .shadow(color: .ink.opacity(0.14), radius: size * 0.1, y: size * 0.05)
+            .modifier(Morph(link: link))
+            .frame(width: size, height: size)
     }
 }
 

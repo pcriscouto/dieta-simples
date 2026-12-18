@@ -168,7 +168,12 @@ public struct Diary: Codable, Equatable, Sendable {
     /// Escolhe outro prato da refeição, só neste dia.
     public mutating func choose(option: Int, for entry: DayOverview.MealEntry, on day: CalendarDay) {
         guard entry.meal.options.indices.contains(option) else { return }
-        log(day) { $0.choices[entry.meal.id] = option }
+        log(day) {
+            if let special = $0.specials?[entry.meal.id], special.dish != entry.meal.options[option] {
+                $0.setSpecial(nil, for: entry.meal.id)
+            }
+            $0.choices[entry.meal.id] = option
+        }
         if entry.isEaten { record(.init(entry.meal.options[option]), for: entry, on: day, at: entry.minutes) }
     }
 
@@ -192,7 +197,10 @@ public struct Diary: Codable, Equatable, Sendable {
             guard let index = plan.meals.firstIndex(where: { $0.id == meal }) else { return }
             plan.meals[index].prefer(option)
         }
-        log(today) { $0.choices[meal] = nil }
+        log(today) {
+            $0.choices[meal] = nil
+            $0.setSpecial(nil, for: meal)
+        }
     }
 
     /// A meta de água de um cardápio, dentro dos limites.
@@ -204,7 +212,10 @@ public struct Diary: Codable, Equatable, Sendable {
     /// Guarda uma refeição nova ou mudada, só neste cardápio. O que já foi comido não muda.
     public mutating func save(_ meal: Meal, in plan: DayPlan.ID, today: CalendarDay) {
         changePlan(plan, from: today) { $0.save(meal) }
-        log(today) { $0.choices[meal.id] = nil }
+        log(today) {
+            $0.choices[meal.id] = nil
+            $0.setSpecial(nil, for: meal.id)
+        }
     }
 
     /// Volta um cardápio inteiro a como era. As escolhas de hoje nas refeições que mudam deixam de valer.
@@ -322,6 +333,7 @@ public struct Diary: Codable, Equatable, Sendable {
         log(today) {
             $0.planID = nil
             $0.choices = [:]
+            $0.specials = nil
         }
     }
 
@@ -350,6 +362,7 @@ public struct Diary: Codable, Equatable, Sendable {
             for index in log.meals.indices {
                 if let eaten = log.meals[index].eaten { log.meals[index].eaten?.dish = dish(eaten.dish) }
             }
+            log.specials = log.specials?.mapValues { .init(plan: $0.plan, dish: dish($0.dish)) }
             log.extras = log.extras.map { Extra(dish($0.dish), at: $0.minutes, id: $0.id) }
             return log
         }
@@ -361,7 +374,7 @@ public struct Diary: Codable, Equatable, Sendable {
         for index in versions[last].diet.plans.indices { change(&versions[last].diet.plans[index]) }
     }
 
-    private mutating func log(_ day: CalendarDay, _ change: (inout DayLog) -> Void) {
+    mutating func log(_ day: CalendarDay, _ change: (inout DayLog) -> Void) {
         var log = logs[day.key] ?? DayLog()
         change(&log)
         logs[day.key] = log == DayLog() ? nil : log

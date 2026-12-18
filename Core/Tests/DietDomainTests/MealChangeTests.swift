@@ -62,6 +62,69 @@ struct MealChangeTests {
         #expect(diary.logs.isEmpty)
     }
 
+    @Test(arguments: DishProposal.Action.allCases)
+    func scopesAndUndo(_ action: DishProposal.Action) throws {
+        var diary = started()
+        let lunch = try #require(diary.overview(of: today)).meals[2]
+        let place = OptionIdea.Place(plan: "plan-1", meal: lunch.meal.id)
+        let initial = diary
+        let proposal = try #require(DishProposal(diary, place: place, dish: tuna, today: today))
+        #expect(proposal.planned == 1810)
+        let accepted = diary.use(proposal, as: action, today: today)
+        let edit = try #require(accepted)
+        let future = try #require(diary.overview(of: day(23))).meals[2]
+        #expect(future.meal.options.contains(tuna) == (action != .once))
+        #expect((future.option == tuna) == (action == .usual))
+        #expect((diary.overview(of: today)?.meals[2].option == tuna) == (action != .add))
+        #expect(diary.use(proposal, as: action, today: today) == nil)
+        diary.undo(edit, today: today)
+        // As edições permanentes criam uma versão do cardápio a partir de hoje.
+        #expect(diary.diet == initial.diet)
+        #expect(diary.logs == initial.logs)
+        for date in [day(15), today, day(17), day(23)] {
+            #expect(diary.overview(of: date) == initial.overview(of: date))
+        }
+    }
+
+    @Test func proposalUsesChosenDishAndExtrasAndRestoresChoice() throws {
+        var diary = started()
+        let lunch = try #require(diary.overview(of: today)).meals[2]
+        diary.choose(option: 1, for: lunch, on: today)
+        let place = OptionIdea.Place(plan: "plan-1", meal: lunch.meal.id)
+        let original = try #require(DishProposal(diary, place: place, dish: tuna, today: today))
+        #expect(original.current == lunch.meal.options[1])
+        diary.save(Extra(tuna, at: 600), on: today)
+        #expect(diary.use(original, as: .once, today: today) == nil)
+        let updated = try #require(DishProposal(diary, place: place, dish: tuna, today: today))
+        #expect(updated.planned == original.planned.map { $0 + tuna.kcal })
+        let saved = diary
+        let accepted = diary.use(updated, as: .once, today: today)
+        let edit = try #require(accepted)
+        #expect(!diary.canUndo(edit, today: day(17)))
+        diary.undo(edit, today: day(17))
+        #expect(diary.overview(of: today)?.meals[2].option == tuna)
+        diary.undo(edit, today: today)
+        #expect(diary == saved)
+    }
+
+    @Test func comparisonExpiresAndNeverReplacesARecordedMeal() throws {
+        var diary = started()
+        let lunch = try #require(diary.overview(of: today)).meals[2]
+        let place = OptionIdea.Place(plan: "plan-1", meal: lunch.meal.id)
+        let proposal = try #require(DishProposal(diary, place: place, dish: tuna, today: today))
+        #expect(diary.use(proposal, as: .once, today: day(17)) == nil)
+        let accepted = diary.use(proposal, as: .once, today: today)
+        let edit = try #require(accepted)
+        let changed = try #require(diary.overview(of: today)).meals[2]
+        diary.toggleMeal(changed, on: today)
+        #expect(!diary.canUndo(edit))
+        let settled = try #require(DishProposal(diary, place: place, dish: tuna, today: today))
+        #expect(!settled.actions.contains(.once))
+        #expect(settled.planned == nil)
+        #expect(diary.use(proposal, as: .usual, today: today) == nil)
+        #expect(diary.overview(of: today)?.meals[2].dish == tuna)
+    }
+
     @Test func servingOnceNeedsAnOpenMealToday() throws {
         var diary = started()
         let change = try change(diary, dish: tuna)

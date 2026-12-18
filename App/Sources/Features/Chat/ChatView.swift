@@ -16,48 +16,107 @@ struct ChatView: View {
     /// Acompanha a resposta que chega, até a pessoa subir para ler o que veio antes.
     @State private var isFollowing = true
     @State private var signInProblem: ChatGPTProblem?
+    /// O espaço livre entre o título e o campo.
+    @State private var stage: CGFloat = 0
+    /// De onde a fala levanta voo.
+    @State private var composer = CGRect.zero
+    @Namespace private var link
     @FocusState private var isWriting: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var composing: Bool {
+        conversation.dictation.active || !conversation.draft.isEmpty || conversation.attachment != nil
+    }
+
+    private var motion: Animation? { reduceMotion ? nil : .flow }
+
+    /// Uma cena só, do título ao campo: o conteúdo passa por baixo dos dois, sem corte.
     var body: some View {
-        VStack(spacing: 0) {
-            header.padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 8)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if conversation.isEmpty { start } else { talk }
-                    if let problem = conversation.problem {
-                        ProblemCard(problem: problem) { conversation.ask(chatGPT, model) }
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if conversation.isEmpty {
+                    start.frame(maxWidth: .infinity, minHeight: composing ? stage : 0)
+                        .transition(Mist(rise: 0, scale: 1))
+                } else {
+                    talk
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-            }
-            .scrollPosition($position)
-            .defaultScrollAnchor(isFollowing ? .bottom : .top, for: .sizeChanges)
-            .onScrollPhaseChange { _, phase, context in
-                let area = context.geometry
-                switch phase {
-                case .interacting: isFollowing = false
-                case .idle: isFollowing = isFollowing || area.visibleRect.maxY >= area.contentSize.height - 60
-                default: break
+                if let problem = conversation.problem {
+                    ProblemCard(problem: problem) { conversation.ask(chatGPT, model) }.transition(.mist)
                 }
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .task(id: conversation.messages.count) {
-                // Só depois de a fala nova ocupar o lugar dela: antes, o fim ainda é o antigo.
-                if conversation.messages.last?.role == .user { isFollowing = true }
-                guard isFollowing, !conversation.isEmpty, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
-                withAnimation { position.scrollTo(edge: .bottom) }
-            }
-            .onChange(of: conversation.arriving) { if isFollowing { position.scrollTo(edge: .bottom) } }
-            .onChange(of: conversation.building) { if isFollowing { position.scrollTo(edge: .bottom) } }
-            .onAppear { if !conversation.isEmpty { position.scrollTo(edge: .bottom) } }
-            footer.padding(.horizontal, 16).padding(.top, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
-        .background(Color.ground)
+        .scrollDisabled(conversation.dictation.active)
+        .allowsHitTesting(!conversation.dictation.active)
+        .scrollPosition($position)
+        .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(!conversation.isEmpty && isFollowing ? .bottom : .top, for: .sizeChanges)
+        .onScrollGeometryChange(for: CGFloat.self) { area in
+            // Estas medidas já vêm sem o título e o campo.
+            (area.bounds.height - 16).rounded()
+        } action: { _, height in
+            withAnimation(motion) { stage = max(height, 0) }
+        }
+        .onScrollPhaseChange { _, phase, context in
+            let area = context.geometry
+            switch phase {
+            case .interacting: isFollowing = false
+            case .idle:
+                isFollowing = isFollowing || area.bounds.maxY + area.contentInsets.top >= area.contentSize.height - 60
+            default: break
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .task(id: conversation.messages.count) {
+            // Só depois de a fala nova ocupar o lugar dela: antes, o fim ainda é o antigo.
+            if conversation.isEmpty {
+                isFollowing = true
+                position.scrollTo(edge: .top)
+                return
+            }
+            if conversation.messages.last?.role == .user { isFollowing = true }
+            guard isFollowing, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+            withAnimation(motion) { position.scrollTo(edge: .bottom) }
+        }
+        .onChange(of: conversation.arriving) { if isFollowing { position.scrollTo(edge: .bottom) } }
+        .onChange(of: conversation.building) { if isFollowing { position.scrollTo(edge: .bottom) } }
+        .onAppear { if !conversation.isEmpty { position.scrollTo(edge: .bottom) } }
+        // Nada é cortado numa linha: o que rola se desfaz antes do título e atrás do campo.
+        .scrollEdgeEffectHidden(true, for: .all)
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 22)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28)
+            }
+            .padding(.top, -14).padding(.bottom, -26)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header.disabled(conversation.dictation.active).padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 8)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) { footer }.padding(.horizontal, 16).padding(.top, 8)
+        }
+        .background {
+            ZStack {
+                Color.ground
+                if chatGPT.isConnected {
+                    LinearGradient(colors: [.yellow.opacity(0.14), .green.opacity(0.16), .clear],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .mask(LinearGradient(colors: [.white, .white, .clear], startPoint: .top, endPoint: .bottom))
+                        .opacity(conversation.isEmpty ? 1 : 0.4)
+                }
+            }
+            .ignoresSafeArea()
+        }
+        .animation(motion, value: conversation.dictation.active)
+        .animation(motion, value: conversation.isEmpty && composing)
+        .animation(motion, value: isWriting)
         .onChange(of: isWriting) { _, isWriting in conversation.isWriting = isWriting }
-        .onDisappear { (conversation.isWriting, conversation.isTalking) = (false, false) }
+        .onDisappear { conversation.isWriting = false }
         .sheet(isPresented: $isShowingAccount) { ChatGPTSheet() }
     }
 
@@ -65,7 +124,7 @@ struct ChatView: View {
         ScreenHeader(title: "Conversa") {
             // Numa conversa vazia, já é a nova.
             if !conversation.isEmpty {
-                Button { withAnimation(.snappy) { conversation.clear() } } label: { circle("square.and.pencil") }
+                Button { withAnimation(motion) { conversation.clear() } } label: { circle("square.and.pencil") }
                     .accessibilityLabel("Nova conversa")
                     .transition(.opacity)
             }
@@ -86,35 +145,11 @@ struct ChatView: View {
     // MARK: Começo
 
     @ViewBuilder private var start: some View {
-        Text("Pergunte ou peça uma mudança.")
-            .foregroundStyle(.muted)
-            .padding(.horizontal, 4)
         if chatGPT.isConnected {
-            VStack(spacing: 8) {
-                ChoiceRow(title: "Contar o que comi", detail: "Entra no dia, na hora certa", symbol: "plus") {
-                    write("Comi ")
-                }
-                if ChatSharing.saved.log {
-                    ChoiceRow(title: "Como foi meu dia ontem?", detail: "Refeições, nutrientes e metas", symbol: "chart.bar.fill") {
-                        send("Como foi meu dia ontem?")
-                    }
-                }
-                ChoiceRow(title: "Como foi minha semana?", detail: "O que seguiu o plano e o que fugiu", symbol: "calendar") {
-                    send("Como foi minha semana?")
-                }
-                ChoiceRow(title: "Ter mais opções", detail: "Pratos novos para uma refeição", symbol: "plus.circle") {
-                    write("Quero mais opções de ")
-                }
-                ChoiceRow(title: "Trocar um prato", detail: "Por gosto, preço ou tempo", symbol: "arrow.up.arrow.down") {
-                    write("Quero trocar ")
-                }
-                ChoiceRow(title: "Usar o que tem em casa", detail: "Você diz os alimentos, ele monta", symbol: "fork.knife") {
-                    write("Tenho em casa: ")
-                }
-                ChoiceRow(title: "Mudar os horários", detail: "Quando a rotina ou o treino muda", symbol: "clock") {
-                    write("Quero mudar o horário ")
-                }
-            }
+            ChatStart(variation: conversation.openingVariation, hasDraft: composing, editing: isWriting && composing,
+                      listener: conversation.dictation.listener, link: link, write: write, send: send)
+        } else {
+            Text("Pergunte ou peça uma mudança.").foregroundStyle(.muted).padding(.horizontal, 4)
         }
     }
 
@@ -128,20 +163,24 @@ struct ChatView: View {
 
     @ViewBuilder private var talk: some View {
         ForEach(conversation.messages) { message in
-            if message.role == .user { UserBubble(message: message) } else { answer(message) }
+            if message.role == .user {
+                let isNew = conversation.isAnswering && message.id == conversation.messages.last?.id
+                UserBubble(message: message, from: isNew && !reduceMotion ? composer : nil)
+                    .transition(AsymmetricTransition(insertion: .identity, removal: Mist(rise: 0)))
+            } else {
+                answer(message).transition(.mist)
+            }
         }
         if let text = conversation.arriving {
-            if !text.isEmpty { AnswerText(text: text) }
+            if !text.isEmpty { AnswerText(text: text, from: 0, isArriving: true).transition(.identity) }
             if let building = conversation.building {
-                BuildingCard(progress: building)
+                BuildingCard(progress: building).transition(.mist)
             } else {
-                // Grande enquanto pensa; encolhe e acompanha o texto quando a resposta começa.
-                LivingDot(size: text.isEmpty ? 72 : 30)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 6)
-                    .animation(.spring(duration: 0.6, bounce: 0.3), value: text.isEmpty)
+                LivingDot(size: 40, link: link)
+                    .zIndex(-1)
+                    .padding(.horizontal, 4).padding(.vertical, 6)
                     .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
-                    .accessibilityElement()
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(text.isEmpty ? "Pensando" : "Escrevendo")
             }
         }
@@ -149,11 +188,15 @@ struct ChatView: View {
 
     @ViewBuilder private func answer(_ message: Conversation.Message) -> some View {
         if let answer = message.answer {
-            if !answer.text.isEmpty { AnswerText(text: answer.text) }
+            if !answer.text.isEmpty { AnswerText(text: answer.text, from: message.arrived).transition(.identity) }
             if let name = answer.week, let week = MealWeek(name, in: model.recent, of: model.diary), week.settledCount > 0 { MealWeekCard(week: week) }
             pictures(answer, message)
             if !answer.ate.isEmpty, let day = message.day { eatenCard(answer, message, day) }
-            if !answer.options.isEmpty { optionsCard(answer, message) }
+            if answer.options.first?.places.count == 1 {
+                DishGallery(ideas: answer.options, estimated: answer.estimated)
+            } else if !answer.options.isEmpty {
+                optionsCard(answer, message)
+            }
             if !answer.changes.isEmpty { changeCard(answer, message) }
             if let request = answer.adjust, let diet = model.diet { workCard(request, message, diet) }
             if answer.isBroken {
@@ -219,7 +262,7 @@ struct ChatView: View {
     private func changeCard(_ answer: ChatAnswer, _ message: Conversation.Message) -> some View {
         let state: ChangeCard.State =
             if let accepted = message.accepted {
-                .accepted(onlyToday: accepted.isOnlyToday, canUndo: model.diary.canUndo(accepted.edit))
+                .accepted(onlyToday: accepted.isOnlyToday, canUndo: model.diary.canUndo(accepted.edit, today: model.today))
             } else if model.diary.canApply(answer.changes) { .open } else { .outdated }
         return ChangeCard(changes: answer.changes, estimated: answer.estimated, plans: model.diet?.plans ?? [], state: state) {
             withAnimation { conversation.use(message.id, model) }
@@ -246,8 +289,7 @@ struct ChatView: View {
     @ViewBuilder private func chips(_ answer: ChatAnswer, _ message: Conversation.Message) -> some View {
         let once = answer.changes.count == 1 && message.accepted == nil
             ? answer.changes.first.flatMap { model.diary.canServeOnce($0, today: model.today) ? $0 : nil } : nil
-        // Falando, as respostas prontas ficam junto do microfone.
-        let replies = conversation.isTalking ? [] : answer.replies
+        let replies = answer.replies
         if once != nil || !replies.isEmpty {
             FlowLayout {
                 ForEach(replies, id: \.self) { reply in chip(reply) { send(reply) } }
@@ -271,20 +313,15 @@ struct ChatView: View {
     // MARK: Escrever
 
     @ViewBuilder private var footer: some View {
-        if chatGPT.isConnected, conversation.isTalking {
-            VoiceTalk(conversation: conversation) { withAnimation(.snappy) { conversation.isTalking = false } }
-                .padding(.bottom, 8)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if chatGPT.isConnected {
+        if chatGPT.isConnected {
             ChatComposer(
                 text: $conversation.draft, attachment: $conversation.attachment, prompt: "Pergunte ou peça",
                 isAnswering: conversation.isAnswering, isWriting: $isWriting, onSend: { send(conversation.draft) },
-                onStop: conversation.stop,
-                onTalk: {
-                    isWriting = false
-                    withAnimation(.snappy) { conversation.isTalking = true }
-                })
-            if !isWriting { UsageLine { isShowingAccount = true } }
+                onStop: { withAnimation(motion) { conversation.stop() } }, dictation: conversation.dictation)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { composer = $0 }
+            if !isWriting {
+                UsageLine { isShowingAccount = true }.disabled(conversation.dictation.active).transition(.opacity)
+            }
         } else {
             VStack(spacing: 8) {
                 if let signInProblem { ProblemCard(problem: signInProblem) }
@@ -296,12 +333,20 @@ struct ChatView: View {
 
     private func send(_ text: String) {
         isWriting = false
-        withAnimation { conversation.send(text, isSpoken: conversation.isTalking, chatGPT, model) }
+        withAnimation(motion) { conversation.send(text, chatGPT, model) }
     }
 }
 
 private struct UserBubble: View {
     let message: Conversation.Message
+    /// O campo de onde ela acabou de sair. `nil` se já estava na conversa.
+    let from: CGRect?
+    @State private var landed: Bool
+
+    init(message: Conversation.Message, from: CGRect?) {
+        (self.message, self.from) = (message, from)
+        _landed = State(initialValue: from == nil)
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
@@ -314,29 +359,56 @@ private struct UserBubble: View {
                     Label(attachment.title, systemImage: "doc.text").font(.subheadline).lineLimit(2).modifier(Bubble())
                 }
             }
-            if !message.raw.isEmpty { Text(message.raw).modifier(Bubble()) }
+            if !message.raw.isEmpty { Text(message.raw).modifier(Bubble(isFormed: landed)) }
+        }
+        // O texto parte de onde estava escrito; o balão se forma no caminho.
+        .visualEffect { [from, landed] content, place in
+            let home = place.frame(in: .global)
+            let start = from.map { CGSize(width: $0.minX + 35 - home.minX, height: $0.minY + 5 - home.minY) } ?? .zero
+            return content.offset(landed ? .zero : start)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.leading, 60)
+        .onAppear { withAnimation(.flow) { landed = true } }
     }
 }
 
 /// O que a pessoa disse, à direita.
 struct Bubble: ViewModifier {
+    var isFormed = true
+
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
             .background(
-                .soft, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 6, topTrailingRadius: 22))
+                Color.soft.opacity(isFormed ? 1 : 0),
+                in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 6, topTrailingRadius: 22))
     }
 }
 
 private struct AnswerText: View {
     let text: String
+    /// As letras que já estavam na tela. `nil` mostra tudo de uma vez.
+    let from: Int?
+    var isArriving = false
+    @State private var settled = false
 
     var body: some View {
-        Text(styled).textSelection(.enabled).padding(.horizontal, 4)
+        Group {
+            if let from, isArriving || !settled {
+                ArrivingText(Text(styled), count: text.unicodeScalars.count, from: from)
+                    .task {
+                        guard !isArriving, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                        settled = true
+                    }
+            } else {
+                // A seleção só entra com o texto pronto: ela e o surgir das letras não convivem.
+                Text(styled).textSelection(.enabled)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4)
     }
 
     /// Só negrito e itálico: um link numa resposta poderia levar a qualquer lugar.

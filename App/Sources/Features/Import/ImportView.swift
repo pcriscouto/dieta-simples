@@ -22,13 +22,15 @@ struct ImportView: View {
     @State private var isCorrecting = false
     /// Feita na Conversa: voltar leva para lá.
     private let isFromChat: Bool
+    private let startsWithCreation: Bool
     let onUse: () -> Void
 
     /// - Parameter reading: a dieta já pronta para conferir.
-    init(reading: DietReading? = nil, onUse: @escaping () -> Void) {
+    init(reading: DietReading? = nil, creating: Bool = false, onUse: @escaping () -> Void) {
         self.onUse = onUse
         isFromChat = reading != nil
-        _stage = State(initialValue: reading.map { .review($0.diet, notes: $0.notes) } ?? .start)
+        startsWithCreation = creating
+        _stage = State(initialValue: reading.map { .review($0.diet, notes: $0.notes) } ?? (creating ? .create : .start))
     }
 
     private enum Stage {
@@ -66,7 +68,7 @@ struct ImportView: View {
 
     @ViewBuilder private var closeButton: some View {
         // Lendo, a saída é o "Cancelar"; em outra IA e nas perguntas, volta para o começo.
-        let isBack = switch stage { case .otherAI, .create: true; default: false }
+        let isBack = switch stage { case .otherAI: true; case .create: !startsWithCreation; default: false }
         let isReading = if case .reading = stage { true } else { false }
         Button { if isBack { go(.start) } else { dismiss() } } label: {
             Image(systemName: isBack ? "chevron.left" : "xmark").font(.title3.weight(.semibold))

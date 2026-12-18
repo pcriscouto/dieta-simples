@@ -36,6 +36,19 @@ public struct DayLog: Codable, Equatable, Sendable {
     public var doses: [Planned<DoseSlot>] = []
     /// Opção trocada só neste dia: `Meal.ID` → posição.
     public var choices: [Meal.ID: Int] = [:]
+    /// Pratos avulsos da Conversa, sem alterar a lista permanente de opções.
+    struct Special: Codable, Equatable, Sendable {
+        let plan: DayPlan.ID
+        var dish: MealOption
+    }
+    var specials: [Meal.ID: Special]?
+
+    mutating func setSpecial(_ special: Special?, for meal: Meal.ID) {
+        var values = specials ?? [:]
+        values[meal] = special
+        specials = values.isEmpty ? nil : values
+    }
+
     /// Cardápio trocado só neste dia.
     public var planID: DayPlan.ID?
     /// `nil` nos arquivos de antes das comidas fora do plano, e enquanto não há nenhuma.

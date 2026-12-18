@@ -28,6 +28,23 @@ final class StorageTests {
         #expect(try file.load() == .diary(diary))
     }
 
+    @Test func temporaryDishSurvivesReloadOnlyOnItsDay() throws {
+        var diary = Diary()
+        diary.use(.example, today: today)
+        let overview = try #require(diary.overview(of: today))
+        let meal = try #require(overview.meals.first)
+        let place = OptionIdea.Place(plan: overview.plan.id, meal: meal.meal.id)
+        let dish = MealOption(name: "Atum", items: [FoodPortion(name: "Atum", amount: Amount("100 g"), kcal: 120, proteinG: 25)])
+        let proposal = try #require(DishProposal(diary, place: place, dish: dish, today: today))
+        try #require(diary.use(proposal, as: .once, today: today) != nil)
+        try file.save(diary)
+        guard case .diary(let loaded) = try file.load() else { Issue.record("Não abriu"); return }
+        #expect(loaded.overview(of: today)?.meals.first?.option == dish)
+        #expect(loaded.diet == Diet.example)
+        let tomorrow = CalendarDay(Date(timeIntervalSince1970: 1_797_086_400), calendar: .current)
+        #expect(loaded.overview(of: tomorrow)?.meals.first?.option != dish)
+    }
+
     /// Um arquivo gravado pela primeira versão do app. Se este teste quebrar, quem já usa o app perde a dieta:
     /// converta o formato antigo em `DiaryFile.load` em vez de regravar o arquivo de teste.
     @Test func opensFilesFromTheFirstVersion() throws {

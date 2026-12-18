@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dieta Simples · Ditado</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152e25;--muted:#536b60;--green:#106246;--card:#fff;--paper:#f6f8f3;--mint:#e3eee5;--line:#193f2a17;--accent:#106246;--shadow:0 10px 34px #2345310c,0 2px 5px #23453106}
+body{margin:0;font:16px/1.44 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 80% 78%,#c9e3d3,transparent 58%),radial-gradient(ellipse at 13% 18%,#fffae9,transparent 60%),#eff4ea}
+main{min-height:100svh;display:grid;grid-template-columns:minmax(300px,360px) 394px;gap:clamp(44px,10vw,155px);align-items:center;justify-content:center;padding:28px 18px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,textarea{font:inherit;color:inherit}button{min-height:44px;min-width:44px;background:transparent;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:580;padding:0;border-radius:40px;transition:background .2s,transform .2s}button:hover{background:var(--mint)}button:active{transform:scale(.96)}button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.brand,.line,header,.controls,.meta,.choice,.note{display:flex;align-items:center}
+.brand{gap:10px;font-weight:690;letter-spacing:-.6px;font-size:20px}.mark{background:var(--green);color:white;border-radius:50%;display:grid;place-items:center;width:36px;height:36px}
+.brand small{font-size:12px;letter-spacing:.2px;font-weight:520;border-left:1px solid var(--line);margin-left:5px;padding-left:15px}
+h1{font-size:57px;line-height:1.01;letter-spacing:-3px;font-weight:660;margin:40px 0 20px}em{color:var(--accent);font:italic 1.08em/1.08 Georgia,serif}
+p,small,.note{color:var(--muted)}aside p{font-size:18px;line-height:1.5;margin:0 0 32px;max-width:320px}
+nav{display:grid;gap:5px;margin:0 -12px 22px}.choice{font-size:16px;border-radius:20px;gap:15px;padding:11px 15px;text-align:left;justify-content:flex-start}.choice span{flex:1}.choice .round{background:var(--card);display:grid;place-items:center;border-radius:50%;width:38px;height:38px;color:var(--accent)}
+.choice[aria-pressed=true]{box-shadow:var(--shadow);background:var(--card)}.choice[aria-pressed=true] .round{background:var(--green);color:white}.choice>svg:last-child{color:var(--muted);width:17px}
+.note{gap:8px;font-size:13px}.note svg{width:16px}.note span{display:flex}.controls:has(#discard[hidden]):has(#send[hidden]){justify-content:flex-end}
+article{display:flex;flex-direction:column;gap:20px;border:5px solid var(--card);border-radius:49px;padding:22px 16px 12px;min-height:720px;background:linear-gradient(160deg,var(--card),transparent 36%),var(--paper);box-shadow:0 32px 85px #1a432c22,0 3px 9px #1738260b}
+header,.controls,.line{justify-content:space-between}header{padding:0 6px}header strong{font-size:28px;font-weight:670;letter-spacing:-1.3px}header button{background:var(--card);box-shadow:var(--shadow)}
+#thread,#history{display:grid;gap:16px}#history:empty{display:none}.bubble{justify-self:end;background:var(--mint);padding:12px 17px;border-radius:23px 23px 6px 23px;max-width:89%;overflow-wrap:anywhere;white-space:pre-wrap}
+.reply{font-size:17px;letter-spacing:-.24px;padding:0 6px;text-wrap:pretty}
+.meal{position:relative;isolation:isolate;border-radius:26px;background:linear-gradient(105deg,var(--card) 30%,var(--mint));box-shadow:var(--shadow);overflow:hidden;padding:24px 17px;min-height:160px;display:grid;align-content:center;gap:6px}
+.meal img{position:absolute;right:-17px;top:50%;transform:translateY(-50%);width:46%;border-radius:50%;box-shadow:0 7px 18px #26342136;z-index:-1}
+.meal strong{max-width:57%;font-size:21px;letter-spacing:-.65px;line-height:1.13}.meal small{font-weight:560;color:var(--accent)}.meal .detail{font-size:14px;color:var(--muted)}
+footer{margin-top:auto}section{background:var(--card);border-radius:29px;box-shadow:var(--shadow);padding:17px;border:1px solid var(--line);transition:box-shadow .3s}section.active{box-shadow:0 0 0 3px #97d4a828,0 12px 32px #11603510}
+.meta{gap:7px;font-size:14px;font-weight:600;color:var(--accent)}.active .meta:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #74bf911c;margin:0 4px}
+.wave{display:flex;align-items:center;height:24px;gap:2px;mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent)}.wave i{background:var(--accent);height:var(--h);width:2px;border-radius:3px;animation:level .75s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes level{to{transform:scaleY(.26)}}
+textarea{display:block;border:none;background:transparent;resize:none;width:100%;font-size:19px;line-height:1.38;letter-spacing:-.3px;min-height:55px;padding:0;margin:14px 0 16px;caret-color:var(--accent);border-radius:5px}
+.controls{border-top:1px solid var(--line);padding-top:11px;font-size:15px}.controls button{padding:0 10px;color:var(--muted)}.controls .primary{background:var(--green);color:white;padding:0 19px}.controls .primary:hover{background:#094d35}#help{font-size:13px;display:block;text-align:center;margin:12px 0 3px}
+@media(max-width:805px){main{grid-template-columns:minmax(0,394px);padding:10px;gap:10px}aside p,h1,.brand,.choice .round,.choice>svg{display:none}nav{display:flex;margin:0 0 5px;justify-content:center}.choice{font-size:14px;padding:7px 10px;text-align:center}.note{justify-content:center;font-size:12px}article{min-height:calc(100svh - 108px);padding:12px;gap:14px;border-radius:32px;border-width:2px}.meal{min-height:135px;padding:15px}textarea{font-size:17px}section{padding:13px}#thread{gap:12px}.wave{max-width:38%}article,aside,.choice{min-width:0}.note{text-align:center}.meal .detail{max-width:58%}.controls button{padding:0 6px}.controls .primary{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-color-scheme:dark){:root{--card:#1f362c;--ink:#f4f9ee;--muted:#b8cdc1;--paper:#11241c;--mint:#2d483a;--line:#ffffff1c;--accent:#9fe3b7}body{background:radial-gradient(ellipse at 70% 40%,#224435,#0c1914)}}
+</style>
+<main>
+<aside>
+<div class="brand"><span class="mark" data-icon="leaf"></span>Dieta Simples <small>Prévia do ditado</small></div>
+<h1>Você fala.<br><em>O texto surge.</em></h1>
+<p>Dite no seu ritmo. Revise cada palavra e envie quando quiser.</p>
+<nav aria-label="Exemplos de ditado"><button class="choice"><i class="round" data-icon="swap"></i><span>Trocar o almoço</span></button><button class="choice"><i class="round" data-icon="cup"></i><span>Registrar o café</span></button><button class="choice"><i class="round" data-icon="chart"></i><span>Rever o dia</span></button></nav>
+<div class="note"><span data-icon="lock"></span>Simulação sem acesso ao microfone ou ao diário.</div>
+</aside>
+<article>
+<header><strong>Conversa</strong><button id="restart" title="Recomeçar exemplo" aria-label="Recomeçar exemplo" data-icon="restart"></button></header>
+<div id="thread">
+<div class="bubble" id="question"></div>
+<div class="reply" id="answer"></div>
+<div class="meal"><img alt=""><small id="meal"></small><strong id="dish"></strong><span class="detail"></span></div>
+</div>
+<div id="history"></div>
+<footer><section>
+<div class="line"><div class="meta" id="status" role="status"></div><div class="wave" aria-hidden="true"></div></div>
+<textarea aria-label="Mensagem" rows="2" placeholder="Pergunte ou peça"></textarea>
+<div class="controls"><button id="discard" aria-label="Cancelar ditado">Cancelar</button><button id="mic">Ditar</button><button id="send" class="primary">Enviar</button></div>
+</section><small id="help"></small></footer>
+</article></main>
+<script>
+const $=s=>document.querySelector(s)
+const icons={
+ leaf:'M5 19C1 7 13 7 20 3c1 12-2 18-12 16M4 22l11-12',
+ swap:'M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4',
+ cup:'M3 9h14v5q0 6-6 6H9q-6 0-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2',
+ chart:'M4 20v-6h3v6zM11 20V9h3v11zM18 20V4h3v16z',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+ restart:'M3 5v6h6M3 11a9 9 0 1 1 2 7',
+ play:'M8 5l10 7-10 7z',
+ check:'M5 12l5 5L20 7',
+ up:'M12 20V4m-7 7 7-7 7 7',
+ mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'
+}
+const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+const scenes=[
+ ['O que tenho para o almoço?','Hoje tem frango com arroz. Quer experimentar outra combinação?','Almoço · 12h30','Frango com arroz','610 kcal · 58 g de proteína','frango-com-arroz','Quero trocar o frango por carne só no almoço de hoje.'],
+ ['Qual é o café de hoje?','O cardápio sugere ovos com pão. O que você comeu?','Café da manhã · 8h30','Ovos com pão','410 kcal no cardápio','ovos-com-pao','Comi dois ovos e uma fatia de pão às oito.'],
+ ['O que eu comi ontem?','O almoço foi a refeição com mais calorias. Quer ver a distribuição do dia?','Ontem · Almoço','Frango com arroz','610 de 1.670 kcal','frango-com-arroz','Quero ver as calorias de ontem por refeição.']
+]
+const field=$('textarea'),buttons=[...document.querySelectorAll('nav button')]
+const drafts=scenes.map(()=>({text:'',sent:[]}))
+let index=0,timer=null,previous=''
+for(let n=0;n<34;n++){
+ const bar=document.createElement('i')
+ bar.style.setProperty('--h',4+18*Math.abs(Math.sin(n*.52)*Math.cos(n*.17))+'px')
+ bar.style.setProperty('--d',-n*.17+'s')
+ $('.wave').append(bar)
+}
+function resize(){
+ field.style.height='auto'
+ field.style.height=Math.min(field.scrollHeight+2,165)+'px'
+}
+function update(){
+ const active=timer!==null,ready=!!field.value.trim()
+ field.readOnly=active
+ $('section').classList.toggle('active',active)
+ $('#status').textContent=active?'Transcrevendo':ready?'Seu rascunho':'Mensagem'
+ $('.wave').hidden=$('#discard').hidden=!active
+ $('#send').hidden=active||!ready
+ $('#send').innerHTML='Enviar'+icon('up')
+ $('#mic').innerHTML=active?icon('check')+'Concluir':icon('mic')+(ready?'Ditar mais':'Ditar')
+ $('#mic').classList.toggle('primary',active||!ready)
+ $('#help').textContent=active?'Concluir mantém o texto aqui para revisão.':ready?'Toque no texto para editar antes de enviar.':'Toque em Ditar para simular sua fala.'
+ resize()
+}
+function stop(){clearTimeout(timer);timer=null;update()}
+function begin(){
+ if(timer!==null){stop();return}
+ previous=field.value
+ const additions=['Prefiro carne grelhada.', 'Também tomei café sem açúcar.', 'Mostre também a proteína.']
+ const words=(previous.trim()?additions[index]:scenes[index][6]).split(' ')
+ let part=0
+ const tick=()=>{
+  const word=words[part++]
+  field.value+=(field.value&&!/\s$/.test(field.value)?' ':'')+word
+  resize();field.scrollTop=field.scrollHeight
+  timer=part===words.length?setTimeout(stop,950):setTimeout(tick,word.length>5?640:405)
+ }
+ tick();update()
+}
+$('#mic').onclick=begin
+$('#discard').onclick=()=>{field.value=previous;stop()}
+field.oninput=update
+function historyView(){
+ $('#history').replaceChildren()
+ for(const text of drafts[index].sent){
+  const bubble=document.createElement('div')
+  bubble.className='bubble';bubble.textContent=text
+  $('#history').append(bubble)
+ }
+}
+$('#send').onclick=()=>{
+ if(timer!==null||!field.value.trim())return
+ drafts[index].sent.push(field.value)
+ historyView();field.value='';update()
+ $('#help').textContent='Envio simulado. A resposta viria por escrito.'
+}
+function select(i){
+ stop();drafts[index].text=field.value
+ index=i
+ const [question,answer,meal,dish,detail,photo]=scenes[i]
+ $('#question').textContent=question;$('#answer').textContent=answer
+ $('#meal').textContent=meal;$('#dish').textContent=dish;$('.detail').textContent=detail
+ $('img').src='../App/Resources/Assets.xcassets/prato-'+photo+'.imageset/'+photo+'.jpg'
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===index))
+ field.value=drafts[i].text;historyView();update()
+ if(!field.value&&!drafts[i].sent.length)begin()
+}
+$('#restart').onclick=()=>{field.value='';drafts[index].sent=[];select(index)}
+buttons.forEach((b,i)=>{b.insertAdjacentHTML('beforeend',icon('play'));b.onclick=()=>select(i)})
+select(0)
+</script></html>

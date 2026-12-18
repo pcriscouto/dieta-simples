@@ -6,6 +6,7 @@ struct MenuCard: View {
     let plan: DayPlan
     /// `nil` mostra o dia inteiro.
     let meal: Meal?
+    @State private var showList = false
 
     private struct Row: Identifiable {
         let id: String
@@ -31,6 +32,22 @@ struct MenuCard: View {
     }
 
     var body: some View {
+        if let meal {
+            VStack {
+                if showList {
+                    list
+                } else {
+                    DishGallery(plan: plan, meal: meal)
+                }
+                Button(showList ? "Explorar pratos" : "Ver em lista") { showList.toggle() }
+                    .font(.subheadline.bold()).frame(minHeight: 44)
+            }
+        } else {
+            list
+        }
+    }
+
+    private var list: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(meal?.name ?? plan.name).display(.headline).accessibilityAddTraits(.isHeader)

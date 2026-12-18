@@ -45,6 +45,15 @@ extension Diary {
 public struct MenuEdit: Equatable, Sendable {
     let before: [DayPlan]
     let after: [DayPlan]
+    var selection: Selection?
+    struct Selection: Equatable, Sendable {
+        let day: CalendarDay
+        let meal: Meal.ID
+        let previous: DayLog.Special?
+        let current: DayLog.Special?
+        let oldIndex: Int?
+        let newIndex: Int?
+    }
 }
 
 /// O que muda de um prato para outro.
@@ -88,27 +97,59 @@ extension Diary {
         return overview.meals.contains { $0.meal.id == change.before.id && !$0.isSettled }
     }
 
-    /// Serve um prato só hoje: ele entra como mais uma opção da refeição, e o de sempre continua o mesmo.
+    /// A escolha só aparece no registro de hoje.
     public mutating func serveOnce(_ change: MealChange, today: CalendarDay) -> MenuEdit? {
-        guard canServeOnce(change, today: today), let dish = change.dish?.new else { return nil }
-        let meal = change.before
-        return edit([change.plan]) { diary in
-            let after = Meal(
-                id: meal.id, type: meal.type, name: meal.name, minutes: meal.minutes, days: meal.days,
-                options: meal.options + [dish], preferredIndex: meal.preferredIndex)
-            diary.save(after, in: change.plan, today: today)
-            if let entry = diary.overview(of: today)?.meals.first(where: { $0.meal.id == meal.id }) {
-                diary.choose(option: after.options.count - 1, for: entry, on: today)
+        guard canServeOnce(change, today: today), let dish = change.dish?.new,
+            let proposal = DishProposal(self, place: .init(plan: change.plan, meal: change.before.id), dish: dish, today: today)
+        else { return nil }
+        return use(proposal, as: .once, today: today)
+    }
+
+    public func canUndo(_ edit: MenuEdit, today: CalendarDay? = nil) -> Bool {
+        guard edit.after.allSatisfy({ diet?.plan($0.id) == $0 }) else { return false }
+        guard let selection = edit.selection else { return true }
+        if let today, today != selection.day { return false }
+        let log = logs[selection.day.key]
+        return log?.specials?[selection.meal] == selection.current && log?.choices[selection.meal] == selection.newIndex
+            && overview(of: selection.day)?.meals.contains { $0.meal.id == selection.meal && !$0.isSettled } == true
+    }
+
+    public mutating func undo(_ edit: MenuEdit, today: CalendarDay) {
+        guard canUndo(edit, today: today) else { return }
+        for plan in edit.before where diet?.plan(plan.id) != plan { replace(plan, today: today) }
+        if let selection = edit.selection {
+            log(selection.day) {
+                $0.setSpecial(selection.previous, for: selection.meal)
+                $0.choices[selection.meal] = selection.oldIndex
             }
         }
     }
 
-    /// Outra mudança no mesmo cardápio impede de desfazer: ela se perderia junto.
-    public func canUndo(_ edit: MenuEdit) -> Bool { edit.after.allSatisfy { diet?.plan($0.id) == $0 } }
-
-    public mutating func undo(_ edit: MenuEdit, today: CalendarDay) {
-        guard canUndo(edit) else { return }
-        for plan in edit.before { replace(plan, today: today) }
+    public mutating func use(_ proposal: DishProposal, as action: DishProposal.Action, today: CalendarDay) -> MenuEdit? {
+        guard proposal == DishProposal(self, place: proposal.place, dish: proposal.dish, today: today),
+            proposal.actions.contains(action) else { return nil }
+        let place = proposal.place
+        let before = logs[today.key]
+        var result = edit([place.plan]) { diary in
+            if action == .once {
+                diary.log(today) {
+                    $0.setSpecial(.init(plan: place.plan, dish: proposal.dish), for: place.meal)
+                    $0.choices[place.meal] = nil
+                }
+            } else {
+                diary.add(OptionIdea(places: [place], dish: proposal.dish), today: today)
+                if action == .usual, let meal = diary.diet?.plan(place.plan)?.meals.first(where: { $0.id == place.meal }),
+                    let index = meal.options.firstIndex(of: proposal.dish) {
+                    diary.prefer(option: index, meal: place.meal, plan: place.plan, today: today)
+                }
+            }
+        }
+        if proposal.open {
+            result.selection = .init(day: today, meal: place.meal, previous: before?.specials?[place.meal],
+                                     current: logs[today.key]?.specials?[place.meal], oldIndex: before?.choices[place.meal],
+                                     newIndex: logs[today.key]?.choices[place.meal])
+        }
+        return result
     }
 
     private mutating func edit(_ plans: [DayPlan.ID], _ change: (inout Diary) -> Void) -> MenuEdit {

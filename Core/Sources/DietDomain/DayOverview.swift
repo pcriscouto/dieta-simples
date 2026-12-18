@@ -109,7 +109,17 @@ public struct DayOverview: Equatable, Sendable {
 
         self.plan = plan
         var meals = planned.enumerated().map { index, item in
-            let (slot, meal) = item
+            let slot = item.slot
+            var meal = item.meal
+            var temporary: Int?
+            if let special = log.specials?[meal.id], special.plan == plan.id {
+                if let existing = meal.options.firstIndex(of: special.dish) {
+                    temporary = existing
+                } else {
+                    temporary = meal.options.count
+                    meal = meal.with(options: meal.options + [special.dish], preferredIndex: meal.preferredIndex)
+                }
+            }
             let mark = settled[index].map { log.meals[$0] }
             // Trocar o preferido depois de comer não muda o que foi comido.
             let had = mark?.eaten.flatMap { eaten in
@@ -118,7 +128,7 @@ public struct DayOverview: Equatable, Sendable {
             let chosen = log.choices[meal.id].flatMap { meal.options.indices.contains($0) ? $0 : nil }
             return MealEntry(
                 slot: slot, planned: mark?.planned ?? Planned(slot, at: meal.minutes), meal: meal,
-                optionIndex: had ?? chosen ?? meal.preferredIndex, eaten: mark?.eaten,
+                optionIndex: had ?? temporary ?? chosen ?? meal.preferredIndex, eaten: mark?.eaten,
                 isSkipped: mark.map { $0.eaten == nil } ?? false, minutes: mark?.minutes ?? meal.minutes, vitamins: byMeal[slot] ?? [])
         }
         let gathered = DayLog.gather(log.extras, around: meals.filter(\.isEaten).map { ($0.id, $0.minutes) })

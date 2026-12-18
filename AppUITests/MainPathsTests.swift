@@ -394,16 +394,20 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Fechar"])
 
         tap(app.buttons["Conversa"])
-        tap(app.buttons["Falar"])
+        tap(app.buttons["Ditar"])
         let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'tapioca com queijo'")).firstMatch
         XCTAssertTrue(heard.waitForExistence(timeout: 40))
+        tap(app.buttons["Concluir"])
+        expect(app.buttons["Enviar"])
+        XCTAssertFalse(app.staticTexts["Você está indo bem. Falta pouco para a meta."].exists)
+        tap(app.buttons["Enviar"])
         XCTAssertTrue(app.staticTexts["Você está indo bem. Falta pouco para a meta."].waitForExistence(timeout: 20))
-        // Um toque numa resposta pronta entra na conversa por voz.
+        // O texto revisado segue a conversa habitual.
         tap(app.buttons["Quanto falta?"])
         XCTAssertTrue(app.staticTexts["Faltam 300 calorias."].firstMatch.waitForExistence(timeout: 20))
-        // Começar outra conversa também encerra a voz.
+
         tap(app.buttons["Nova conversa"])
-        expect(app.buttons["Falar"])
+        expect(app.buttons["Ditar"])
         expect(button(app, "Contar o que comi"))
         XCTAssertFalse(app.buttons["Nova conversa"].exists)
     }
@@ -526,6 +530,60 @@ final class MainPathsTests: XCTestCase {
         expect(button(app, "Almoço, 12:30, Frango com arroz"))
     }
 
+    @MainActor func testExploringFromChatAndMakingANewDefault() {
+        let app = openConnected(answer: "Resposta inesperada")
+        tap(app.buttons["Conversa"])
+        tap(app.buttons["Criar uma dieta"])
+        expect(app.buttons["Perder gordura"])
+        tap(app.buttons["Fechar"])
+        tap(app.buttons["Explorar pratos"])
+        tap(app.buttons["Próximo prato"])
+        tap(app.buttons["Ver ingredientes e porções"])
+        tap(app.buttons["Ocultar ingredientes"])
+        tap(app.buttons["Comparar com o meu prato"])
+        tap(app.buttons["Tornar o prato de sempre"])
+        tap(app.buttons["Confirmar prato de sempre"])
+        expect(app.buttons["Desfazer: Mingau de aveia"])
+        tap(app.buttons["Fechar"])
+        tap(app.buttons["Hoje"])
+        expect(button(app, "Café da manhã, "))
+        expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mingau de aveia'")).firstMatch)
+        XCTAssertFalse(app.staticTexts["Resposta inesperada"].exists)
+    }
+
+    @MainActor func testConversationStartsWithTheCurrentMeal() {
+        let app = openConnected(answer: "Resposta inesperada")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Comi, 410 kcal"])
+        tap(app.buttons["Agora não"])
+        tap(app.buttons["Conversa"])
+        let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Frango com arroz' AND label CONTAINS 'Ver opções'")).firstMatch
+        expect(lunch)
+        expect(button(app, "Qual opção de almoço tem mais proteína?"))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+        tap(lunch)
+        expect(app.staticTexts["Frango com arroz"])
+        tap(app.buttons["Próximo prato"])
+        expect(app.staticTexts["Carne com batata-doce"])
+        let gallery = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        gallery.lifetime = .keepAlways
+        add(gallery)
+        tap(app.buttons["Comparar com o meu prato"])
+        expect(app.buttons["Confirmar troca de hoje"])
+        let comparison = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        comparison.lifetime = .keepAlways
+        add(comparison)
+        tap(app.buttons["Confirmar troca de hoje"])
+        tap(app.buttons["Desfazer: Carne com batata-doce"])
+        tap(app.buttons["Fechar"])
+        tap(button(app, "Hoje, Ver resumo"))
+        expect(app.buttons["Calorias"])
+        XCTAssertEqual(app.buttons["Calorias"].value as? String, "410 kcal de 1.810 kcal")
+        XCTAssertFalse(app.staticTexts["Resposta inesperada"].exists)
+    }
+
     @MainActor func testExploringYesterdayWithoutAChatGPTCard() {
         func capture() {
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -596,6 +654,8 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Quarta, dia 16"])
         expect(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kcal, hoje'")).firstMatch)
         tap(app.buttons["O que tem no almoço?"])
+        expect(app.staticTexts["Frango com arroz"])
+        tap(app.buttons["Ver em lista"])
         expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Frango com arroz' AND label CONTAINS 'kcal'")).firstMatch)
     }
 
@@ -636,11 +696,18 @@ final class MainPathsTests: XCTestCase {
         tap(button(app, "Ter mais opções"))
         app.typeText("almoço")
         tap(app.buttons["Enviar"])
-        tap(app.buttons["Adicionar às opções: Abacate puro"])
+        func saveOption() {
+            tap(app.buttons["Comparar com o meu prato"])
+            tap(app.buttons["Adicionar às opções"])
+            tap(app.buttons["Confirmar adição"])
+        }
+        saveOption()
         expect(app.buttons["Desfazer: Abacate puro"])
-        tap(app.buttons["Adicionar às opções: Coxinha"])
+        tap(app.buttons["Próximo prato"])
+        expect(app.staticTexts["Coxinha"])
+        saveOption()
         tap(app.buttons["Desfazer: Coxinha"])
-        expect(app.buttons["Adicionar às opções: Coxinha"])
+        expect(app.buttons["Comparar com o meu prato"])
 
         // O prato de sempre continua, e o novo aparece ao lado dele.
         tap(app.buttons["Hoje"])
@@ -665,22 +732,60 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'de carboidrato'")).firstMatch)
     }
 
-    /// Do que foi dito ao que está em Hoje, sem tocar no cartão.
-    @MainActor func testConfirmingWhatWasEatenBySpeaking() {
+    @MainActor func testDictationNeverConfirmsOrSendsOnSilence() {
         let app = openConnected(answer: """
             ```app
             {"ate":[{"dish":{"name":"Ovos com pão francês","items":[{"food":"Ovo cozido","quantity":2,"unit":"ovos","kcal":156,"proteinG":12},
              {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
             ```
-            """, speech: "Comi dois ovos e um pão francês\n---\nTrês ovos\n---\nPode")
+            """, speech: "Comi dois ovos e um pão francês\n---\nPode confirmar")
         tap(app.buttons["Conversa"])
-        tap(app.buttons["Falar"])
-        XCTAssertTrue(app.buttons["Comi: Ovos com pão francês"].waitForExistence(timeout: 40))
-        // "Três ovos" muda o cartão, e "Pode" registra e fecha a voz.
-        XCTAssertTrue(app.staticTexts["Em Hoje, 09:00"].waitForExistence(timeout: 60))
-        expect(app.descendants(matching: .any)["3 ovos"].firstMatch)
-        expect(app.buttons["Falar"])
-        XCTAssertFalse(app.buttons["Encerrar a conversa por voz"].exists)
+        tap(app.buttons["Ditar"])
+        expect(app.descendants(matching: .any)["Transcrevendo"].firstMatch)
+        expect(app.staticTexts["Comi dois ovos e um pão francês"])
+        let conclude = app.buttons["Concluir"].frame
+        let tab = app.buttons["Conversa"].frame
+        let live = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        live.lifetime = .keepAlways
+        add(live)
+        expect(app.buttons["Enviar"])
+        XCTAssertFalse(app.buttons["Comi: Ovos com pão francês"].exists)
+        expect(app.buttons["Enviar"])
+        XCTAssertEqual(app.buttons["Enviar"].frame.midY, conclude.midY, accuracy: 2)
+        XCTAssertEqual(app.buttons["Conversa"].frame.midY, tab.midY, accuracy: 2)
+        let ready = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        ready.lifetime = .keepAlways
+        add(ready)
+        tap(app.buttons["Enviar"])
+        expect(app.buttons["Comi: Ovos com pão francês"])
+        tap(app.buttons["Ditar"])
+        expect(app.staticTexts["Pode confirmar"])
+        expect(app.buttons["Enviar"])
+        expect(app.buttons["Comi: Ovos com pão francês"])
+        XCTAssertFalse(app.staticTexts["Em Hoje, 09:00"].exists)
+        let review = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        review.lifetime = .keepAlways
+        add(review)
+    }
+
+    @MainActor func testCancelAndAppendDictation() {
+        let app = openConnected(answer: "Recebi a mensagem.", speech: "um pão\n---\ndois ovos")
+        tap(app.buttons["Conversa"])
+        tap(button(app, "Contar o que comi"))
+        tap(app.buttons["Ditar mais"])
+        expect(app.staticTexts["Comi um pão"])
+        tap(app.buttons["Cancelar ditado"])
+        tap(app.buttons["Ditar mais"])
+        expect(app.staticTexts["Comi dois ovos"])
+        tap(app.buttons["Concluir"])
+        expect(app.buttons["Enviar"])
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Comi dois ovos'")).firstMatch
+        tap(field)
+        app.typeText(" hoje")
+        XCTAssertFalse(app.staticTexts["Recebi a mensagem."].exists)
+        tap(app.buttons["Enviar"])
+        expect(app.staticTexts["Recebi a mensagem."])
+        expect(app.staticTexts["Comi dois ovos hoje"])
     }
 
     /// A internet cai no meio: dá para usar outra aba, voltar e continuar de onde parou.
@@ -698,7 +803,7 @@ final class MainPathsTests: XCTestCase {
             \(whole)
             """)
         tap(app.buttons["Conversa"])
-        tap(button(app, "Trocar um prato"))
+        tap(button(app, "Trocar uma refeição"))
         app.typeText("o lanche")
         tap(app.buttons["Enviar"])
         tap(app.buttons["Montar a dieta nova"])
@@ -721,7 +826,7 @@ final class MainPathsTests: XCTestCase {
             \(diet())
             """)
         tap(app.buttons["Conversa"])
-        tap(button(app, "Trocar um prato"))
+        tap(button(app, "Trocar uma refeição"))
         app.typeText("o lanche")
         tap(app.buttons["Enviar"])
         tap(app.buttons["Montar a dieta nova"])

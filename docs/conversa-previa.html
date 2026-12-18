@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversa · Prévia de comparações e porções</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#17231b;font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}main{max-width:900px;margin:6vh auto;padding:0 20px 40px}h1,h2,p{margin:0}h1{letter-spacing:-1.4px;font-size:36px}h2{font-size:23px;letter-spacing:-.6px}small,.meta{color:#59665b;font-size:14px}section{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}article{min-width:0}.bubble{background:#e5eae1;border-radius:20px 20px 5px 20px;width:fit-content;margin:0 0 16px auto;padding:11px 16px}.card{border-radius:26px;background:white;overflow:hidden}.pad{padding:20px}button{min-height:44px;font:inherit;cursor:pointer;border:0;border-radius:24px;background:#e8efe9;color:#1e6b43;font-weight:600}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #14587f}button[aria-pressed=true],.hero{background:#1e6b43;color:white}.hero{position:relative;padding:23px 38% 23px 20px;overflow:hidden;min-height:148px}.hero img{position:absolute;width:42%;aspect-ratio:1;border-radius:100%;right:-6%;top:50%;transform:translateY(-50%);box-shadow:0 6px 20px #0004}.hero p{font-size:14px;margin-top:6px}.row,nav{display:flex;align-items:center;gap:8px;justify-content:space-between}nav{margin:18px 0;flex-wrap:wrap}nav button{font-size:14px;flex:1;padding:0 12px}.big{font-size:32px;font-weight:700;letter-spacing:-1px;color:#1e6b43}.label{margin-top:16px;font-size:15px}.track{height:10px;background:#edf0ea;border-radius:9px;margin:8px 0;overflow:hidden}.track i{display:block;height:100%;background:#1e6b43;border-radius:9px}.prior i{background:#8c9b90}.note{font-size:14px;color:#42574a;margin-top:16px}.step button{width:44px;font-size:23px}.stat{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:center;padding:13px 0;border-bottom:1px solid #e6eae4;font-variant-numeric:tabular-nums;font-size:15px}.stat>*:not(:first-child){text-align:right}.stat strong{color:#1e6b43}.step{margin-bottom:10px}.reset{width:100%;margin-top:16px}.foot{margin-top:22px;font-size:14px;color:#59665b}@media(max-width:760px){section{grid-template-columns:1fr;gap:30px}main{max-width:460px;margin-top:24px}}@media(max-width:355px){.stat{font-size:13px}.pad{padding:14px}.hero img{width:36%}}
+</style>
+<main>
+<small>DIETA SIMPLES · ESTUDO DE INTERAÇÃO</small>
+<h1>Conversa</h1>
+<p class="meta">Prévia com dados ilustrativos. Experimente as medidas e porções.</p>
+<section>
+<article>
+<p class="bubble">Como foi minha semana?</p>
+<div class="card pad">
+<h2>Duas semanas</h2>
+<p class="meta">Médias por dia com registro completo</p>
+<nav aria-label="Medida comparada">
+<button aria-pressed="true">Proteína</button><button aria-pressed="false">Calorias</button><button aria-pressed="false">Água</button>
+</nav>
+<div aria-live="polite">
+<p class="big" id="delta"></p>
+<p id="caption"></p>
+<div class="row label"><b>10 a 16 dez.</b><strong id="now"></strong></div>
+<div class="track"><i id="newbar"></i></div><small>6 dias completos</small>
+<div class="row label"><b>3 a 9 dez.</b><strong id="before"></strong></div>
+<div class="track prior"><i id="oldbar"></i></div><small>5 dias completos</small>
+</div>
+<p class="note">Os três dias incompletos ficaram fora das médias. Hoje ainda está em andamento.</p>
+</div>
+</article>
+<article>
+<p class="bubble">E se eu comer este prato?</p>
+<div class="card">
+<div class="hero"><h2>Frango com arroz</h2><p id="estimate"></p>
+<img alt="" src="../App/Resources/Assets.xcassets/prato-frango-com-arroz.imageset/frango-com-arroz.jpg"></div>
+<div class="pad">
+<div class="row step"><button id="less" aria-label="Diminuir meia porção">−</button><b id="portion"></b><button id="more" aria-label="Aumentar meia porção">+</button></div>
+<div class="stat"><small>Medida</small><small>Agora</small><small>Com o prato</small></div>
+<div id="totals" aria-live="polite"></div>
+<p class="note" id="goal"></p>
+<button class="reset" id="reset">Voltar a uma porção</button>
+</div></div>
+</article>
+</section>
+<p class="foot">Esta prévia funciona localmente. As alterações não são gravadas e não afetam o aplicativo.</p>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const number = n => n.toLocaleString('pt-BR', {maximumFractionDigits: 2})
+const tabs = [...document.querySelectorAll('nav button')]
+function compare(index) {
+  const [a,b,unit] = [[121,152,'g'],[2210,2030,'kcal'],[2.1,2.7,'L']][index]
+  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)))
+  el('delta').textContent = number(Math.abs(b-a))+' '+unit+(a<b?' a mais':' a menos')
+  el('caption').textContent = 'por dia em relação à semana anterior'
+  el('now').textContent = number(b)+' '+unit
+  el('before').textContent = number(a)+' '+unit
+  el('newbar').style.width = b/Math.max(a,b)*100+'%'
+  el('oldbar').style.width = a/Math.max(a,b)*100+'%'
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>compare(i))
+let portion = 1
+function project(q) {
+  portion = Math.max(.5,Math.min(3,q))
+  el('less').disabled = portion===.5
+  el('more').disabled = portion===3
+  el('portion').textContent = number(portion)+(portion<=1?' porção':' porções')
+  el('estimate').textContent = number(portion*610)+' kcal estimadas'
+  el('totals').replaceChildren()
+  for(const [label,base,extra,unit] of [['Calorias',1390,610,' kcal'],['Proteína',89,58,' g'],['Carboidrato',150,54,' g'],['Gordura',48,18,' g']]){
+    const row = document.createElement('div')
+    row.className='stat'
+    for(const [tag,value] of [['span',label],['span',number(base)+unit],['strong',number(base+portion*extra)+unit]]){
+      const node = document.createElement(tag)
+      node.textContent = value
+      row.append(node)
+    }
+    el('totals').append(row)
+  }
+  const gap = Math.round(1390+610*portion-2000)
+  el('goal').textContent = gap===0?'Com essa porção, você chegaria à meta de 2.000 kcal.':'Você ficaria '+number(Math.abs(gap))+' kcal '+(gap>0?'acima':'abaixo')+' da meta de 2.000 kcal.'
+}
+el('less').onclick=()=>project(portion-.5)
+el('more').onclick=()=>project(portion+.5)
+el('reset').onclick=()=>project(1)
+compare(0)
+project(1)
+</script>
+</html>
