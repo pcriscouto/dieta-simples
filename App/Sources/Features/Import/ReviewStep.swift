@@ -26,6 +26,7 @@ struct ReviewStep: View {
             if !news.isEmpty { NewsCard(news: news) }
             if !diet.dishes.isEmpty { dishes }
             if !notes.isEmpty { NotesCard(notes: notes) }
+            if let plan = diet.plans.first { DayPreview(plan: plan, days: diet.days(of: plan.id), isOnly: diet.plans.count == 1) }
             VStack(spacing: 0) {
                 ForEach(diet.plans) { plan in
                     PlanSummary(plan: plan, days: diet.days(of: plan.id))
@@ -157,5 +158,45 @@ private struct PlanSummary: View {
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Um dia do primeiro cardápio, refeição por refeição: o prato e, na mesma linha, as vitaminas que vão junto.
+private struct DayPreview: View {
+    let plan: DayPlan
+    let days: [Weekday]
+    /// Com um cardápio só, não precisa dizer qual é.
+    let isOnly: Bool
+
+    var body: some View {
+        let day = DayOverview(plan: plan, weekday: days.first ?? .monday, log: DayLog())
+        VStack(alignment: .leading, spacing: 0) {
+            if !isOnly { Text("Um dia de \(plan.name.lowercasedFirst)").display(.headline).padding(.vertical, 8) }
+            ForEach(day.meals) { entry in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(Format.time(entry.meal.minutes)).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.leaf)
+                        .frame(minWidth: 48, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.meal.name).font(.subheadline).foregroundStyle(.muted)
+                        line(entry)
+                    }
+                }
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { if entry.id != day.meals.last?.id { Hairline() } }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(.white, in: .rect(cornerRadius: 22))
+    }
+
+    /// O nome do prato pode quebrar a linha; as vitaminas seguem logo depois dele.
+    private func line(_ entry: DayOverview.MealEntry) -> Text {
+        let vitamins = entry.vitamins.map(\.vitamin.name)
+        let dish = Text(entry.option.name).font(.body.weight(.semibold))
+        guard !vitamins.isEmpty else { return dish }
+        return Text("\(dish)\(Text(" · \(vitamins.joinedInPortuguese)").font(.subheadline).foregroundStyle(.leaf))")
     }
 }

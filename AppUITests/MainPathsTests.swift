@@ -323,9 +323,10 @@ final class MainPathsTests: XCTestCase {
 
     @MainActor func testImportingTheAnswerOfTheAI() {
         let app = open(["DIETA_COPIADO": "Aqui está:\n```json\n\(diet())\n```"])
-        tap(app.buttons["Importar minha dieta"])
-        tap(app.buttons["Usar outra IA"])
+        tap(button(app, "Usar outra IA"))
         tap(app.buttons["Colar resposta"])
+        // A conferência mostra o dia, refeição por refeição.
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "08:30, Café da manhã, Ovos mexidos")).firstMatch)
         tap(app.buttons["Usar esta dieta"])
         expect(app.staticTexts["Ovos mexidos"])
         expect(app.buttons["Comi, 140 kcal"])
@@ -338,8 +339,7 @@ final class MainPathsTests: XCTestCase {
         }.joined(separator: ",")
         let one = "{\"name\":\"Ovos mexidos\",\"items\":[{\"food\":\"ovo\",\"quantity\":100,\"unit\":\"grams\"}]}"
         let app = open(["DIETA_COPIADO": diet().replacingOccurrences(of: one, with: dishes)])
-        tap(app.buttons["Importar minha dieta"])
-        tap(app.buttons["Usar outra IA"])
+        tap(button(app, "Usar outra IA"))
         tap(app.buttons["Colar resposta"])
         tap(app.buttons["Completar 3 fotos"])
         expect(app.buttons["Criar 3 fotos"])
@@ -352,7 +352,7 @@ final class MainPathsTests: XCTestCase {
 
     /// Entra com a conta de mentira e cola a dieta em texto.
     @MainActor private func sendTextToChatGPT(_ app: XCUIApplication) {
-        tap(app.buttons["Importar minha dieta"])
+        tap(button(app, "Tenho minha dieta"))
         tap(app.buttons["Continuar com ChatGPT"])
         tap(app.buttons["Concordar e entrar"])
         tap(app.buttons["Entendi"])
@@ -883,13 +883,24 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi, 140 kcal"])
     }
 
-    @MainActor func testBuildingADietFromScratch() {
-        let app = open(["DIETA_CHATGPT": diet(notes: "[\"Usei 2.100 kcal.\"]")])
-        tap(app.buttons["Importar minha dieta"])
+    /// Da primeira tela direto para as perguntas: sem conta, a entrada vem antes.
+    @MainActor func testStartingFromScratchOnTheWelcomeScreen() {
+        let app = open(["DIETA_CHATGPT": diet()])
+        tap(button(app, "Montar do zero"))
         tap(app.buttons["Continuar com ChatGPT"])
         tap(app.buttons["Concordar e entrar"])
         tap(app.buttons["Entendi"])
-        tap(button(app, "Montar do zero"))
+        expect(app.buttons["Perder gordura"])
+    }
+
+    @MainActor func testBuildingADietFromScratch() {
+        let app = open(["DIETA_CHATGPT": diet(notes: "[\"Usei 2.100 kcal.\"]")])
+        tap(button(app, "Tenho minha dieta"))
+        tap(app.buttons["Continuar com ChatGPT"])
+        tap(app.buttons["Concordar e entrar"])
+        tap(app.buttons["Entendi"])
+        // A primeira tela continua por trás, com um botão de mesmo nome.
+        tap(button(app, "Montar do zero, Com seis"))
         tap(app.buttons["Perder gordura"])
         tap(app.buttons["Homem"])
         for (field, value) in [("Idade, em anos", "40"), ("Altura, em cm", "178"), ("Peso, em kg", "82")] {

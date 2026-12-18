@@ -20,17 +20,23 @@ struct ImportView: View {
     @State private var corrected: (diet: Diet, notes: [String])?
     @State private var isReplacing = false
     @State private var isCorrecting = false
+    /// Montar do zero pede o ChatGPT: sem ele, primeiro a entrada, depois as perguntas.
+    @State private var isCreatingAfterLogin = false
     /// Feita na Conversa: voltar leva para lá.
     private let isFromChat: Bool
     private let startsWithCreation: Bool
+    private let startsWithOtherAI: Bool
     let onUse: () -> Void
 
     /// - Parameter reading: a dieta já pronta para conferir.
-    init(reading: DietReading? = nil, creating: Bool = false, onUse: @escaping () -> Void) {
+    ///   - creating: começa pelas seis perguntas.
+    ///   - otherAI: começa pelo pedido para outra IA.
+    init(reading: DietReading? = nil, creating: Bool = false, otherAI: Bool = false, onUse: @escaping () -> Void) {
         self.onUse = onUse
         isFromChat = reading != nil
         startsWithCreation = creating
-        _stage = State(initialValue: reading.map { .review($0.diet, notes: $0.notes) } ?? (creating ? .create : .start))
+        startsWithOtherAI = otherAI
+        _stage = State(initialValue: reading.map { .review($0.diet, notes: $0.notes) } ?? (creating ? .create : otherAI ? .otherAI : .start))
     }
 
     private enum Stage {
@@ -47,7 +53,15 @@ struct ImportView: View {
             closeButton
             switch stage {
             case .start: start
-            case .create: CreateStep { ask(.creation($0)) }
+            case .create:
+                if chatGPT.isConnected {
+                    CreateStep { ask(.creation($0)) }
+                } else {
+                    Color.clear.onAppear {
+                        isCreatingAfterLogin = true
+                        stage = .start
+                    }
+                }
             case .otherAI:
                 RequestStep(current: model.diet, failure: failure, onAnswer: { read($0) }, onRestore: restore)
             case .reading(let source):
@@ -63,12 +77,18 @@ struct ImportView: View {
         }
         .background(Color.ground)
         .foregroundStyle(.ink)
+        .onChange(of: chatGPT.isConnected) { _, isConnected in
+            if isConnected, isCreatingAfterLogin {
+                isCreatingAfterLogin = false
+                go(.create)
+            }
+        }
         .sheet(isPresented: Binding { chatGPT.needsNotice } set: { if !$0 { chatGPT.noticeSeen() } }) { ChatGPTNotice() }
     }
 
     @ViewBuilder private var closeButton: some View {
         // Lendo, a saída é o "Cancelar"; em outra IA e nas perguntas, volta para o começo.
-        let isBack = switch stage { case .otherAI: true; case .create: !startsWithCreation; default: false }
+        let isBack = switch stage { case .otherAI: !startsWithOtherAI; case .create: !startsWithCreation; default: false }
         let isReading = if case .reading = stage { true } else { false }
         Button { if isBack { go(.start) } else { dismiss() } } label: {
             Image(systemName: isBack ? "chevron.left" : "xmark").font(.title3.weight(.semibold))

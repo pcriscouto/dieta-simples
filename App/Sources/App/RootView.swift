@@ -17,13 +17,14 @@ struct RootView: View {
     private struct Importing: Identifiable {
         let id = UUID()
         var reading: DietReading?
+        var start = WelcomeView.Start.mine
     }
 
     var body: some View {
         @Bindable var model = model
         Group {
             if model.diet == nil {
-                WelcomeView { importing = Importing() }
+                WelcomeView { importing = Importing(start: $0) }
             } else {
                 screens
             }
@@ -33,7 +34,7 @@ struct RootView: View {
         .foregroundStyle(.ink)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .fullScreenCover(item: $importing) { importing in
-            ImportView(reading: importing.reading) {
+            ImportView(reading: importing.reading, creating: importing.start == .create, otherAI: importing.start == .otherAI) {
                 if importing.reading == nil { tab = .today } else { conversation.work.markUsed(model.diet) }
             }
         }
