@@ -39,6 +39,12 @@ struct TodayView: View {
     /// O que o anel mostrava antes de marcar, até as calorias chegarem.
     @State private var heldKcal: Int?
     @State private var arrivals = 0
+    /// Os pratos do dia voando da faixa até o fim do dia, quando ele fecha na frente da pessoa.
+    @State private var endingFlights: [Landing] = []
+    /// O lugar deles no fim do dia espera vazio.
+    @State private var arriving: Set<DayOverview.MealEntry.ID> = []
+    /// O verde do dia completo espera os pratos chegarem.
+    @State private var holdsGreen = false
     /// Altura visível acima da água. O cartão da refeição ocupa o que sobra dela; se não couber, a tela rola.
     @State private var height = 600.0
     /// Num iPhone baixo, como o SE, tudo encolhe um pouco para os botões caberem sem rolar.
@@ -102,8 +108,7 @@ struct TodayView: View {
         // Atrás das calorias, a tela sai de foco.
         .blur(radius: isShowingCalories ? 10 : 0)
         .accessibilityHidden(isShowingCalories)
-        .overlay { if let landing { LandingPlate(landing: landing) { land(landing) }.id(landing.id) } }
-        .overlay { if let grains { CalorieGrains(grains: grains) { arrive(grains) }.id(grains.id) } }
+        .overlay { flights }
         .coordinateSpace(.named(PlatePlaces.space))
         .overlay(alignment: .top) { if let overview = state.overview { calories(overview) } }
         .confirmUnmark($unmarking)
@@ -111,6 +116,7 @@ struct TodayView: View {
         .onChange(of: model.today) {
             (picked, opened, sheet, undo, isShowingCalories) = (nil, nil, nil, nil, false)
             (grains, heldKcal) = (nil, nil)
+            settleEnding()
             stopAdding()
         }
         .onChange(of: model.minutes) { clock = model.minutes }
@@ -125,8 +131,11 @@ struct TodayView: View {
         .onDisappear {
             (picked, opened, undo, landing, isShowingCalories, isOfferDue) = (nil, nil, nil, nil, false, false)
             (grains, heldKcal) = (nil, nil)
+            settleEnding()
             stopAdding()
         }
+        // O dia acabou de fechar, na frente da pessoa: não ao abrir o app nem ao trocar de dia.
+        .onChange(of: EndingKey(day: state.day, isOpen: state.ending != nil), endingChanged)
         .task(id: UndoTimer(undo: undo?.id, isPaused: sheet != nil)) { await expireUndo() }
         .task(id: isOfferDue) { await offerReminders() }
         // Se o voo for interrompido, o anel não fica parado no número antigo.
@@ -135,6 +144,25 @@ struct TodayView: View {
         .sensoryFeedback(trigger: Mark(day: state.day, count: state.overview.map { $0.eatenCount + $0.extras.count } ?? 0)) { old, new in
             old.day == new.day && new.count > old.count ? .success : nil
         }
+    }
+
+    /// O que voa por cima da tela: o prato marcado, as calorias dele e os pratos que vão para o fim do dia.
+    private var flights: some View {
+        ZStack {
+            if let landing { LandingPlate(landing: landing, places: places) { land(landing) }.id(landing.id) }
+            if let grains { CalorieGrains(grains: grains) { arrive(grains) }.id(grains.id) }
+            ForEach(endingFlights) { flight in LandingPlate(landing: flight, places: places) { reachEnding(flight) } }
+        }
+    }
+
+    private func endingChanged(_ old: EndingKey, _ new: EndingKey) {
+        guard old.day == new.day, !old.isOpen, new.isOpen else { return settleEnding() }
+        closeDay(new.day)
+    }
+
+    private struct EndingKey: Equatable {
+        let day: CalendarDay
+        let isOpen: Bool
     }
 
     private struct Mark: Equatable {
@@ -235,7 +263,10 @@ struct TodayView: View {
             card(stop, state)
         } ending: {
             if let ending = state.ending {
-                EndingCard(ending: ending, day: overview, balance: DayBalance(model.diary.record(of: state.day)), repeated: state.repeatedDoses) { vitamin in
+                EndingCard(
+                    ending: ending, day: overview, balance: DayBalance(model.diary.record(of: state.day)), repeated: state.repeatedDoses,
+                    places: places, arriving: arriving, holdsGreen: holdsGreen
+                ) { vitamin in
                     edit("vitamina") { $0.toggleVitamin(vitamin, on: state.day) }
                 } onAll: {
                     edit("tomou todas") { $0.complete(meal: nil, vitamins: overview.pendingVitamins.map(\.id), on: state.day) }
@@ -474,8 +505,42 @@ struct TodayView: View {
     private func land(_ arrived: Landing) {
         guard landing == arrived else { return }
         withAnimation(.spring(duration: 0.35, bounce: 0.4)) { landing = nil }
-        // A faixa pode ter mudado de ordem enquanto o prato voava: os grãos saem de onde ele está agora.
-        if heldKcal != nil, let ring = places.ring { grains = Grains(from: places.inStrip[arrived.meal] ?? arrived.to, to: ring) }
+        if heldKcal != nil, let ring = places.ring { grains = Grains(from: arrived.target(in: places), to: ring) }
+    }
+
+    /// Os pratos do dia saem da faixa e pousam no fim do dia, um depois do outro, o maior por último; o verde espera por eles.
+    private func closeDay(_ day: CalendarDay) {
+        guard !reduceMotion, let overview = model.diary.overview(of: day) else { return }
+        let eaten = overview.meals.filter(\.isEaten)
+        arriving = Set(eaten.map(\.id))
+        holdsGreen = overview.isComplete
+        Task {
+            // Espera o último prato pousar na faixa e o fim do dia ocupar a tela.
+            guard (try? await Task.sleep(for: .milliseconds(650))) != nil, !arriving.isEmpty else { return }
+            let flights = eaten
+                .compactMap { entry -> Landing? in
+                    guard let from = places.inStrip[entry.id], let to = places.inEnding[entry.id] else { return nil }
+                    return Landing(meal: entry.id, dish: entry.dish, from: from, to: to, destination: .ending)
+                }
+                .sorted { $0.to.width < $1.to.width }
+            guard !flights.isEmpty else { return settleEnding() }
+            endingFlights = flights.enumerated().map { index, flight in
+                var flight = flight
+                flight.delay = Double(index) * 0.14
+                return flight
+            }
+        }
+    }
+
+    private func reachEnding(_ flight: Landing) {
+        arriving.remove(flight.meal)
+        endingFlights.removeAll { $0.id == flight.id }
+        if endingFlights.isEmpty { settleEnding() }
+    }
+
+    /// Tudo no lugar: os pratos à vista e o verde livre para se espalhar.
+    private func settleEnding() {
+        (endingFlights, arriving, holdsGreen) = ([], [], false)
     }
 
     /// O último grão entrou: o anel anda e dá um pulo.
