@@ -47,6 +47,8 @@ struct MenuView: View {
             .padding(.vertical, 20)
         }
         .scrollIndicators(.hidden)
+        // O que rola some suave por baixo do relógio.
+        .overlay(alignment: .top) { TopFade() }
         .sheet(item: $sheet) { content(of: $0, day) }
     }
 
@@ -83,19 +85,21 @@ struct MenuView: View {
     /// O tipo do dia. Só é um botão quando há outro para escolher.
     @ViewBuilder private func planTitle(_ plan: DayPlan?) -> some View {
         let canSwitch = model.diet?.plans.count ?? 0 > 1 || plan == nil
-        let title = HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(plan?.name ?? "Sem cardápio").display(.title2)
-                Text(plan.map(summary) ?? "Escolha o cardápio de \(weekday.name.lowercased()).")
-                    .font(.subheadline)
-                    .foregroundStyle(.muted)
-                if let plan { MacroRow(macros: plan.macros(on: weekday)).padding(.top, 6) }
+        let title = VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(plan?.name ?? "Sem cardápio").dish(.title)
+                if canSwitch { Image(systemName: "chevron.down").font(.subheadline.weight(.bold)).foregroundStyle(.leaf) }
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 12)
-            if canSwitch { Image(systemName: "chevron.down").font(.headline).foregroundStyle(.muted) }
+            Text(plan.map(summary) ?? "Escolha o cardápio de \(weekday.name.lowercased()).")
+                .font(.subheadline)
+                .foregroundStyle(.muted)
+            if let plan { MacroRow(macros: plan.macros(on: weekday)).padding(.top, 8) }
         }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+        .id(plan?.id)
+        .transition(.opacity.combined(with: .offset(y: 6)))
         if canSwitch {
             Button { sheet = .plan } label: { title }.buttonStyle(.plain).accessibilityHint("Troca o cardápio do dia")
         } else {
@@ -106,7 +110,7 @@ struct MenuView: View {
     private func planDays(_ plan: DayPlan) -> [Weekday] { model.diet?.days(of: plan.id) ?? Weekday.allCases }
 
     private func summary(_ plan: DayPlan) -> String {
-        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal e \(Format.liters(plan.waterMl)) de água"
+        "\(Format.number(plan.kcalPlanned(on: weekday))) kcal · \(Format.liters(plan.waterMl)) de água"
     }
 
     private func meals(of day: DayOverview, _ plan: DayPlan) -> some View {

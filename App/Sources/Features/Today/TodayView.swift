@@ -74,7 +74,7 @@ struct TodayView: View {
                     }
                     if let overview = state.overview {
                         DayStrip(
-                            stops: state.stops, selection: state.focus?.id, forgotten: state.forgotten, size: isCompact ? 50 : 62, places: places,
+                            stops: state.stops, selection: state.focus?.id, forgotten: state.forgotten, maxSize: isCompact ? 50 : 62, places: places,
                             landing: landing?.meal, onOpen: { stop in withAnimation(.spring(duration: 0.4)) { opened = stop.id } },
                             actions: stripActions(state))
                         // Outro dia, outra fila: ela volta para o fim.
@@ -240,7 +240,8 @@ struct TodayView: View {
         switch stop {
         case .meal(let entry):
             // Num dia que passou, toda refeição sem marca ficou para trás.
-            card(entry, extras: extraActions(state), isForgotten: state.forgotten.contains(entry.id) || !state.isToday, on: state.day)
+            card(entry, extras: extraActions(state), isForgotten: state.forgotten.contains(entry.id) || !state.isToday, on: state.day,
+                 timing: timing(of: entry, turn: state.turn, on: state.day))
         case .snack(let snack): SnackCard(snack: snack, isCompact: isCompact, actions: extraActions(state))
         case .adding(let adding):
             AddingCard(
@@ -250,18 +251,26 @@ struct TodayView: View {
         }
     }
 
+    /// A refeição da vez: "Agora" perto da hora dela, "A seguir" antes.
+    private func timing(of entry: DayOverview.MealEntry, turn: DayOverview.MealEntry?, on day: CalendarDay) -> String? {
+        let now = clock ?? model.currentMinutes
+        guard day == model.today, !entry.isSettled, turn?.id == entry.id else { return nil }
+        return abs(now - entry.meal.minutes) <= 45 ? "Agora" : now < entry.meal.minutes ? "A seguir" : nil
+    }
+
     /// Só hoje e antes de marcar: depois de comido, não há o que trocar.
     private func ideas(for entry: DayOverview.MealEntry, on day: CalendarDay) -> (() -> Void)? {
         guard let askChatGPT, day == model.today, !entry.isSettled else { return nil }
         return { askChatGPT("Três ideias para \(entry.meal.name.lowercasedFirst.withArticle) de hoje, no lugar de \(entry.optionName.lowercasedFirst)") }
     }
 
-    private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay) -> some View {
+    private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay, timing: String?) -> some View {
         MealCard(
             entry: entry, isCompact: isCompact, places: places, isLanding: landing?.meal == entry.id, extras: extras,
             isForgotten: isForgotten, onToggle: { toggle(entry, on: day) },
             onChange: { sheet = .change(entry) }, onSkip: { skip(entry, on: day) },
             onChoose: { option in edit("trocou o prato") { $0.choose(option: option, for: entry, on: day) } },
+            timing: timing,
             onIdeas: ideas(for: entry, on: day),
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }

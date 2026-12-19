@@ -153,11 +153,23 @@ struct MealEditorView: View {
                 Text("Horário").display(.title3)
                 Spacer()
                 nudge("minus", "15 minutos mais cedo", by: -15)
-                DatePicker("Horário", selection: date, displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-                    // A hora é só um número do dia: sem fuso nem horário de verão, e sempre em 24 horas.
-                    .environment(\.timeZone, .gmt)
-                    .environment(\.locale, Locale(identifier: "pt_BR"))
+                // A hora como no resto do app, "12h30". O seletor do iOS fica por cima, invisível: o toque o abre.
+                Text(Format.time(draft.minutes))
+                    .font(.system(.title2, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.leaf)
+                    .contentTransition(.numericText(value: Double(draft.minutes)))
+                    .animation(.snappy, value: draft.minutes)
+                    .frame(minWidth: 84, minHeight: 44)
+                    .overlay {
+                        DatePicker("Horário", selection: date, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                            // A hora é só um número do dia: sem fuso nem horário de verão, e sempre em 24 horas.
+                            .environment(\.timeZone, .gmt)
+                            .environment(\.locale, Locale(identifier: "pt_BR"))
+                            .colorMultiply(.clear)
+                            .opacity(0.02)
+                    }
                 nudge("plus", "15 minutos mais tarde", by: 15)
             }
             switch state.timeNote {
@@ -208,6 +220,7 @@ struct MealEditorView: View {
                 .foregroundStyle(draft.days.isDisjoint(with: state.planDays) ? Color.ink : .muted)
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white, in: .rect(cornerRadius: 22))
     }
 

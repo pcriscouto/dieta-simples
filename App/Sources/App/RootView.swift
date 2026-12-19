@@ -134,6 +134,23 @@ extension AppModel.Notice {
 }
 
 /// O fundo de Hoje e do Plano: creme no alto, verde bem claro embaixo.
+/// O alto da tela, na cor do fundo: o que rola some por baixo do relógio em vez de passar por cima dele.
+struct TopFade: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let top = proxy.safeAreaInsets.top
+            LinearGradient(
+                stops: [.init(color: .morning, location: 0), .init(color: .morning, location: 0.62), .init(color: .morning.opacity(0), location: 1)],
+                startPoint: .top, endPoint: .bottom)
+                .frame(height: top + 24)
+                .offset(y: -top)
+        }
+        .frame(height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct Meadow: View {
     var body: some View {
         LinearGradient(colors: [.morning, .meadow], startPoint: .top, endPoint: .bottom).ignoresSafeArea()

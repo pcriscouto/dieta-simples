@@ -63,23 +63,20 @@ struct TodayHeader: View {
 
     private func switcher(_ plan: DayPlan) -> some View {
         Button(action: onPlan) {
-            HStack(spacing: 6) {
-                Group {
-                    // Dois cardápios do mesmo tipo teriam o mesmo ícone.
-                    if let letter = plan.letter(among: plans) {
-                        Text(letter).display(.title3)
-                    } else {
-                        Image(systemName: plan.symbol).font(.title3.weight(.medium))
-                    }
+            Group {
+                // Dois cardápios do mesmo tipo teriam o mesmo ícone.
+                if let letter = plan.letter(among: plans) {
+                    Text(letter).font(.headline)
+                } else {
+                    Image(systemName: plan.symbol).font(.body.weight(.semibold))
                 }
-                .foregroundStyle(.leaf)
-                .contentTransition(.opacity)
-                chevron
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(.white, in: .capsule)
-            .contentShape(.capsule)
+            .foregroundStyle(.leaf)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: 36, height: 36)
+            .background(Color.leaf.opacity(0.1), in: .circle)
+            .frame(width: 44, height: 48)
+            .contentShape(.circle)
         }
         .fixedSize()
         .accessibilityLabel(plan.name)
@@ -91,14 +88,14 @@ struct TodayHeader: View {
         let level = Double(day.kcalEaten) / Double(max(day.kcalGoal, 1))
         return Button(action: onCalories) {
             ZStack {
-                Circle().stroke(Color.soft, lineWidth: 5)
+                Circle().stroke(Color.soft, lineWidth: 3.5)
                 Circle()
                     .trim(from: 0, to: min(level, 1))
-                    .stroke(Color.leaf, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .stroke(Color.leaf, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.spring(duration: 0.8), value: level)
                 Text("\(Int((level * 100).rounded()))%")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .contentTransition(.numericText(value: level))
                     .minimumScaleFactor(0.6)
             }

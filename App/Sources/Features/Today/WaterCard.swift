@@ -166,7 +166,7 @@ struct WaterPill: View {
                 }
                 .font(.subheadline.weight(.bold))
                 .padding(.leading, 12)
-                .frame(minHeight: 44)
+                .frame(minHeight: 40)
                 .contentShape(.rect)
             }
             .accessibilityLabel("Água, \(Format.liters(amount)) de \(Format.liters(goal))")
@@ -209,6 +209,7 @@ struct WaterPill: View {
             }
         }
         .clipShape(.capsule)
+        .padding(.trailing, -2)
         .fixedSize()
         .animation(.snappy, value: last)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: amount)
@@ -221,11 +222,11 @@ struct WaterPill: View {
 
     private func symbol(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.footnote.weight(.bold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(Color.deepWater, in: .circle)
-            .frame(width: 44, height: 44)
+            .font(.caption.weight(.heavy))
+            .foregroundStyle(.deepWater)
+            .frame(width: 26, height: 26)
+            .background(Color.water.opacity(0.55), in: .circle)
+            .frame(width: 40, height: 44)
             .contentShape(.rect)
     }
 }

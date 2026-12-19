@@ -10,7 +10,8 @@ struct DayStrip: View {
     let selection: DayStop.ID?
     /// As refeições que ficaram para trás sem marca.
     let forgotten: Set<DayOverview.MealEntry.ID>
-    let size: CGFloat
+    /// O tamanho com poucos pratos. Com muitos, eles encolhem um pouco para caber todos: nada fica cortado na borda.
+    let maxSize: CGFloat
     let places: PlatePlaces
     /// O prato que ainda está a caminho: o lugar dele espera vazio.
     let landing: DayOverview.MealEntry.ID?
@@ -24,6 +25,11 @@ struct DayStrip: View {
     private struct Hidden: Equatable {
         var before = false
         var after = false
+    }
+
+    private var size: CGFloat {
+        let fit = width / max(Double(stops.count), 1) - Self.gap
+        return min(maxSize, max(fit, 40))
     }
 
     private static let margin = 16.0
@@ -68,9 +74,9 @@ struct DayStrip: View {
                 }
                 .mask {
                     HStack(spacing: 0) {
-                        LinearGradient(colors: [.black.opacity(hidden.before ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing).frame(width: 30)
+                        LinearGradient(colors: [.black.opacity(hidden.before ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing).frame(width: 48)
                         Color.black
-                        LinearGradient(colors: [.black, .black.opacity(hidden.after ? 0 : 1)], startPoint: .leading, endPoint: .trailing).frame(width: 30)
+                        LinearGradient(colors: [.black, .black.opacity(hidden.after ? 0 : 1)], startPoint: .leading, endPoint: .trailing).frame(width: 48)
                     }
                 }
                 .onAppear { proxy.scrollTo(selection, anchor: .center) }
@@ -104,7 +110,11 @@ struct DayStrip: View {
     }
 
     private func time(_ stop: DayStop) -> String {
-        if case .adding(let adding) = stop, !adding.showsTime { return " " }
+        if case .adding(let adding) = stop {
+            if !adding.showsTime { return " " }
+            // Na hora de agora, o "+" diz só isso.
+            if adding.minutes == adding.latest { return "agora" }
+        }
         return Format.time(stop.minutes)
     }
 
@@ -142,8 +152,8 @@ struct DayStrip: View {
         if let last = extras.last {
             Plate(dish: last.dish, symbol: MealSymbol.at(last.minutes))
                 .frame(width: size * 0.4)
-                .padding(2.5)
-                .background(Color.ground, in: .circle)
+                .padding(2)
+                .background(.white, in: .circle)
                 .offset(x: 4, y: -2)
                 .transition(.scale.combined(with: .opacity))
         }
@@ -156,25 +166,21 @@ struct DayStrip: View {
             seal(isMissing ? "pills.fill" : entry.isSkipped ? "minus" : "checkmark", isMissing ? .leaf : .white,
                 on: isMissing ? .white : entry.isSkipped ? .muted : .leaf, isOutlined: isMissing)
         } else if forgotten.contains(entry.id) {
-            // O mesmo selo, vazio: falta marcar.
-            Circle().strokeBorder(.muted, lineWidth: 1.5)
-                .background(.white, in: .circle)
-                .frame(width: 20, height: 20)
-                .padding(2.5)
-                .background(Color.ground, in: .circle)
-                .transition(.scale.combined(with: .opacity))
+            // Ficou para trás: um ponto de atenção, sem alarme.
+            seal("exclamationmark", .white, on: .saffron)
         }
     }
 
     private func seal(_ symbol: String, _ color: Color, on background: Color, isOutlined: Bool = false) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 10, weight: .heavy))
+            .font(.system(size: 9, weight: .heavy))
             .foregroundStyle(color)
-            .frame(width: 20, height: 20)
+            .frame(width: 18, height: 18)
             .background(background, in: .circle)
             .overlay { if isOutlined { Circle().strokeBorder(.leaf, lineWidth: 1.5) } }
-            .padding(2.5)
-            .background(Color.ground, in: .circle)
+            .padding(2)
+            .background(.white, in: .circle)
+            .shadow(color: .ink.opacity(0.12), radius: 2, y: 1)
             .transition(.scale.combined(with: .opacity))
     }
 

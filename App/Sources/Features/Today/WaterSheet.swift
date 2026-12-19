@@ -21,7 +21,13 @@ struct WaterSheet: View {
     var body: some View {
         FittedSheet {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Quanto você bebeu?").display(.title2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(goal.map { "Água · \(Format.liters(amount)) de \(Format.liters($0))" } ?? "Água · \(Format.liters(amount))")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.deepWater)
+                        .contentTransition(.numericText(value: Double(amount)))
+                    Text("Quanto você bebeu?").font(.system(.title, design: .serif).italic()).foregroundStyle(.deepWater)
+                }
+                .padding(.bottom, 4)
                 HStack(spacing: 8) {
                     ForEach(glasses, id: \.ml) { glass in
                         Button { add(glass.ml) } label: {

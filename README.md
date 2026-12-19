@@ -45,6 +45,8 @@ As abas são as do iOS (`TabView`, em `RootView`), com a barra delas escondida: 
 
 As horas aparecem como se escreve no dia a dia, "7h" e "19h30" (`Format.time`). Os arquivos de dieta e o que vai para o ChatGPT continuam com "07:00" (`Format.hhmm`).
 
+Na faixa do dia, com muitas paradas, os pratos encolhem um pouco para caberem todos: nada fica cortado na borda. O "+" na hora de agora diz "agora". O cartão da vez mostra "Agora" ou "A seguir"; os cartões vizinhos só aparecem no arrasto, inteiros. Trocar de prato faz o novo chegar girando, como quem serve à mesa (`Served`), e o anel desliza até ele. O ✦ é o último círculo da fileira de pratos.
+
 Ao marcar "Comi", o prato voa do cartão até a faixa do dia (`LandingPlate`); o registro já foi gravado quando ele sai. Tocar nas calorias abre o `CaloriesPanel` por cima da tela, com os macros.
 
 A tela Hoje não rola num iPhone comum: o `MealCard` ocupa a altura que sobra, e o que não couber rola dentro dele. Ele segue o protótipo: o prato no centro, o nome em serifa itálica (`.dish`), as calorias e os macros nas cores deles (`.protein`, `.carbs`, `.fat`), os outros pratos da refeição em miniatura para trocar num toque, as vitaminas num botão só, e "Comi este" ao lado de "Outra coisa". Os ingredientes abrem no botão do canto do prato. No alto (`TodayHeader`), a data pequena, o dia grande, a água (`WaterPill`) e o anel das calorias. Hoje e Plano têm o fundo `Meadow`, de creme a verde-claro. Arrastar para os lados passa de uma refeição para outra (`MealPager`). Verde cheio marca a ação principal ou a escolha atual; azul, só a água. Sem foto, o prato mostra o ícone do momento da refeição (`MealSymbol`), e os alimentos viram o destaque.

@@ -1091,4 +1091,5 @@ final class MainPathsTests: XCTestCase {
         XCTAssertEqual(all.value as? String, "0")
         XCTAssertFalse(app.buttons["15 min antes"].exists)
     }
+
 }

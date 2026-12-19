@@ -53,6 +53,7 @@ struct TodayCard: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(.white)
             .clipShape(.rect(cornerRadius: 32))
+            .shadow(color: .ink.opacity(0.07), radius: 24, y: 10)
     }
 }
 

@@ -12,7 +12,8 @@ struct ChangeMealSheet: View {
     var body: some View {
         FittedSheet {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Trocar \(entry.meal.name.lowercasedFirst)").display(.title2).padding(.bottom, 8)
+                Text("\(entry.meal.name) · \(Format.time(entry.meal.minutes))").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                Text("Trocar o prato").dish(.title).padding(.bottom, 10)
                 ForEach(Array(entry.meal.options.enumerated()), id: \.offset) { index, option in
                     if index != entry.optionIndex {
                         row(option.name, "\(Format.number(option.kcal)) kcal") {
@@ -23,9 +24,9 @@ struct ChangeMealSheet: View {
                         }
                     }
                 }
-                row("Comi outra coisa", "Escreva o que foi") { icon("pencil") } action: { onOther() }
+                row("Comi outra coisa", "Escreva o que foi") { icon("pencil", .leaf) } action: { onOther() }
                 row("Pular \(entry.meal.name.lowercasedFirst)", "Fica registrado que você não comeu") {
-                    icon("forward.end")
+                    icon("forward.end", .muted)
                 } action: {
                     onSkip()
                     dismiss()
@@ -34,8 +35,8 @@ struct ChangeMealSheet: View {
         }
     }
 
-    private func icon(_ symbol: String) -> some View {
-        Circle().fill(Color.soft).overlay { Image(systemName: symbol).font(.title3.weight(.medium)) }
+    private func icon(_ symbol: String, _ color: Color) -> some View {
+        Circle().fill(color.opacity(0.1)).overlay { Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(color) }
     }
 
     private func row(
@@ -43,7 +44,7 @@ struct ChangeMealSheet: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                picture().frame(width: 60, height: 60)
+                picture().frame(width: 60, height: 60).shadow(color: .ink.opacity(0.08), radius: 4, y: 2)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.body.weight(.semibold))
                     Text(detail).font(.subheadline).foregroundStyle(.muted)

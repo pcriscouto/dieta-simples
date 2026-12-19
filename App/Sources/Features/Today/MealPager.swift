@@ -27,15 +27,13 @@ struct MealPager<Card: View, Ending: View>: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 ForEach(stops) { stop in page(.stop(stop.id)) { card(stop) } }
                 if hasEnding { page(.ending) { ending } }
             }
             .frame(maxHeight: .infinity)
             .scrollTargetLayout()
         }
-        // As bordas das vizinhas aparecem: dá para ver que há mais para os lados.
-        .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition($position)
         .onAppear { position.scrollTo(id: current) }
@@ -57,7 +55,9 @@ struct MealPager<Card: View, Ending: View>: View {
 
     /// Só a página aberta existe para o VoiceOver; as outras abrem pela faixa de pratos.
     private func page(_ page: Page, @ViewBuilder content: () -> some View) -> some View {
+        // Cada página com a margem dela: as vizinhas só aparecem no arrasto, inteiras.
         content()
+            .padding(.horizontal, 16)
             .containerRelativeFrame(.horizontal)
             .accessibilityHidden(page != current)
             .id(page)

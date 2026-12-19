@@ -20,7 +20,7 @@ struct MenuMealCard: View {
             HStack(alignment: .center, spacing: 10) {
                 Button(action: onOpen) {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(Format.time(meal.minutes)).font(.subheadline.weight(.semibold)).foregroundStyle(.muted).monospacedDigit().fixedSize()
+                        Text(Format.time(meal.minutes)).font(.subheadline.weight(.bold)).foregroundStyle(.leaf).monospacedDigit().fixedSize()
                         VStack(alignment: .leading, spacing: 0) {
                             Text(meal.name).display(.headline).foregroundStyle(.ink).lineLimit(2)
                             if let days { Text(days).font(.caption.weight(.semibold)).foregroundStyle(.muted) }
@@ -56,7 +56,8 @@ struct MenuMealCard: View {
                             .lineLimit(1)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .overlay { Capsule().strokeBorder(Color.beet, lineWidth: 1.2) }
+                            .background(Color.beet.opacity(0.08), in: .capsule)
+                            .overlay { Capsule().strokeBorder(Color.beet.opacity(0.35), lineWidth: 1) }
                     }
                 }
                 .accessibilityHidden(true)
@@ -67,7 +68,8 @@ struct MenuMealCard: View {
                         ForEach(order, id: \.self) { index in
                             let option = meal.options[index]
                             VStack(spacing: 6) {
-                                Plate(dish: option, symbol: meal.symbol).frame(width: 64, height: 64)
+                                Plate(dish: option, symbol: meal.symbol).frame(width: 68, height: 68)
+                                    .shadow(color: .ink.opacity(0.1), radius: 5, y: 3)
                                 Text(option.name)
                                     .font(.caption)
                                     .foregroundStyle(.ink)
@@ -89,7 +91,8 @@ struct MenuMealCard: View {
         .padding(.trailing, 10)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: .rect(cornerRadius: 24))
+        .background(.white, in: .rect(cornerRadius: 26))
+        .shadow(color: .ink.opacity(0.05), radius: 14, y: 6)
     }
 
     private var label: String {

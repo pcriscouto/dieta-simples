@@ -11,11 +11,14 @@ struct WeekStrip: View {
     var body: some View {
         let records = Dictionary(uniqueKeysWithValues: model.week.filter { $0.key <= model.today.key }.map { ($0, model.diary.record(of: $0)) })
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
+            HStack(spacing: 0) {
                 ForEach(model.week, id: \.self) { cell($0, records[$0]) }
             }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .background(.white.opacity(0.7), in: .rect(cornerRadius: 26))
             if let summary = summary(records) {
-                Text(summary).font(.subheadline).foregroundStyle(.muted).padding(.leading, 4)
+                Text(summary).font(.footnote.weight(.semibold)).foregroundStyle(.muted).padding(.leading, 6)
             }
         }
     }
@@ -25,27 +28,27 @@ struct WeekStrip: View {
         let plan = model.diary.weeklyPlan(on: day.weekday, today: model.today)
         let share = record?.share(.calories) ?? 0
         let isToday = day == model.today
-        return Button { withAnimation(.snappy) { onPick(day.weekday) } } label: {
+        return Button { withAnimation(.spring(duration: 0.35)) { onPick(day.weekday) } } label: {
             VStack(spacing: 8) {
                 GeometryReader { proxy in
                     ZStack(alignment: .bottom) {
-                        Capsule().fill(Color.soft)
+                        Capsule().fill(Color.ink.opacity(0.07))
                         Capsule()
-                            .fill(color(share, isToday: isToday))
-                            .frame(height: share > 0 ? max(proxy.size.height * share, 10) : 0)
+                            .fill(color(share, isToday: isToday).gradient)
+                            .frame(height: share > 0 ? max(proxy.size.height * min(share, 1), 10) : 0)
                     }
-                    .frame(width: 12)
+                    .frame(width: isOn ? 12 : 10)
                     .frame(maxWidth: .infinity)
                 }
-                .frame(height: 52)
+                .frame(height: 64)
                 Text(String(day.weekday.shortName.prefix(1)))
-                    .font(.subheadline.weight(isToday ? .bold : .semibold))
-                    .foregroundStyle(isToday ? .leaf : .ink)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(isOn ? .white : isToday ? .leaf : .muted)
+                    .frame(width: 30, height: 30)
+                    .background { if isOn { Circle().fill(Color.leaf) } }
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
-            .background(isOn ? Color.white : .white.opacity(0.45), in: .rect(cornerRadius: 18))
-            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(isOn ? Color.leaf : .clear, lineWidth: 2) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

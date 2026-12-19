@@ -21,7 +21,8 @@ struct Dock: View {
                     ForEach(tabs, id: \.self) { tab in button(tab) }
                 }
                 .padding(5)
-                .glassEffect(.regular.tint(.white.opacity(0.6)), in: .capsule)
+                .glassEffect(.regular.tint(.white.opacity(0.82)), in: .capsule)
+                .shadow(color: .ink.opacity(0.08), radius: 16, y: 6)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Abas")
                 if let onOpen { ask(onOpen) }
@@ -39,11 +40,15 @@ struct Dock: View {
                 tab.icon.font(.system(size: 19, weight: .medium)).frame(height: 24)
                 Text(tab.rawValue).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(isOn ? Color.leaf : .ink)
+            .foregroundStyle(isOn ? Color.white : .ink)
             .frame(width: tabs.count > 2 && onOpen != nil ? 56 : 64, height: 52)
-            .background { if isOn { Capsule().fill(Color.leaf.opacity(0.12)) } }
+            .background {
+                if isOn { Capsule().fill(Color.leaf).matchedGeometryEffect(id: "aba", in: glass) }
+            }
             .contentShape(.capsule)
         }
+        .animation(.spring(duration: 0.4, bounce: 0.2), value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
         .buttonStyle(.plain)
         .accessibilityLabel(tab.rawValue)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -76,6 +81,7 @@ struct Dock: View {
         }
         .buttonStyle(.plain)
         .frame(height: 62)
-        .glassEffect(.regular.tint(.white.opacity(0.85)), in: .capsule)
+        .glassEffect(.regular.tint(.white.opacity(0.9)), in: .capsule)
+        .shadow(color: .ink.opacity(0.08), radius: 16, y: 6)
     }
 }

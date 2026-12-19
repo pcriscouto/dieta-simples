@@ -21,11 +21,18 @@ struct MealCard: View {
     var onSkip: () -> Void = {}
     /// Outro prato da dieta para esta refeição, só hoje.
     var onChoose: (Int) -> Void = { _ in }
+    /// "Agora" ou "A seguir" na refeição da vez.
+    var timing: String?
     /// Pede ao ChatGPT outras ideias para esta refeição. `nil` sem ele, ou fora de hoje.
     var onIdeas: (() -> Void)?
     let onVitamins: () -> Void
     @State private var openRow: Extra.ID?
     @State private var showsItems = false
+    @Namespace private var ring
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Os outros pratos da dieta e o ✦, que pede ideias novas.
+    private var showsOptions: Bool { !entry.isSettled && (entry.meal.options.count > 1 || onIdeas != nil) }
 
     /// Com letra muito grande, o prato taparia os ingredientes.
     private var showsPhoto: Bool { photos.image(of: entry.dish) != nil && !typeSize.isAccessibilitySize }
@@ -37,7 +44,7 @@ struct MealCard: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         dish(plateSize: plateSize(in: proxy.size))
-                        if !entry.isSettled, entry.meal.options.count > 1 { options.padding(.top, 14) }
+                        if showsOptions { options.padding(.top, 14) }
                         if !entry.vitamins.isEmpty { vitamins.padding(.top, 12) }
                         if !entry.extras.isEmpty {
                             VStack(spacing: 8) {
@@ -64,7 +71,7 @@ struct MealCard: View {
     /// O prato cede lugar ao que vem embaixo dele: nome, macros, os outros pratos e as vitaminas cabem sem rolar.
     private func plateSize(in space: CGSize) -> CGFloat {
         var below: CGFloat = 104
-        if !entry.isSettled, entry.meal.options.count > 1 { below += 70 }
+        if showsOptions { below += 70 }
         if !entry.vitamins.isEmpty { below += 56 }
         if !entry.extras.isEmpty { below += 64 }
         return min(space.width * 0.64, max(space.height - below, 110), 240)
@@ -76,31 +83,25 @@ struct MealCard: View {
         HStack(alignment: .firstTextBaseline) {
             Text("\(entry.meal.name) · \(Format.time(entry.meal.minutes))").font(.callout.weight(.semibold)).foregroundStyle(.leaf)
             Spacer(minLength: 8)
-            if let status { Text(status).font(.subheadline.weight(.semibold)).foregroundStyle(.muted) }
+            if let status {
+                Text(status)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(status == "Agora" ? Color.white : .muted)
+                    .padding(.horizontal, status == "Agora" ? 10 : 0)
+                    .padding(.vertical, 4)
+                    .background { if status == "Agora" { Capsule().fill(Color.leaf) } }
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(moment)
-        .padding(.trailing, onIdeas == nil ? 0 : 40)
-        .overlay(alignment: .topTrailing) {
-            if let onIdeas {
-                Button(action: onIdeas) {
-                    Image(systemName: "sparkles").font(.body.weight(.semibold)).foregroundStyle(.leaf)
-                        .frame(width: 36, height: 36).background(.leaf.opacity(0.1), in: .circle)
-                        .frame(width: 44, height: 44).contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .offset(x: 8, y: -12)
-                .accessibilityLabel("Pedir ideias ao ChatGPT")
-                .accessibilityHint("Abre a Conversa com três ideias para \(entry.meal.name.lowercasedFirst)")
-            }
-        }
     }
 
     private var status: String? {
         if entry.isEaten { return "Você comeu" }
         if entry.isSkipped { return "Você pulou" }
         if isForgotten { return "Ficou para trás" }
-        return nil
+        return timing
     }
 
     private var moment: String {
@@ -118,6 +119,8 @@ struct MealCard: View {
             }
             Text(entry.dish.name)
                 .dish(isCompact ? .title2 : .title)
+                .id(entry.dish.slug)
+                .transition(.blurReplace)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -138,7 +141,7 @@ struct MealCard: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places.inCard[entry.id] = $0 }
             .onDisappear { places.inCard[entry.id] = nil }
             .id(entry.dish.slug)
-            .transition(.scale(scale: 0.9).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .modifier(active: Served(phase: -1), identity: Served(phase: 0)), removal: .modifier(active: Served(phase: 1), identity: Served(phase: 0))))
     }
 
     /// No canto do prato: o que vai nele, com as quantidades.
@@ -167,7 +170,7 @@ struct MealCard: View {
         if macros.isComplete {
             line = Text("\(line)   \(Text("\(Format.grams(macros.carbsG)) C").foregroundStyle(.carbs))   \(Text("\(Format.grams(macros.fatG)) G").foregroundStyle(.fat))")
         }
-        return line.font(.subheadline.weight(.semibold)).accessibilityLabel("\(Format.number(entry.totalKcal)) kcal. \(macros.text)")
+        return line.font(.subheadline.weight(.semibold)).contentTransition(.numericText()).accessibilityLabel("\(Format.number(entry.totalKcal)) kcal. \(macros.text)")
     }
 
     /// Os pratos da dieta para esta refeição. O de hoje tem o anel.
@@ -179,7 +182,8 @@ struct MealCard: View {
                     Plate(dish: option, symbol: entry.meal.symbol)
                         .frame(width: 48, height: 48)
                         .padding(3)
-                        .overlay { Circle().strokeBorder(isOn ? Color.leaf : .clear, lineWidth: 2.5) }
+                        .overlay { if isOn { Circle().strokeBorder(Color.leaf, lineWidth: 2.5).matchedGeometryEffect(id: "anel", in: ring) } }
+                        .scaleEffect(isOn ? 1 : 0.9)
                         .frame(width: 56, height: 56)
                         .contentShape(.circle)
                 }
@@ -187,6 +191,22 @@ struct MealCard: View {
                 .accessibilityLabel(option.name)
                 .accessibilityValue("\(Format.number(option.kcal)) kcal")
                 .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+            if let onIdeas {
+                // O último da fila: um prato que ainda não existe.
+                Button(action: onIdeas) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .symbolEffect(.breathe.pulse, options: .repeat(2))
+                        .frame(width: 48, height: 48)
+                        .background(Color.ink, in: .circle)
+                        .frame(width: 56, height: 56)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Pedir ideias ao ChatGPT")
+                .accessibilityHint("Abre a Conversa com três ideias para \(entry.meal.name.lowercasedFirst)")
             }
         }
     }
@@ -197,15 +217,16 @@ struct MealCard: View {
         let isTaken = pending.isEmpty
         let names = (isTaken ? entry.vitamins : pending).map(\.vitamin.name).joinedInPortuguese
         return Button { withAnimation(.snappy, onVitamins) } label: {
-            HStack(spacing: 7) {
-                Image(systemName: isTaken ? "checkmark" : "pills.fill").font(.footnote.weight(.bold))
-                Text(names).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2)
+            HStack(spacing: 6) {
+                Image(systemName: isTaken ? "checkmark" : "pills.fill").font(.caption.weight(.bold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(names).font(.footnote.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2)
             }
             .foregroundStyle(isTaken ? .white : Color.beet)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 40)
-            .background { Capsule().fill(isTaken ? Color.beet : .white) }
-            .overlay { Capsule().strokeBorder(Color.beet, lineWidth: 1.5) }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34)
+            .background { Capsule().fill(isTaken ? Color.beet : Color.beet.opacity(0.08)) }
+            .overlay { Capsule().strokeBorder(Color.beet.opacity(isTaken ? 1 : 0.45), lineWidth: 1) }
             .frame(minHeight: 44)
             .contentShape(.capsule)
         }
@@ -255,5 +276,19 @@ struct MealCard: View {
                 }
             }
         }
+    }
+}
+
+/// O prato chega girando um pouco, como quem serve à mesa, e sai girando para o outro lado.
+private struct Served: ViewModifier {
+    /// -1 chegando, 0 na mesa, 1 saindo.
+    let phase: Double
+
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(phase * 50))
+            .scaleEffect(1 - abs(phase) * 0.35)
+            .opacity(1 - abs(phase))
+            .blur(radius: abs(phase) * 6)
     }
 }
