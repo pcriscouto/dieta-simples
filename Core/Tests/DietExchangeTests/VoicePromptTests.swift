@@ -40,4 +40,14 @@ struct VoicePromptTests {
         #expect(idea.replies(now: 9 * 60) == ["Pode", "Três ovos", "Foi às 8h"])
         for reply in idea.replies(now: 9 * 60) { #expect(VoiceReply(reply) != nil || idea.corrected(by: reply) != nil) }
     }
+
+    /// O prato de Hoje e o da Conversa mostram o mesmo desenho, e Danette é creme, não barra.
+    @Test func drawsADishLikeItsFood() {
+        let danette = MealOption(name: "Danette de chocolate", items: [FoodPortion(name: "Danette de chocolate", amount: Amount("90 g"), kcal: 110, proteinG: 3)])
+        #expect(FoodEmoji.of(danette) == "🍮")
+        let bar = MealOption(name: "Lanche", items: [FoodPortion(name: "Barra de chocolate", amount: Amount("25 g"), kcal: 130, proteinG: 2)])
+        #expect(FoodEmoji.of(bar) == "🍫")
+        let mixed = MealOption(name: "Prato do dia", items: bar.items + danette.items)
+        #expect(FoodEmoji.of(mixed) == nil)
+    }
 }

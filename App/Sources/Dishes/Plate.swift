@@ -1,8 +1,9 @@
 import DietApplication
 import DietDomain
+import DietExchange
 import SwiftUI
 
-/// A foto do prato, sempre redonda. Sem foto, um prato vazio com um ícone.
+/// A foto do prato, sempre redonda. Sem foto, o desenho da comida, o mesmo da Conversa; sem desenho, um ícone.
 struct Plate: View {
     @Environment(PhotoLibrary.self) private var photos
     let dish: MealOption
@@ -19,10 +20,16 @@ struct Plate: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else if source == nil {
                     GeometryReader { proxy in
-                        Image(systemName: symbol)
-                            .font(.system(size: proxy.size.width * 0.36, weight: .medium))
-                            .foregroundStyle(.leaf)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Group {
+                            if let emoji = FoodEmoji.of(dish) {
+                                Text(emoji).font(.system(size: proxy.size.width * 0.42))
+                            } else {
+                                Image(systemName: symbol)
+                                    .font(.system(size: proxy.size.width * 0.36, weight: .medium))
+                                    .foregroundStyle(.leaf)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(Color.ground, in: .circle.inset(by: proxy.size.width * 0.05))
                     }
                 }

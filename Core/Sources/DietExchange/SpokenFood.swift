@@ -77,6 +77,12 @@ public enum FoodEmoji {
         return words.indices.lazy.compactMap { longest(words, at: $0)?.emoji }.first
     }
 
+    /// A de um prato: com um alimento só, a dele, como na Conversa; com mais, a do nome. Assim o prato de Hoje e o da Conversa
+    /// têm o mesmo desenho.
+    public static func of(_ dish: MealOption) -> String? {
+        dish.items.count == 1 ? of(dish.items[0].name) ?? of(dish.name) : of(dish.name)
+    }
+
     /// Até três palavras: "pão de queijo" não é pão.
     static func longest(_ slugs: [String], at index: Int) -> (key: String, emoji: String, length: Int)? {
         for length in stride(from: min(3, slugs.count - index), through: 1, by: -1) {
@@ -111,7 +117,7 @@ public enum FoodEmoji {
             ("🍌", "banana"), ("🍎", "maca"), ("🍐", "pera"), ("🍊", "laranja tangerina mexerica bergamota"), ("🍋", "limao"), ("🍇", "uva"), ("🍓", "morango"),
             ("🍉", "melancia"), ("🍈", "melao"), ("🍍", "abacaxi"), ("🥭", "manga mamao"), ("🥑", "abacate guacamole"), ("🥝", "kiwi"), ("🍒", "cereja acerola"),
             ("🫐", "mirtilo acai"), ("🍑", "pessego goiaba"), ("🥜", "amendoim castanha amendoa noz pasta-de-amendoim pacoca"), ("🥣", "aveia granola mingau cereal"),
-            ("🍫", "chocolate brigadeiro bombom"), ("🍪", "biscoito bolacha cookie"), ("🍰", "bolo torta"), ("🍦", "sorvete picole"), ("🍮", "pudim"), ("🍩", "rosquinha donut sonho"),
+            ("🍫", "chocolate brigadeiro bombom"), ("🍪", "biscoito bolacha cookie"), ("🍰", "bolo torta"), ("🍦", "sorvete picole"), ("🍮", "pudim danette mousse"), ("🍩", "rosquinha donut sonho"),
             ("🍯", "mel"), ("🧈", "manteiga margarina"), ("🍕", "pizza"), ("🍔", "hamburguer"), ("🥪", "sanduiche lanche misto misto-quente"), ("🌮", "taco burrito"),
             ("🥟", "pastel coxinha esfiha empada quibe kibe empadinha salgado bolinho risole"), ("🥐", "croissant"), ("🧆", "pao-de-queijo falafel"), ("🍿", "pipoca"), ("🫒", "azeitona azeite"),
         ]
