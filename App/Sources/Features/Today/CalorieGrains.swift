@@ -60,15 +60,15 @@ private struct Grain: View {
             .fill(Color.clay)
             .frame(width: 9, height: 9)
             .shadow(color: .clay.opacity(0.4), radius: 3)
-            .modifier(Arc(progress: progress, from: from, control: control, to: to))
+            .modifier(FlightArc(progress: progress, from: from, control: control, to: to))
             .onAppear {
                 withAnimation(.easeIn(duration: 0.5).delay(0.07 * Double(index))) { progress = 1 } completion: { onArrive() }
             }
     }
 }
 
-/// Um ponto numa curva do prato ao anel: cresce ao sair e some ao entrar.
-private struct Arc: ViewModifier, Animatable {
+/// Um ponto numa curva de um lugar a outro: cresce ao sair e some ao chegar.
+struct FlightArc: ViewModifier, Animatable {
     var progress: Double
     let from: CGPoint
     let control: CGPoint

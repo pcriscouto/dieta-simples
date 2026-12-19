@@ -144,11 +144,26 @@ private nonisolated struct Wave: Shape {
 /// A água no alto de Hoje: o quanto foi, com a cor subindo por dentro, e um copo num toque.
 /// O toque longo no "+" é o atalho para uma garrafa; logo depois de beber, o "+" vira "Desfazer".
 struct WaterPill: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let amount: Int
     let goal: Int
     let onAdd: (Int) -> Void
     let onOpen: () -> Void
     @State private var last: Int?
+    /// O gole que está caindo. A água só sobe quando ele chega.
+    @State private var sip: Sip?
+    /// O que a água mostra: fica no nível de antes enquanto o gole cai.
+    @State private var shown: Int?
+    /// Muda a cada gole que chega: a borda balança.
+    @State private var splashes = 0
+    /// Muda quando um gole bate a meta: as bolhas sobem e a pílula dá um pulo.
+    @State private var goals = 0
+    /// O gole veio do "+", e não das outras medidas.
+    @State private var isFromPlus = false
+    @State private var size = CGSize.zero
+    @State private var plus = CGPoint.zero
+
+    private nonisolated static let space = "pilula"
 
     private let step = 250
     private static let bottles: [(name: String, ml: Int, symbol: String)] = [
@@ -182,11 +197,15 @@ struct WaterPill: View {
                     }
                     .accessibilityLabel("Desfazer \(Format.number(last)) ml de água")
                 }
-                    Button { onAdd(step) } label: { symbol("plus") }
+                    Button { drink(step) } label: { symbol("plus") }
                         .accessibilityLabel("Somar \(step) ml de água")
+                        .onGeometryChange(for: CGPoint.self) { proxy in
+                            let frame = proxy.frame(in: .named(Self.space))
+                            return CGPoint(x: frame.midX, y: frame.midY)
+                        } action: { plus = $0 }
                         .contextMenu {
                             ForEach(Self.bottles, id: \.ml) { bottle in
-                                Button("\(bottle.name), \(Format.liters(bottle.ml))", systemImage: bottle.symbol) { onAdd(bottle.ml) }
+                                Button("\(bottle.name), \(Format.liters(bottle.ml))", systemImage: bottle.symbol) { drink(bottle.ml) }
                             }
                         }
                         .accessibilityActions {
@@ -199,27 +218,83 @@ struct WaterPill: View {
         }
         .buttonStyle(.plain)
         .background {
-            GeometryReader { proxy in
-                let level = min(Double(amount) / Double(max(goal, 1)), 1)
-                ZStack(alignment: .leading) {
-                    Color.card
-                    Color.water.frame(width: proxy.size.width * level)
+            let filled = level(shown ?? amount)
+            let water = Color.water
+            ZStack {
+                Color.card
+                Color.clear.keyframeAnimator(initialValue: 0.0, trigger: splashes) { _, bulge in
+                    WaterFill(level: filled, bulge: bulge)
+                        .fill(water)
+                        .animation(.spring(duration: 0.8, bounce: 0.3), value: filled)
+                } keyframes: { _ in
+                    SpringKeyframe(7, duration: 0.12)
+                    SpringKeyframe(-4, duration: 0.2)
+                    SpringKeyframe(0, duration: 0.45, spring: .bouncy)
                 }
-                .animation(.spring(duration: 0.8, bounce: 0.3), value: amount)
+                GoalBubbles().id(goals).opacity(goals == 0 ? 0 : 1)
             }
         }
         .clipShape(.capsule)
         .overlay { Capsule().strokeBorder(Color.line.opacity(0.8), lineWidth: 0.75) }
+        .coordinateSpace(.named(Self.space))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .overlay(alignment: .topLeading) { if let sip { SipDrop(sip: sip) { land(sip) }.id(sip.id) } }
+        .keyframeAnimator(initialValue: 1.0, trigger: goals) { pill, scale in
+            pill.scaleEffect(scale)
+        } keyframes: { _ in
+            SpringKeyframe(1.1, duration: 0.12)
+            SpringKeyframe(1, duration: 0.45, spring: .bouncy)
+        }
         .shadow(color: .shade.opacity(0.06), radius: 6, y: 2)
         .padding(.trailing, -2)
         .fixedSize()
         .animation(.snappy, value: last)
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: amount)
-        .onChange(of: amount) { old, new in last = new > old ? (last ?? 0) + new - old : nil }
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: splashes)
+        .sensoryFeedback(.success, trigger: goals)
+        .onChange(of: amount) { old, new in
+            last = new > old ? (last ?? 0) + new - old : nil
+            pour(from: old, to: new)
+        }
         .task(id: last) {
             guard last != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
             last = nil
         }
+    }
+
+    private func level(_ ml: Int) -> Double { min(Double(ml) / Double(max(goal, 1)), 1) }
+
+    private func drink(_ ml: Int) {
+        isFromPlus = true
+        onAdd(ml)
+    }
+
+    /// Um gole a mais cai como gota; a água espera por ela. Desfazer, ou com menos movimento, a água muda na hora.
+    private func pour(from old: Int, to new: Int) {
+        let fromPlus = isFromPlus
+        isFromPlus = false
+        guard new > old, !reduceMotion, size.width > 0 else {
+            (sip, shown) = (nil, nil)
+            return
+        }
+        let before = shown ?? old
+        shown = before
+        Task {
+            // O "Desfazer" aparece e a pílula se alarga: a borda é medida depois disso. Pelas outras medidas, o gole
+            // espera a folha sair da frente.
+            if fromPlus { await Task.yield() } else { try? await Task.sleep(for: .milliseconds(650)) }
+            let edge = CGPoint(x: min(max(size.width * level(before), 14), size.width - 18), y: size.height / 2)
+            let from = fromPlus ? plus : CGPoint(x: edge.x, y: -16)
+            let drop = CGFloat(min(11 + Double(new - old) / 50, 22))
+            sip = Sip(from: from, to: edge, size: drop, reachesGoal: old < goal && new >= goal)
+        }
+    }
+
+    private func land(_ arrived: Sip) {
+        guard sip == arrived else { return }
+        sip = nil
+        shown = nil
+        splashes += 1
+        if arrived.reachesGoal { goals += 1 }
     }
 
     private func symbol(_ name: String) -> some View {
