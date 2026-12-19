@@ -22,10 +22,15 @@ struct DishSheet: View {
     let onPortion: ((Double) -> Void)?
     /// Vale para o dia: o cartão, a marca e as contas acompanham.
     @State private var portion: Double
+    /// Onde a alça do trilho está enquanto o dedo a leva, entre as paradas (0 a 3).
+    @State private var dragged: Double?
+    /// A porção que o dia já tem: soltar a alça nela não muda nada.
+    @State private var saved: Double
 
     init(mealName: String, minutes: Int, dish: MealOption, symbol: String, goals: DayGoals?, portion: Double, onPortion: ((Double) -> Void)?) {
         (self.mealName, self.minutes, self.dish, self.symbol, self.goals, self.onPortion) = (mealName, minutes, dish, symbol, goals, onPortion)
         _portion = State(initialValue: portion)
+        _saved = State(initialValue: portion)
     }
 
     private static let portions: [(value: Double, label: String)] = [(0.5, "½"), (1, "1"), (1.5, "1½"), (2, "2")]
@@ -33,6 +38,22 @@ struct DishSheet: View {
     /// "½", "1½", ou o número como vier.
     static func label(_ portion: Double) -> String {
         portions.first { $0.value == portion }?.label ?? Format.number(portion)
+    }
+
+    /// A posição de uma porção no trilho; uma porção fora das paradas cai entre elas.
+    private static func stop(of portion: Double) -> Double {
+        if let index = portions.firstIndex(where: { $0.value == portion }) { return Double(index) }
+        return min(max((portion - 0.5) / 0.5, 0), Double(portions.count - 1))
+    }
+
+    /// A alça: segue o dedo e, solta, fica na parada da porção.
+    private var handle: Double { dragged ?? Self.stop(of: portion) }
+    /// A porção que o prato mostra: acompanha o dedo, mesmo entre as paradas.
+    private var shownPortion: Double { 0.5 + handle * 0.5 }
+
+    /// Até uma porção o prato encolhe bastante; acima, cresce devagar, para caber na folha mesmo em 2.
+    private static func plateScale(_ portion: Double) -> CGFloat {
+        portion <= 1 ? 0.62 + portion * 0.38 : 1 + (portion - 1) * 0.13
     }
 
     private var items: [FoodPortion] { dish.portioned(portion).items }
@@ -76,7 +97,7 @@ struct DishSheet: View {
             Plate(dish: dish, symbol: symbol)
                 .frame(width: 112, height: 112)
                 .shadow(color: .ink.opacity(0.18), radius: 13, y: 8)
-                .scaleEffect(min(1.1, 0.62 + portion * 0.38))
+                .scaleEffect(Self.plateScale(shownPortion))
                 .frame(width: 128, height: 128)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
@@ -122,33 +143,66 @@ struct DishSheet: View {
         }
     }
 
+    /// Um trilho com quatro paradas: a alça segue o dedo, o prato cresce junto e cada parada dá um clique. Um toque numa
+    /// parada também leva a alça até lá.
     private var portionPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(Self.portions, id: \.value) { option in
-                let isOn = option.value == portion
-                Button {
-                    portion = option.value
-                    onPortion?(option.value)
-                } label: {
-                    Text(option.label)
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(isOn ? Color.leaf : .ink.opacity(0.8))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background {
-                            if isOn { Capsule().fill(Color.card).shadow(color: .ink.opacity(0.12), radius: 4, y: 2) }
-                        }
-                        .contentShape(.capsule)
+        GeometryReader { proxy in
+            let step = proxy.size.width / CGFloat(Self.portions.count)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.card)
+                    .shadow(color: .ink.opacity(0.12), radius: 4, y: 2)
+                    .frame(width: step)
+                    .offset(x: step * handle)
+                HStack(spacing: 0) {
+                    ForEach(Self.portions, id: \.value) { option in
+                        let isOn = option.value == portion
+                        Text(option.label)
+                            .font(.body.weight(.bold))
+                            .foregroundStyle(isOn ? Color.leaf : .ink.opacity(0.8))
+                            .scaleEffect(isOn && dragged != nil ? 1.15 : 1)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .accessibilityElement()
+                            .accessibilityLabel("\(option.label) porção")
+                            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityAction { choose(option.value) }
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(option.label) porção")
-                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        let at = min(max(Double((drag.location.x - step / 2) / step), 0), Double(Self.portions.count - 1))
+                        if dragged == nil, !reduceMotion {
+                            // O primeiro toque leva a alça até o dedo; dali em diante ela o segue.
+                            withAnimation(.spring(duration: 0.3, bounce: 0.2)) { dragged = at }
+                        } else {
+                            dragged = reduceMotion ? at.rounded() : at
+                        }
+                        let nearest = Self.portions[Int(at.rounded())].value
+                        if nearest != portion { portion = nearest }
+                    }
+                    .onEnded { _ in choose(portion) }
+            )
         }
+        .frame(height: 40)
         .padding(4)
         .background(Color.soft, in: .capsule)
         .sensoryFeedback(.selection, trigger: portion)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Porção")
+    }
+
+    /// Solta a alça na parada, com mola, e a porção passa a valer para o dia.
+    private func choose(_ value: Double) {
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4)) {
+            dragged = nil
+            portion = value
+        }
+        guard value != saved else { return }
+        saved = value
+        onPortion?(value)
     }
 
     private var ingredients: some View {
