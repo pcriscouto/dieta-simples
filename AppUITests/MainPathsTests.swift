@@ -833,7 +833,7 @@ final class MainPathsTests: XCTestCase {
             Duas ideias para o **almoço**:
             ```app
             {"options":{"meals":[{"plan":"plan-1","meal":"plan-1/3-almoco"}],"dishes":[
-             {"name":"Abacate puro","items":[{"food":"Abacate","quantity":100,"unit":"g","kcal":1,"proteinG":1}]},
+             {"name":"Abacate puro","why":"Gordura boa para segurar a fome","items":[{"food":"Abacate","quantity":100,"unit":"g","kcal":1,"proteinG":1}]},
              {"name":"Coxinha","items":[{"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}]}}
             ```
             """)
@@ -841,6 +841,7 @@ final class MainPathsTests: XCTestCase {
         tap(button(app, "Ter mais opções"))
         app.typeText("almoço")
         tap(app.buttons["Enviar"])
+        expect(app.staticTexts["Gordura boa para segurar a fome"])
         func saveOption() {
             tap(app.buttons["Comparar com o meu prato"])
             tap(app.buttons["Adicionar às opções"])

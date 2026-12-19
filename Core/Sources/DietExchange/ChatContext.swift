@@ -38,6 +38,9 @@ public enum ChatContext {
         } else {
             parts.append("## Vitaminas\n\nSem acesso: \(hidden)")
         }
+        if sharing.log, sharing.diet, let today = days.last, let overview = diary.overview(of: today) {
+            parts.append("## Hoje, frente às metas\n\n" + goals(overview))
+        }
         parts.append("## O que foi marcado\n\n" + (sharing.log ? log(diary, days) : "Sem acesso: \(hidden) Não use \"day\", \"days\" nem \"week\"."))
         if sharing.diet { parts.append("## Alimentos do app, cada um com a sua medida\n\n" + AnsweredDish.foodList(own: own)) }
         return Resource.text("pedido-conversa").replacing("{{DADOS}}", with: parts.joined(separator: "\n\n"))
@@ -56,6 +59,36 @@ public enum ChatContext {
         }
         return "### \(plan.name), plan \"\(plan.id)\"\n\nDias: \(Format.days(days)). Meta: \(goal) kcal, \(macros); \(Format.liters(plan.waterMl)) de água.\n\n"
             + meals.joined(separator: "\n")
+    }
+
+    /// A conta pronta do que falta hoje, e de quanto cada refeição em aberto precisa para as metas fecharem.
+    static func goals(_ overview: DayOverview) -> String {
+        let goal = overview.macroGoals
+        let eaten = overview.macrosEaten
+        let open = overview.meals.filter { !$0.isSettled }
+        func grams(_ value: Double?) -> String { value.map { Format.grams(max($0, 0)) } ?? "sem meta" }
+        var lines = [
+            "Meta: \(overview.kcalGoal) kcal; proteína \(grams(goal.proteinG)), carboidrato \(grams(goal.carbsG)), gordura \(grams(goal.fatG)).",
+            "Já comido: \(overview.kcalEaten) kcal, \(eaten.text)\(eaten.isComplete ? "" : " (falta saber de \(eaten.unknown.map(\.lowercasedFirst).joinedInPortuguese))").",
+        ]
+        guard !open.isEmpty else {
+            lines.append("Nenhuma refeição em aberto.")
+            return lines.joined(separator: "\n")
+        }
+        lines.append("Em aberto, como está no plano:")
+        for entry in open {
+            lines.append("- \(entry.meal.name), \(Format.hhmm(entry.meal.minutes)), meal \"\(entry.meal.id)\": \(entry.served.name), \(entry.served.kcal) kcal, \(entry.served.macros.text)")
+        }
+        lines.append("Para as metas fecharem, contando o plano das outras refeições em aberto, cada uma precisa de cerca de:")
+        for entry in open {
+            let others = open.filter { $0.id != entry.id }
+            let kcal = overview.kcalGoal - overview.kcalEaten - others.reduce(0) { $0 + $1.served.kcal }
+            let rest = others.reduce(Macros()) { $0 + $1.served.macros } + eaten
+            func need(_ goal: Double?, _ done: Double) -> String { goal.map { Format.grams(max($0 - done, 0)) } ?? "sem meta" }
+            lines.append("- \(entry.meal.name): \(max(kcal, 0)) kcal; proteína \(need(goal.proteinG, rest.proteinG)), "
+                + "carboidrato \(need(goal.carbsG, rest.carbsG)), gordura \(need(goal.fatG, rest.fatG))")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static func vitamin(_ vitamin: Vitamin) -> String {

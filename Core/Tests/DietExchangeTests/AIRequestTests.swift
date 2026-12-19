@@ -114,7 +114,9 @@ struct AIRequestTests {
     }
 
     @Test func photoPromptNamesEveryCell() {
-        #expect(PhotoPrompt.concepts(["eggs", "crepe", "oatmeal"]).dropFirst() == ["1. eggs", "2. crepe", "3. oatmeal", "4. eggs"])
+        #expect(PhotoPrompt.concepts(["eggs", "crepe", "oatmeal"]).dropFirst(2) == ["1. eggs", "2. crepe", "3. oatmeal", "4. eggs"])
+        // O estilo de foto de revista vai em todo pedido, curto.
+        #expect(PhotoPrompt.concepts(["eggs"]).contains(PhotoPrompt.style) && PhotoPrompt.style.count < 160)
         #expect(PhotoPrompt.concepts(["eggs"]).last == "eggs")
         #expect(PhotoPrompt.fallback(MealOption(name: "Iogurte com Canela", items: [])) == "Iogurte com cinnamon")
     }

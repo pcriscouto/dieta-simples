@@ -80,6 +80,11 @@ struct DishGallery: View {
                         .font(.subheadline.bold()).foregroundStyle(.leaf)
                     carousel
                     Text(proposal.dish.name).dish(.title).multilineTextAlignment(.center)
+                    if let why = ideas[index].why {
+                        Text(why).font(.subheadline).foregroundStyle(.muted).multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 8)
+                    }
                     HStack(spacing: 0) {
                         ForEach([Measure.calories, .protein, .carbs], id: \.self) { measure in
                             if measure != .calories { Divider().frame(height: 32) }

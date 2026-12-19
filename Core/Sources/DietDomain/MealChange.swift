@@ -30,8 +30,10 @@ public struct OptionIdea: Equatable, Sendable {
 
     public let places: [Place]
     public let dish: MealOption
+    /// Por que este prato, numa frase: o que ele resolve no dia da pessoa.
+    public let why: String?
 
-    public init(places: [Place], dish: MealOption) { (self.places, self.dish) = (places, dish) }
+    public init(places: [Place], dish: MealOption, why: String? = nil) { (self.places, self.dish, self.why) = (places, dish, why) }
 }
 
 extension Diary {

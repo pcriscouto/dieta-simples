@@ -62,6 +62,34 @@ struct ChatTests {
         #expect(Array(change.after.options.dropFirst()) == Array(lunch.options.dropFirst()))
     }
 
+    @Test func eachOptionSaysWhy() throws {
+        let cards = #"{"options":{"meals":[{"plan":"\#(plan.id)","meal":"\#(lunch.id)"}],"dishes":[{"name":"Abacate puro","why":" Gordura boa para segurar a fome ","items":[{"food":"Abacate","quantity":100,"unit":"g","kcal":1,"proteinG":1}]},{"name":"Coxinha","items":[{"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}]}}"#
+        let options = answer(cards).options
+        #expect(options.map(\.why) == ["Gordura boa para segurar a fome", nil])
+    }
+
+    @Test func todayTellsWhatEachOpenMealNeedsForTheGoals() throws {
+        let today = days(16...16)[0]
+        var diary = Diary()
+        diary.use(diet, today: today)
+        let overview = try #require(diary.overview(of: today))
+        let first = overview.meals[0]
+        diary.toggleMeal(first, on: today)
+        let now = try #require(diary.overview(of: today))
+        let text = ChatContext.goals(now)
+        #expect(text.contains("Meta: \(now.kcalGoal) kcal"))
+        #expect(text.contains("Já comido: \(now.kcalEaten) kcal"))
+        #expect(!text.contains("- \(first.meal.name):"))
+        let open = now.meals.filter { !$0.isSettled }
+        let last = try #require(open.last)
+        // A última refeição em aberto precisa do que sobra depois das outras.
+        let expected = now.kcalGoal - now.kcalEaten - open.dropLast().reduce(0) { $0 + $1.served.kcal }
+        #expect(text.contains("- \(last.meal.name): \(max(expected, 0)) kcal"))
+        let all = ChatContext.instructions(diary, days: [today], minutes: 9 * 60, own: [], sharing: ChatSharing())
+        #expect(all.contains("## Hoje, frente às metas"))
+        #expect(!ChatContext.instructions(diary, days: [today], minutes: 9 * 60, own: [], sharing: ChatSharing(log: false)).contains("## Hoje, frente às metas"))
+    }
+
     @Test func takesDishesOutOfAMealWithoutAskingForANewDiet() throws {
         #expect(lunch.options.count >= 2)
         let gone = lunch.options[0]

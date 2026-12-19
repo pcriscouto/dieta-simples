@@ -21,6 +21,8 @@ struct AnsweredDish: Decodable {
     }
     var name: String?
     var items: [Item]
+    /// Por que este prato, numa frase. Só nas opções.
+    var why: String?
 
     /// - Returns: o prato e os alimentos que o app não conhece. `nil` quando os números não fazem sentido.
     func read(own: [FoodPortion]) -> (dish: MealOption, estimated: [String])? {

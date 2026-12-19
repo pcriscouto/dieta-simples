@@ -167,14 +167,16 @@ public struct ChatAnswer: Equatable, Sendable {
     private static func resolve(_ wanted: Options, in diet: Diet, own: [FoodPortion]) -> ([OptionIdea], [String])? {
         let places = wanted.meals.map { OptionIdea.Place(plan: $0.plan, meal: $0.meal) }
         let exists = { (place: OptionIdea.Place) in diet.plan(place.plan)?.meals.contains { $0.id == place.meal } == true }
-        let read = wanted.dishes.prefix(5).map { $0.read(own: own) }
+        let dishes = Array(wanted.dishes.prefix(5))
+        let read = dishes.map { $0.read(own: own) }
         guard !places.isEmpty, places.allSatisfy(exists), !read.isEmpty, !read.contains(where: { $0 == nil }) else { return nil }
         var seen = Set<String>()
         var estimated: [String] = []
-        let ideas = read.compactMap { $0 }.filter { seen.insert($0.dish.slug).inserted }.map { dish, unknown in
-            estimated += unknown.filter { !estimated.contains($0) }
-            return OptionIdea(places: places, dish: dish)
-        }
+        let ideas = zip(read.compactMap { $0 }, dishes.map { $0.why.flatMap(Self.clean) }).filter { seen.insert($0.0.dish.slug).inserted }
+            .map { read, why in
+                estimated += read.estimated.filter { !estimated.contains($0) }
+                return OptionIdea(places: places, dish: read.dish, why: why)
+            }
         return (ideas, estimated)
     }
 
