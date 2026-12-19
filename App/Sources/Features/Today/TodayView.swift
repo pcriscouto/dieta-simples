@@ -276,6 +276,7 @@ struct TodayView: View {
             timing: timing,
             onIdeas: ideas(for: entry, on: day),
             goals: goals,
+            onPortion: { portion in edit("porção") { $0.setPortion(portion, for: entry, on: day) } },
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
                 if entry.pendingVitamins.isEmpty {

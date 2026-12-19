@@ -143,6 +143,8 @@ public struct ChatAnswer: Equatable, Sendable {
         var time: String?
         var replaces: String?
         var dish: AnsweredDish?
+        /// Os nomes dos pratos que saem das opções.
+        var removes: [String]?
     }
 
     private struct Ate: Decodable {
@@ -226,9 +228,18 @@ public struct ChatAnswer: Equatable, Sendable {
                 options[place] = read.dish
                 estimated += read.estimated.filter { !estimated.contains($0) }
             }
+            var preferred = options[meal.preferredIndex].slug
+            if let removes = change.removes, !removes.isEmpty {
+                let gone = Set(removes.map(\.slug))
+                // Todos os nomes precisam existir, e a refeição fica com pelo menos um prato.
+                guard gone.allSatisfy({ name in options.contains { $0.slug == name } }) else { return nil }
+                options.removeAll { gone.contains($0.slug) }
+                guard !options.isEmpty else { return nil }
+                if gone.contains(preferred) { preferred = options[0].slug }
+            }
             plans[plan].meals[index] = Meal(
                 id: meal.id, type: meal.type, name: meal.name, minutes: minutes, days: meal.days, options: options,
-                preferredIndex: meal.preferredIndex)
+                preferredIndex: options.firstIndex { $0.slug == preferred } ?? 0)
             if !touched.contains(where: { $0 == (plan, index) }) { touched.append((plan, index)) }
         }
         let changes = touched.map { plan, meal in

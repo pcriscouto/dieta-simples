@@ -62,6 +62,30 @@ struct ChatTests {
         #expect(Array(change.after.options.dropFirst()) == Array(lunch.options.dropFirst()))
     }
 
+    @Test func takesDishesOutOfAMealWithoutAskingForANewDiet() throws {
+        #expect(lunch.options.count >= 2)
+        let gone = lunch.options[0]
+        let answer = answer(change(#""removes":["\#(gone.name.uppercased())"]"#))
+        #expect(!answer.isBroken && answer.adjust == nil)
+        let change = try #require(answer.changes.first)
+        #expect(change.removed == [gone])
+        #expect(change.dish == nil)
+        #expect(change.after.options == Array(lunch.options.dropFirst()))
+        // O prato de sempre saiu: o primeiro que fica passa a ser o de sempre.
+        #expect(change.after.preferredIndex == 0)
+        var diary = Diary()
+        diary.use(diet, today: days(16...16)[0])
+        #expect(diary.canApply(answer.changes))
+        #expect(diary.apply(answer.changes, today: days(16...16)[0]) != nil)
+        #expect(diary.diet?.plan(plan.id)?.meals.first { $0.id == lunch.id }?.options.contains(gone) == false)
+    }
+
+    @Test func aRemovalNeedsKnownDishesAndLeavesOne() {
+        #expect(answer(change(#""removes":["Prato que não existe"]"#)).isBroken)
+        let all = lunch.options.map { "\"\($0.name)\"" }.joined(separator: ",")
+        #expect(answer(change(#""removes":[\#(all)]"#)).isBroken)
+    }
+
     @Test func replacesTheDishItNames() throws {
         let last = try #require(lunch.options.last)
         let change = try #require(answer(change(dish + #","replaces":"\#(last.name)""#)).changes.first)

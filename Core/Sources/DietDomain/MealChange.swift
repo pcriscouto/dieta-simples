@@ -6,9 +6,16 @@ public struct MealChange: Equatable, Sendable {
 
     public init(plan: DayPlan.ID, before: Meal, after: Meal) { (self.plan, self.before, self.after) = (plan, before, after) }
 
-    /// O prato que entra no lugar de outro. `nil` quando só o horário muda.
+    /// O prato que entra no lugar de outro. `nil` quando só o horário muda ou quando pratos saem.
     public var dish: (old: MealOption, new: MealOption)? {
-        zip(before.options, after.options).first { $0 != $1 }.map { ($0, $1) }
+        guard before.options.count == after.options.count else { return nil }
+        return zip(before.options, after.options).first { $0 != $1 }.map { ($0, $1) }
+    }
+
+    /// Os pratos que saem das opções da refeição.
+    public var removed: [MealOption] {
+        guard after.options.count < before.options.count else { return [] }
+        return before.options.filter { old in !after.options.contains { $0.slug == old.slug } }
     }
 }
 

@@ -27,10 +27,8 @@ struct DayStrip: View {
         var after = false
     }
 
-    private var size: CGFloat {
-        let fit = width / max(Double(stops.count), 1) - Self.gap
-        return min(maxSize, max(fit, 40))
-    }
+    /// Sempre o mesmo, quantos pratos houver: o que não couber rola de lado.
+    private var size: CGFloat { maxSize }
 
     private static let margin = 16.0
     /// O menor espaço entre dois lugares.

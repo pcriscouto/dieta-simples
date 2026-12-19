@@ -133,6 +133,45 @@ struct DiaryTests {
         #expect(diary.overview(of: wednesday)?.kcalEaten == 580)
     }
 
+    @Test func aPortionIsForTheDayAndFollowsTheMark() throws {
+        var diary = started()
+        let lunch = try meals(diary)[2]
+        let whole = lunch.option.kcal
+        diary.setPortion(1.5, for: lunch, on: wednesday)
+        let bigger = try meals(diary)[2]
+        #expect(bigger.portion == 1.5)
+        #expect(bigger.option == lunch.option)
+        #expect(abs(bigger.kcal - whole * 3 / 2) <= 10)
+        #expect(try meals(diary, on: nextWednesday)[2].portion == 1)
+        // Comer marca a porção escolhida; mudar depois corrige a marca.
+        diary.toggleMeal(bigger, on: wednesday)
+        #expect(diary.overview(of: wednesday)?.kcalEaten == bigger.kcal)
+        diary.setPortion(0.5, for: try meals(diary)[2], on: wednesday)
+        let half = try meals(diary)[2]
+        #expect(half.isEaten)
+        #expect(abs(half.kcal - whole / 2) <= 10)
+        #expect(diary.overview(of: wednesday)?.kcalEaten == half.kcal)
+        // De volta a uma, o dia não guarda nada.
+        diary.setPortion(1, for: half, on: wednesday)
+        #expect(try meals(diary)[2].kcal == whole)
+    }
+
+    @Test func aPortionSurvivesSaving() throws {
+        var diary = started()
+        diary.setPortion(2, for: try meals(diary)[2], on: wednesday)
+        let saved = try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(diary))
+        #expect(try meals(saved)[2].portion == 2)
+    }
+
+    @Test func aPortionLeavesSomethingElseAsItIs() throws {
+        var diary = started()
+        let lunch = try meals(diary)[2]
+        let pizza = MealOption(name: "Pizza", items: [FoodPortion(name: "Pizza", amount: Amount("2 fatias"), kcal: 560, proteinG: 22)])
+        diary.eat(pizza, insteadOf: lunch, on: wednesday)
+        diary.setPortion(2, for: try meals(diary)[2], on: wednesday)
+        #expect(try meals(diary)[2].kcal == 560)
+    }
+
     @Test func removingAVitaminTakesItOutOfEveryPlanAndTime() throws {
         var diary = started()
         let omega = try #require(diary.overview(of: wednesday)).vitamins.filter { $0.vitamin.name == "Ômega 3" }

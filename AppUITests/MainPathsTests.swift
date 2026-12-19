@@ -378,8 +378,9 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Plano"])
         tap(app.buttons["Peça ou conte"])
         expect(app.buttons["Fechar a Conversa"])
-        // Quem tocou no pedido quer escrever: o campo já vem selecionado.
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        // Abre mostrando os caminhos: o teclado só sobe com um toque no campo.
+        sleep(1)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
     }
 
     /// O ✦ do cartão leva o pedido pronto para a Conversa.
@@ -1109,7 +1110,7 @@ final class MainPathsTests: XCTestCase {
 
 
 
-    /// O canto da foto abre tudo sobre o prato; a porção refaz as contas.
+    /// O canto da foto abre tudo sobre o prato; a porção refaz as contas e vale para o dia.
     @MainActor func testTheDishSheetShowsIngredientsAndPortions() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
@@ -1118,6 +1119,28 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["1½ porção"])
         expect(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '614 kcal'")).firstMatch)
         tap(app.buttons["Fechar"])
-        expect(app.buttons["Comi, 410 kcal"])
+        // A porção vale para o dia: o cartão e o "Comi" já contam com ela.
+        expect(app.buttons["Comi, 610 kcal"])
+        tap(app.buttons["Comi, 610 kcal"])
+        tap(app.buttons["Agora não"])
+        expect(header(app, "610 de 1.810"))
+    }
+
+    /// Tirar pratos de uma refeição é uma mudança pequena: o cartão aparece na hora, sem refazer a dieta.
+    @MainActor func testTakingADishOutOfAMealInTheConversation() {
+        let app = openConnected(answer: """
+            Sai a **carne**; fica o frango.
+            ```app
+            {"changes":[{"plan":"plan-1","meal":"plan-1/3-almoco","removes":["Carne com batata-doce"]}]}
+            ```
+            """)
+        tap(app.buttons["Peça ou conte"])
+        tap(app.textFields["Pergunte ou peça"].exists ? app.textFields["Pergunte ou peça"] : app.textViews.firstMatch)
+        app.typeText("tira a carne do almoço")
+        tap(app.buttons["Enviar"])
+        expect(app.descendants(matching: .any)["Sai Carne com batata-doce"])
+        XCTAssertFalse(app.buttons["Montar a dieta nova"].exists)
+        tap(app.buttons["Usar no cardápio"])
+        expect(app.staticTexts["No cardápio"])
     }
 }

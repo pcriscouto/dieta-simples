@@ -86,6 +86,18 @@ public struct MealOption: Codable, Equatable, Sendable {
 
     /// "150 g de arroz, 100 g de feijão e 1 banana"
     public var summary: String { items.map(\.text).joinedInPortuguese }
+
+    /// O mesmo prato em outra porção: as quantidades e os números acompanham. Sem quantidade ("a gosto"), a medida fica
+    /// e só os números mudam.
+    public func portioned(_ factor: Double) -> MealOption {
+        guard factor > 0, factor != 1 else { return self }
+        let scaled = items.map { item in
+            item.amount.quantity.map { item.with(quantity: $0 * factor) } ?? FoodPortion(
+                name: item.name, amount: item.amount, kcal: item.kcal * factor, proteinG: item.proteinG * factor,
+                carbsG: item.carbsG.map { $0 * factor }, fatG: item.fatG.map { $0 * factor })
+        }
+        return MealOption(name: name, items: scaled, imageURL: imageURL)
+    }
 }
 
 public struct FoodPortion: Codable, Equatable, Sendable {

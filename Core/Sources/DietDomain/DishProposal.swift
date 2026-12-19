@@ -27,7 +27,7 @@ public struct DishProposal: Equatable, Sendable {
         open = entry != nil
         current = entry?.option ?? meal.options[meal.preferredIndex]
         // Consumo já marcado, inclusive extras, mais os pratos ainda em aberto.
-        planned = open ? overview.map { $0.kcalEaten + $0.meals.filter { !$0.isSettled }.reduce(0) { $0 + $1.option.kcal } } : nil
+        planned = open ? overview.map { $0.kcalEaten + $0.meals.filter { !$0.isSettled }.reduce(0) { $0 + $1.served.kcal } } : nil
     }
 
     public var actions: [Action] {

@@ -14,17 +14,28 @@ struct DishSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let mealName: String
     let minutes: Int
+    /// O prato numa porção só.
     let dish: MealOption
     let symbol: String
     let goals: DayGoals?
-    /// Só para ver: a marca do dia continua com o prato inteiro.
-    @State private var portion = 1.0
+    /// `nil` quando não dá para mudar: outra coisa no lugar do prato da dieta.
+    let onPortion: ((Double) -> Void)?
+    /// Vale para o dia: o cartão, a marca e as contas acompanham.
+    @State private var portion: Double
+
+    init(mealName: String, minutes: Int, dish: MealOption, symbol: String, goals: DayGoals?, portion: Double, onPortion: ((Double) -> Void)?) {
+        (self.mealName, self.minutes, self.dish, self.symbol, self.goals, self.onPortion) = (mealName, minutes, dish, symbol, goals, onPortion)
+        _portion = State(initialValue: portion)
+    }
 
     private static let portions: [(value: Double, label: String)] = [(0.5, "½"), (1, "1"), (1.5, "1½"), (2, "2")]
 
-    private var items: [FoodPortion] {
-        dish.items.map { item in item.amount.quantity.map { item.with(quantity: $0 * portion) } ?? scaled(item) }
+    /// "½", "1½", ou o número como vier.
+    static func label(_ portion: Double) -> String {
+        portions.first { $0.value == portion }?.label ?? Format.number(portion)
     }
+
+    private var items: [FoodPortion] { dish.portioned(portion).items }
     private var kcal: Int { Int(items.reduce(0) { $0 + $1.kcal }.rounded()) }
     private var macros: Macros { Macros(items) }
 
@@ -33,7 +44,7 @@ struct DishSheet: View {
             VStack(alignment: .leading, spacing: 22) {
                 header
                 hero
-                portionPicker
+                if onPortion != nil { portionPicker }
                 ingredients
                 if macros.proteinG > 0 || macros.isComplete { nutrients }
                 Text("Valores aproximados, por porção.")
@@ -115,7 +126,10 @@ struct DishSheet: View {
         HStack(spacing: 4) {
             ForEach(Self.portions, id: \.value) { option in
                 let isOn = option.value == portion
-                Button { portion = option.value } label: {
+                Button {
+                    portion = option.value
+                    onPortion?(option.value)
+                } label: {
                     Text(option.label)
                         .font(.body.weight(.bold))
                         .foregroundStyle(isOn ? Color.leaf : .ink.opacity(0.8))
@@ -207,13 +221,6 @@ struct DishSheet: View {
     }
 
     // MARK: Contas
-
-    /// Sem quantidade ("a gosto"), a medida fica e só as calorias acompanham a porção.
-    private func scaled(_ item: FoodPortion) -> FoodPortion {
-        FoodPortion(
-            name: item.name, amount: item.amount, kcal: item.kcal * portion, proteinG: item.proteinG * portion,
-            carbsG: item.carbsG.map { $0 * portion }, fatG: item.fatG.map { $0 * portion })
-    }
 
     private func dot(_ item: FoodPortion, _ biggest: Double) -> CGFloat {
         guard biggest > 0 else { return 10 }

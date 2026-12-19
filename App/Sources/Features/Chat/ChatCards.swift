@@ -180,7 +180,7 @@ struct ChangeCard: View {
 
     private func isSame(_ a: MealChange, _ b: MealChange) -> Bool {
         a.before.name == b.before.name && a.before.minutes == b.before.minutes && a.after.minutes == b.after.minutes
-            && a.dish?.old == b.dish?.old && a.dish?.new == b.dish?.new
+            && a.dish?.old == b.dish?.old && a.dish?.new == b.dish?.new && a.removed.map(\.slug) == b.removed.map(\.slug)
     }
 
     var body: some View {
@@ -213,6 +213,7 @@ struct ChangeCard: View {
                 }
                 DiffBox(old: dish.old, new: dish.new)
             }
+            if !change.removed.isEmpty { removal(change) }
             if change.before.minutes != change.after.minutes {
                 HStack(spacing: 10) {
                     Text(Format.time(change.before.minutes)).strikethrough().foregroundStyle(.muted)
@@ -223,6 +224,25 @@ struct ChangeCard: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Das \(Format.time(change.before.minutes)) para as \(Format.time(change.after.minutes))")
             }
+        }
+    }
+
+    /// O que sai, riscado e apagado; embaixo, o que fica.
+    private func removal(_ change: MealChange) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(change.removed.enumerated()), id: \.offset) { _, dish in
+                HStack(spacing: 12) {
+                    Plate(dish: dish).frame(width: 44).saturation(0).opacity(0.55)
+                    Text(dish.name).font(.body.weight(.semibold)).strikethrough().foregroundStyle(.muted)
+                    Spacer(minLength: 0)
+                    Image(systemName: "minus.circle.fill").foregroundStyle(Color.tomato)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Sai \(dish.name)")
+            }
+            Text("Ficam: \(change.after.options.map(\.name).joinedInPortuguese).")
+                .font(.subheadline)
+                .foregroundStyle(.muted)
         }
     }
 

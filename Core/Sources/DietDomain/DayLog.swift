@@ -49,6 +49,14 @@ public struct DayLog: Codable, Equatable, Sendable {
         specials = values.isEmpty ? nil : values
     }
 
+    /// Porção diferente de uma só, neste dia: `Meal.ID` → quanto. `nil` nos arquivos de antes e enquanto não há nenhuma.
+    private var portionsByMeal: [Meal.ID: Double]?
+
+    public var portions: [Meal.ID: Double] {
+        get { portionsByMeal ?? [:] }
+        set { portionsByMeal = newValue.isEmpty ? nil : newValue }
+    }
+
     /// Cardápio trocado só neste dia.
     public var planID: DayPlan.ID?
     /// `nil` nos arquivos de antes das comidas fora do plano, e enquanto não há nenhuma.

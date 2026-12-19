@@ -17,14 +17,18 @@ public struct DayOverview: Equatable, Sendable {
         public internal(set) var extras: [Extra] = []
 
         public var option: MealOption { meal.options[optionIndex] }
+        /// Quanto do prato: ½, 1, 1½, 2.
+        public internal(set) var portion = 1.0
+        /// O prato da dieta na porção escolhida: é o que vai para a marca e para as contas.
+        public var served: MealOption { option.portioned(portion) }
         /// O que mostrar: o que foi comido ou, em aberto, o prato da dieta. Uma marca antiga só tem o nome: os alimentos vêm
         /// do cardápio, se o prato ainda estiver nele.
         public var dish: MealOption {
-            guard let eaten else { return option }
+            guard let eaten else { return served }
             return eaten.dish.items.isEmpty && !eaten.isOther && eaten.dish.name == option.name ? option : eaten.dish
         }
         public var optionName: String { eaten?.dish.name ?? option.name }
-        public var kcal: Int { eaten?.kcal ?? option.kcal }
+        public var kcal: Int { eaten?.kcal ?? served.kcal }
         /// Com o que foi comido junto.
         public var totalKcal: Int { extras.reduce(kcal) { $0 + $1.kcal } }
         public var isEaten: Bool { eaten != nil }
@@ -132,7 +136,10 @@ public struct DayOverview: Equatable, Sendable {
                 isSkipped: mark.map { $0.eaten == nil } ?? false, minutes: mark?.minutes ?? meal.minutes, vitamins: byMeal[slot] ?? [])
         }
         let gathered = DayLog.gather(log.extras, around: meals.filter(\.isEaten).map { ($0.id, $0.minutes) })
-        for index in meals.indices { meals[index].extras = gathered.meals[meals[index].id] ?? [] }
+        for index in meals.indices {
+            meals[index].extras = gathered.meals[meals[index].id] ?? []
+            meals[index].portion = log.portions[meals[index].meal.id] ?? 1
+        }
         self.meals = meals
         snacks = gathered.snacks
         let withMeals = meals.filter { !$0.vitamins.isEmpty }

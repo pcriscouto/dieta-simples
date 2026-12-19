@@ -111,7 +111,7 @@ public struct Diary: Codable, Equatable, Sendable {
     ///
     /// - Parameter minutes: a hora de agora; `nil` num dia que já passou.
     public mutating func toggleMeal(_ entry: DayOverview.MealEntry, on day: CalendarDay, at minutes: Int? = nil) {
-        if entry.isSettled { log(day) { $0.unmark(entry.planned) } } else { record(.init(entry.option), for: entry, on: day, at: minutes) }
+        if entry.isSettled { log(day) { $0.unmark(entry.planned) } } else { record(.init(entry.served), for: entry, on: day, at: minutes) }
     }
 
     /// Registra outra coisa no lugar do prato da dieta, que continua igual nos outros dias.
@@ -169,7 +169,7 @@ public struct Diary: Codable, Equatable, Sendable {
     public mutating func complete(meal: String?, vitamins: [String], on day: CalendarDay, at minutes: Int? = nil) {
         guard let overview = overview(of: day) else { return }
         if let entry = overview.meals.first(where: { $0.id == meal }), !entry.isEaten {
-            record(.init(entry.option), for: entry, on: day, at: minutes)
+            record(.init(entry.served), for: entry, on: day, at: minutes)
         }
         setTaken(true, overview.vitamins.filter { !$0.isTaken && vitamins.contains($0.id) }, on: day)
     }
@@ -187,7 +187,7 @@ public struct Diary: Codable, Equatable, Sendable {
     public mutating func followPlan(on day: CalendarDay) -> Followed {
         guard let overview = overview(of: day) else { return Followed(meals: [], vitamins: []) }
         let meals = overview.meals.filter { !$0.isSettled }
-        for entry in meals { record(.init(entry.option), for: entry, on: day) }
+        for entry in meals { record(.init(entry.served), for: entry, on: day) }
         let vitamins = overview.vitamins.filter { !$0.isTaken }
         setTaken(true, vitamins, on: day)
         return Followed(meals: meals.map(\.id), vitamins: vitamins.map(\.id))
@@ -209,7 +209,16 @@ public struct Diary: Codable, Equatable, Sendable {
             }
             $0.choices[entry.meal.id] = option
         }
-        if entry.isEaten { record(.init(entry.meal.options[option]), for: entry, on: day, at: entry.minutes) }
+        if entry.isEaten { record(.init(entry.meal.options[option].portioned(entry.portion)), for: entry, on: day, at: entry.minutes) }
+    }
+
+    /// Outra porção do prato da dieta, só neste dia. Já comido, a marca acompanha; outra coisa no lugar fica como está.
+    public mutating func setPortion(_ portion: Double, for entry: DayOverview.MealEntry, on day: CalendarDay) {
+        guard portion > 0 else { return }
+        log(day) { $0.portions[entry.meal.id] = portion == 1 ? nil : portion }
+        if let eaten = entry.eaten, !eaten.isOther {
+            record(.init(entry.option.portioned(portion)), for: entry, on: day, at: entry.minutes)
+        }
     }
 
     public mutating func usePlan(_ id: DayPlan.ID, onlyOn day: CalendarDay) {

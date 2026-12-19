@@ -27,6 +27,8 @@ struct MealCard: View {
     var onIdeas: (() -> Void)?
     /// As metas do dia, para a folha do prato dizer quanto do dia ele ocupa.
     var goals: DayGoals?
+    /// Outra porção do prato, só neste dia.
+    var onPortion: (Double) -> Void = { _ in }
     let onVitamins: () -> Void
     @State private var openRow: Extra.ID?
     @State private var showsDish = false
@@ -69,7 +71,11 @@ struct MealCard: View {
         }
         .modifier(TodayCard(isCompact: isCompact))
         .sheet(isPresented: $showsDish) {
-            DishSheet(mealName: entry.meal.name, minutes: entry.meal.minutes, dish: entry.dish, symbol: entry.meal.symbol, goals: goals)
+            // Outra coisa no lugar do prato da dieta fica como foi registrada.
+            let isOther = entry.eaten?.isOther ?? false
+            DishSheet(
+                mealName: entry.meal.name, minutes: entry.meal.minutes, dish: isOther ? entry.dish : entry.option, symbol: entry.meal.symbol,
+                goals: goals, portion: isOther ? 1 : entry.portion, onPortion: isOther ? nil : onPortion)
         }
     }
 
@@ -170,6 +176,9 @@ struct MealCard: View {
     private var macros: some View {
         let macros = entry.dish.macros
         var line = Text("\(Format.number(entry.totalKcal)) kcal").foregroundStyle(.ink)
+        if entry.portion != 1, !(entry.eaten?.isOther ?? false) {
+            line = Text("\(Text("\(DishSheet.label(entry.portion)) porção").foregroundStyle(.leaf))   \(line)")
+        }
         if macros.proteinG > 0 || macros.isComplete {
             line = Text("\(line)   \(Text("\(Format.grams(macros.proteinG)) P").foregroundStyle(.protein))")
         }
@@ -254,7 +263,7 @@ struct MealCard: View {
                     Button(action: onToggle) { Label("Comi este", systemImage: "checkmark") }
                         .display(.headline)
                         .buttonStyle(.pill(.filled, height: height))
-                        .accessibilityLabel("Comi, \(Format.number(entry.option.kcal)) kcal")
+                        .accessibilityLabel("Comi, \(Format.number(entry.served.kcal)) kcal")
                     if isForgotten {
                         Button("Pulei", action: onSkip)
                             .display(.headline)

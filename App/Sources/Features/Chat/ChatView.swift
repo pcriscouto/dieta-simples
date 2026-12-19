@@ -322,8 +322,8 @@ struct ChatView: View {
         guard let opening = conversation.opening, chatGPT.isConnected else { return }
         conversation.opening = nil
         switch opening {
-        // Quem tocou em "Peça ou conte" quer escrever: o campo já vem selecionado.
-        case .write: isWriting = true
+        // Abre mostrando os caminhos, sem o teclado por cima: o campo espera o toque.
+        case .write: break
         case .ask(let text):
             guard !conversation.isAnswering else { return }
             send(text)
