@@ -22,6 +22,14 @@ struct ChatView: View {
     @State private var stage: CGFloat = 0
     /// De onde a fala levanta voo.
     @State private var composer = CGRect.zero
+    /// Quanto a conversa foi puxada para baixo, além do começo.
+    @State private var pull: CGFloat = 0
+    /// Passou do limite: ao soltar, a conversa recomeça.
+    @State private var isArmed = false
+    /// As falas descendo antes de sumir.
+    @State private var isLeaving = false
+    /// O dedo está na conversa: só ele arma o recomeço, não a volta da rolagem.
+    @State private var isPulling = false
     @Namespace private var link
     @FocusState private var isWriting: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,6 +57,10 @@ struct ChatView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .offset(y: isLeaving ? 80 : 0)
+            .opacity(isLeaving ? 0 : 1)
+            // No espaço que o puxão abre acima das falas.
+            .overlay(alignment: .top) { if canRestart { PullPencil(pull: pull, threshold: Self.threshold).offset(y: -pull / 2 - 22) } }
         }
         .scrollDisabled(conversation.dictation.active)
         .allowsHitTesting(!conversation.dictation.active)
@@ -61,7 +73,19 @@ struct ChatView: View {
         } action: { _, height in
             withAnimation(motion) { stage = max(height, 0) }
         }
-        .onScrollPhaseChange { _, phase, context in
+        .onScrollGeometryChange(for: CGFloat.self) { area in
+            max(-(area.contentOffset.y + area.contentInsets.top), 0)
+        } action: { _, beyond in
+            pull = beyond
+        }
+        .onChange(of: pull) { _, pull in
+            let armed = isPulling && pull >= Self.threshold && canRestart
+            if isArmed != armed { isArmed = armed }
+        }
+        .sensoryFeedback(trigger: isArmed) { _, isArmed in isArmed ? .impact(weight: .medium) : nil }
+        .onScrollPhaseChange { old, phase, context in
+            isPulling = phase == .interacting
+            if old == .interacting, phase != .interacting, isArmed, canRestart { restart() } else if !isPulling { isArmed = false }
             let area = context.geometry
             switch phase {
             case .interacting: isFollowing = false
@@ -121,6 +145,22 @@ struct ChatView: View {
         .onChange(of: isWriting) { _, isWriting in conversation.isWriting = isWriting }
         .onDisappear { conversation.isWriting = false }
         .sheet(isPresented: $isShowingAccount) { ChatGPTSheet() }
+    }
+
+    /// Quanto puxar para recomeçar.
+    private static let threshold: CGFloat = 72
+
+    /// Puxar só recomeça o que o botão de lápis recomeçaria.
+    private var canRestart: Bool { !conversation.isEmpty && !conversation.dictation.active }
+
+    /// Puxar além do limite e soltar é o mesmo que o lápis: as falas descem, somem e a conversa fica vazia.
+    private func restart() {
+        isArmed = false
+        guard !reduceMotion else { conversation.clear(); return }
+        withAnimation(.easeIn(duration: 0.24)) { isLeaving = true } completion: {
+            conversation.clear()
+            isLeaving = false
+        }
     }
 
     private var header: some View {
@@ -443,5 +483,34 @@ private struct AnswerText: View {
         else { return AttributedString(text) }
         styled.link = nil
         return styled
+    }
+}
+
+/// O lápis que aparece ao puxar a conversa: cresce com o arrasto, o anel fecha no limite e ele dá um estalo.
+private struct PullPencil: View {
+    let pull: CGFloat
+    let threshold: CGFloat
+
+    var body: some View {
+        let progress = min(pull / threshold, 1)
+        let isArmed = pull >= threshold
+        ZStack {
+            Circle().stroke(Color.line, lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(Color.leaf, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Image(systemName: "square.and.pencil")
+                .font(.headline)
+                .foregroundStyle(isArmed ? Color.leaf : .ink)
+        }
+        .frame(width: 40, height: 40)
+        .background(Circle().fill(.white.opacity(isArmed ? 1 : 0.7)))
+        .scaleEffect(0.4 + 0.6 * progress)
+        .scaleEffect(isArmed ? 1.12 : 1)
+        .opacity(Double(min(pull / 30, 1)))
+        .animation(.spring(duration: 0.3, bounce: 0.6), value: isArmed)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
