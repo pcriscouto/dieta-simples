@@ -9,8 +9,11 @@ public struct ConversationStart {
     public let record: DayRecord?
     public let finished: Bool
     public let suggestion: String?
+    /// O que o app notou do dia, para a Conversa abrir com uma opinião. `nil` sem acesso ao registro.
+    public let reading: DayReading?
 
-    public init(_ diary: Diary, today: CalendarDay, minutes: Int, sharesLog: Bool, sharesDiet: Bool) {
+    /// - Parameter recent: os últimos dias, com hoje no fim, para ver o que se repete na semana.
+    public init(_ diary: Diary, today: CalendarDay, minutes: Int, sharesLog: Bool, sharesDiet: Bool, recent: [CalendarDay] = []) {
         now = minutes
         dayNumber = today.number
         greeting = switch minutes {
@@ -19,15 +22,19 @@ public struct ConversationStart {
         default: "Boa noite"
         }
         guard sharesLog, sharesDiet, let overview = diary.overview(of: today) else {
-            (meal, record, finished, suggestion) = (nil, nil, false, nil)
+            (meal, record, finished, suggestion, reading) = (nil, nil, false, nil, nil)
             return
         }
+        let reading = DayReading(diary, recent: recent.last == today ? recent : [today], minutes: minutes)
+        self.reading = reading
         let next = overview.nextMeal(at: minutes)
         let current = diary.record(of: today)
         record = current
         meal = next
         finished = next == nil && !overview.meals.isEmpty
-        if finished {
+        if let note = reading.top {
+            suggestion = note.question
+        } else if finished {
             suggestion = DayBalance(current).insight
         } else if let next {
             let name = next.meal.name.lowercasedFirst

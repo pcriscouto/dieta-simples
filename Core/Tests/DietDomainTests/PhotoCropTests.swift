@@ -31,6 +31,18 @@ struct PhotoCropTests {
         }
     }
 
+    @Test func fitsWhatWasFoundWithRoomAround() {
+        // Um prato um pouco à esquerda e acima: o círculo vai até ele, inteiro.
+        let plate = CGRect(x: 300, y: 100, width: 500, height: 480)
+        let rect = PhotoCrop(fitting: plate, in: size, margin: 1.1).rect(in: size)
+        #expect(abs(rect.width - 550) < 0.001 && abs(rect.midX - plate.midX) < 0.001 && abs(rect.midY - plate.midY) < 0.001)
+        // Encostado na borda, o quadrado para nela em vez de sair da imagem.
+        let edge = PhotoCrop(fitting: CGRect(x: 0, y: 0, width: 400, height: 400), in: size).rect(in: size)
+        #expect(edge.minX >= -0.001 && edge.minY >= -0.001)
+        // Maior que a imagem: o maior quadrado que cabe.
+        #expect(PhotoCrop(fitting: CGRect(x: 0, y: 0, width: 1600, height: 900), in: size).zoom == 1)
+    }
+
     @Test func gridGivesEachDishItsCell() {
         let size = CGSize(width: 1536, height: 1024)
         let grid = PhotoGrid(dishes: 5)

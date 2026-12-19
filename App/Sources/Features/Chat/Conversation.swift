@@ -4,6 +4,11 @@ import DietDomain
 import DietExchange
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Pede ideias de pratos à Conversa, perguntando antes com qual proteína. `nil` sem o ChatGPT conectado.
+    @Entry var chooseIdeas: ((_ request: String, _ proteins: [String]) -> Void)?
+}
+
 /// A conversa com o ChatGPT. Fica só na memória: nem o app nem a OpenAI guardam.
 @Observable
 final class Conversation {
@@ -53,7 +58,11 @@ final class Conversation {
     var isWriting = false
 
     /// Como a Conversa deve abrir quando vem da barra "Peça ou conte".
-    enum Opening: Equatable { case write, talk, ask(String) }
+    enum Opening: Equatable {
+        case write, talk, ask(String)
+        /// Um pedido de ideias que primeiro pergunta, na hora e sem o ChatGPT, com qual proteína.
+        case choose(request: String, proteins: [String])
+    }
     /// Pedido de fora, atendido pela tela da Conversa ao aparecer.
     var opening: Opening?
     let dictation = ChatDictation()
@@ -111,6 +120,17 @@ final class Conversation {
             }
             attachment = attachment ?? last.attachment
         }
+    }
+
+    /// O pedido de ideias e, logo embaixo, a pergunta da proteína com as que a pessoa já come. A resposta tocada vai ao
+    /// ChatGPT junto com o pedido, e ele não sugere ao acaso o que ela não tem em casa.
+    func choose(_ request: String, proteins: [String]) {
+        guard !dictation.active, !isAnswering else { return }
+        let question = "Alguma proteína em mente?"
+        var answer = ChatAnswer(question, diet: nil, own: [])
+        answer.replies = proteins.map { "Com \($0.lowercasedFirst)" } + ["Tanto faz"]
+        messages.append(Message(role: .user, raw: request))
+        messages.append(Message(role: .assistant, raw: question, answer: answer))
     }
 
     // MARK: A dieta nova

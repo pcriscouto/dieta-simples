@@ -17,7 +17,7 @@ struct VersionsSheet: View {
                         if index > 0 { Divider().padding(.leading, 64) }
                     }
                 }
-                .background(.white, in: .rect(cornerRadius: 22))
+                .background(Color.card, in: .rect(cornerRadius: 22))
             }
             .padding(20)
             .padding(.top, 12)

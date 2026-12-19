@@ -265,6 +265,7 @@ struct ChangeCard: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 50)
             .background(.soft, in: .capsule)
+            if canUndo { PhotoOffer(dishes: changes.compactMap(\.dish?.new)) }
         }
     }
 }
@@ -334,6 +335,7 @@ struct OptionsCard: View {
                     }
                 }
                 .frame(minHeight: 48)
+                if state(idea) == .added { PhotoOffer(dishes: [idea.dish]) }
             case .outdated:
                 Text("O cardápio mudou depois desta ideia. Peça de novo.").font(.subheadline).foregroundStyle(.muted)
             }

@@ -33,6 +33,8 @@ struct Dock<Chat: View>: View {
     @State private var showsChat = false
     /// A forma fica à vista do toque até pousar de volta no dock.
     @State private var showsShape = false
+    /// O meio do campo da Conversa, medido dentro dela.
+    @State private var composerMid: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -50,45 +52,58 @@ struct Dock<Chat: View>: View {
                     .ignoresSafeArea(.keyboard)
                     .allowsHitTesting(!isOpen)
                     .accessibilityHidden(isOpen)
-                // O próprio pedido, que estica até o cartão e encolhe de volta: nasce sólido no lugar dele,
-                // com o "Peça ou conte" e o microfone colados embaixo, que viram o campo da Conversa.
+                // O próprio pedido estica até virar a Conversa, e ela já vem dentro dele desde o primeiro quadro:
+                // em escala, presa embaixo, com o campo dela no lugar do "Peça ou conte". Nada de cartão vazio.
+                let scale = panel.width > 0 ? min(max(rect.width / panel.width, 0.3), 1.2) : 1
+                // 0 aberta, 1 no tamanho do pedido: quanto o campo da Conversa desce para cair no meio do pedido.
+                let landing = pill.width < panel.width ? min(max((panel.width - rect.width) / (panel.width - pill.width), 0), 1) : 0
+                // Sem nunca descer tanto que apareça um vão em cima.
+                let drop = composerMid > 0
+                    ? min(max((panel.height - composerMid) * scale - rect.height / 2, 0) * landing, max(panel.height * scale - rect.height, 0))
+                    : 0
+                let radius: CGFloat = isOpen ? 38 : rect.height / 2
                 ZStack(alignment: .bottom) {
-                    Color.clear
-                    seed.opacity(showsChat ? 0 : 1)
+                    Color.white
+                    ZStack {
+                        if isOpen || showsShape {
+                            chat()
+                                .safeAreaPadding(.bottom, isWriting ? 0 : max(proxy.safeAreaInsets.bottom - 8, 0))
+                                .transition(.identity)
+                        }
+                    }
+                    .frame(width: panel.width, height: panel.height)
+                    .coordinateSpace(.named(ComposerMid.space))
+                    .onPreferenceChange(ComposerMid.self) { composerMid = $0 }
+                    .scaleEffect(scale, anchor: .bottom)
+                    .offset(y: drop)
+                    .opacity(showsChat ? 1 : 0)
+                    .allowsHitTesting(isOpen && showsChat)
+                    .accessibilityHidden(!isOpen)
+                    seed.frame(width: rect.width)
+                        .opacity(showsChat ? 0 : 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .frame(width: rect.width, height: rect.height)
-                // Sólida, da cor do pedido: é ele que estica, e não um vidro que deixa ver o fundo.
-                .background(Color.white, in: RoundedRectangle(cornerRadius: isOpen ? 38 : 31, style: .continuous))
+                .frame(width: rect.width, height: rect.height, alignment: .bottom)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay(alignment: .top) { handle.opacity(isOpen ? 1 : 0).allowsHitTesting(isOpen) }
                 .shadow(color: .ink.opacity(isOpen ? 0.18 : 0.08), radius: isOpen ? 30 : 16, y: isOpen ? 10 : 6)
                 .offset(x: rect.minX, y: rect.minY)
                 .opacity(showsShape ? 1 : 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                if isOpen || showsChat {
-                    chat()
-                        .safeAreaPadding(.bottom, isWriting ? 0 : max(proxy.safeAreaInsets.bottom - 8, 0))
-                        .frame(width: panel.width, height: panel.height)
-                        .clipShape(RoundedRectangle(cornerRadius: 38, style: .continuous))
-                        .overlay(alignment: .top) { handle }
-                        .offset(x: panel.minX, y: panel.minY)
-                        .opacity(showsChat ? 1 : 0)
-                        .blur(radius: showsChat || reduceMotion ? 0 : 6)
-                        .offset(y: showsChat || reduceMotion ? 0 : 18)
-                        .allowsHitTesting(showsChat)
-                        .transition(.identity)
-                }
+                .allowsHitTesting(showsShape)
             }
             .coordinateSpace(.named("dock"))
         }
         .onChange(of: isOpen) { _, open in
             if open {
                 showsShape = true
-                withAnimation(.easeOut(duration: 0.2).delay(reduceMotion ? 0 : 0.1)) { showsChat = true }
+                // O campo da Conversa toma o lugar do pedido logo no começo, enquanto ainda são do mesmo tamanho.
+                withAnimation(.easeOut(duration: reduceMotion ? 0.2 : 0.12)) { showsChat = true }
             } else {
-                withAnimation(.easeIn(duration: 0.1)) { showsChat = false }
-                // O pedido de verdade volta quando a forma pousa.
+                // A Conversa encolhe inteira e só no fim vira de novo o pedido.
+                withAnimation(.easeIn(duration: 0.14).delay(reduceMotion ? 0 : 0.16)) { showsChat = false }
                 Task {
-                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 430))
+                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 400))
                     if !isOpen { showsShape = false }
                 }
             }
@@ -219,28 +234,43 @@ struct Dock<Chat: View>: View {
 
     // MARK: A Conversa
 
-    /// Arrastar para cima abre a altura toda; para baixo, volta a meio caminho ou fecha.
+    /// Arrastar para cima abre a altura toda; para baixo, fecha.
     private var handle: some View {
         Capsule().fill(Color.line)
             .frame(width: 38, height: 5)
             .padding(.top, 7)
-            .frame(maxWidth: .infinity)
-            .frame(height: 22, alignment: .top)
+            // Pega o dedo numa faixa larga no alto, sem chegar aos botões do título: eles começam uns 23 pontos abaixo da
+            // borda, e uma faixa mais alta ficava por cima de "Nova conversa", que deixava de responder.
+            .frame(width: 180, height: 20, alignment: .top)
             .contentShape(.rect)
+            .frame(maxWidth: .infinity)
             .gesture(
-                DragGesture(minimumDistance: 4)
+                // Medido na tela: o cartão desce junto com o dedo, e medir nele mesmo faria o puxão parecer curto.
+                DragGesture(minimumDistance: 4, coordinateSpace: .global)
                     .onChanged { value in drag = value.translation.height }
                     .onEnded { value in
-                        let pull = value.predictedEndTranslation.height
-                        withAnimation(Docking.opening(reduceMotion)) {
-                            drag = 0
-                            if pull < -80 { isFull = true } else if pull > 140, isFull, !isWriting { isFull = false }
+                        let pull = max(value.predictedEndTranslation.height, value.translation.height)
+                        if pull > 120 {
+                            // Sai de onde o dedo largou, direto para o pedido.
+                            withAnimation(Docking.closing(reduceMotion)) { drag = 0 }
+                            onClose()
+                        } else {
+                            withAnimation(Docking.opening(reduceMotion)) {
+                                drag = 0
+                                if value.predictedEndTranslation.height < -80 { isFull = true }
+                            }
                         }
-                        if pull > 140, !isFull || isWriting { onClose() }
                     })
             .accessibilityHidden(true)
     }
 
+}
+
+/// O meio do campo da Conversa, para ela encolher até o pedido com o campo no lugar dele.
+struct ComposerMid: PreferenceKey {
+    static let space = "conversa-aberta"
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// As medidas e os tempos do dock, fora dele por ser genérico.
@@ -250,7 +280,7 @@ enum Docking {
 
     /// Abrir com um pouco de mola; fechar sem ela.
     static func opening(_ reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.48, bounce: 0.26)
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.16)
     }
 
     static func closing(_ reduceMotion: Bool) -> Animation {

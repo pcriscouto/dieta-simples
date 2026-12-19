@@ -327,6 +327,8 @@ struct ChatView: View {
         case .ask(let text):
             guard !conversation.isAnswering else { return }
             send(text)
+        case .choose(let request, let proteins):
+            withAnimation(motion) { conversation.choose(request, proteins: proteins) }
         case .talk:
             guard conversation.draft.isEmpty, !conversation.isAnswering, !conversation.dictation.active else { isWriting = true; return }
             conversation.dictation.begin($conversation.draft, selection: nil)
@@ -340,6 +342,8 @@ struct ChatView: View {
                 isAnswering: conversation.isAnswering, isWriting: $isWriting, onSend: { send(conversation.draft) },
                 onStop: { withAnimation(motion) { conversation.stop() } }, dictation: conversation.dictation)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { composer = $0 }
+                // Para o dock saber onde pousar a Conversa ao encolher: o campo dela sobre o pedido.
+                .background { GeometryReader { Color.clear.preference(key: ComposerMid.self, value: $0.frame(in: .named(ComposerMid.space)).midY) } }
             if !isWriting {
                 UsageLine { isShowingAccount = true }.disabled(conversation.dictation.active).transition(.opacity)
             }

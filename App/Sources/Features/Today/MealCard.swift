@@ -62,7 +62,9 @@ struct MealCard: View {
                         }
                     }
                     .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    // A largura é a do cartão: nada aqui dentro empurra o título para fora.
+                    .frame(width: proxy.size.width)
+                    .frame(minHeight: proxy.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollIndicators(.hidden)
@@ -100,7 +102,7 @@ struct MealCard: View {
                     .foregroundStyle(status == "Agora" ? Color.white : .muted)
                     .padding(.horizontal, status == "Agora" ? 10 : 0)
                     .padding(.vertical, 4)
-                    .background { if status == "Agora" { Capsule().fill(Color.leaf) } }
+                    .background { if status == "Agora" { Capsule().fill(Color.terracotta) } }
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
         }
@@ -163,7 +165,7 @@ struct MealCard: View {
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(.leaf)
                 .frame(width: 36, height: 36)
-                .background(.white, in: .circle)
+                .background(Color.card, in: .circle)
                 .shadow(color: .ink.opacity(0.15), radius: 4, y: 2)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
@@ -189,7 +191,24 @@ struct MealCard: View {
     }
 
     /// Os pratos da dieta para esta refeição. O de hoje tem o anel.
+    /// Muitos pratos não cabem lado a lado: a fila rola, e abre no de hoje.
     private var options: some View {
+        ViewThatFits(in: .horizontal) {
+            optionRow
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) {
+                    optionRow.padding(.horizontal, 4)
+                }
+                .scrollIndicators(.hidden)
+                .onAppear { reader.scrollTo(entry.optionIndex, anchor: .center) }
+                .onChange(of: entry.optionIndex) { _, index in
+                    withAnimation(.spring(duration: 0.4)) { reader.scrollTo(index, anchor: .center) }
+                }
+            }
+        }
+    }
+
+    private var optionRow: some View {
         HStack(spacing: 12) {
             ForEach(Array(entry.meal.options.enumerated()), id: \.offset) { index, option in
                 let isOn = index == entry.optionIndex
@@ -206,6 +225,7 @@ struct MealCard: View {
                 .accessibilityLabel(option.name)
                 .accessibilityValue("\(Format.number(option.kcal)) kcal")
                 .accessibilityAddTraits(isOn ? .isSelected : [])
+                .id(index)
             }
             if let onIdeas {
                 // O último da fila: um prato que ainda não existe.

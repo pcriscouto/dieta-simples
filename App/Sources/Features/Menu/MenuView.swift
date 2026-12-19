@@ -61,7 +61,8 @@ struct MenuView: View {
                         .foregroundStyle(.leaf)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(.white, in: .capsule)
+                        .background(Color.card, in: .capsule)
+                        .overlay { Capsule().strokeBorder(Color.line.opacity(0.8), lineWidth: 0.75) }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Versão \(model.diary.dietVersions.count), ver versões")
@@ -76,7 +77,7 @@ struct MenuView: View {
                 Button("Sobre o app", systemImage: "info.circle") { sheet = .about }
             } label: {
                 Image(systemName: "ellipsis").font(.headline).foregroundStyle(.ink)
-                    .frame(width: 44, height: 44).background(.white, in: .circle)
+                    .frame(width: 44, height: 44).paperCircle()
             }
             .accessibilityLabel("Mais opções")
         }

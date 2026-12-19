@@ -24,7 +24,7 @@ struct ChatStart: View {
     var body: some View {
         TimelineView(.everyMinute) { _ in
             let start = ConversationStart(model.diary, today: model.today, minutes: model.currentMinutes,
-                                          sharesLog: sharesLog, sharesDiet: sharesDiet)
+                                          sharesLog: sharesLog, sharesDiet: sharesDiet, recent: model.lastDays(8))
             VStack(spacing: editing ? 8 : hasDraft ? 26 : 16) {
                 Aura(listener: listener, link: link)
                     .frame(width: editing ? 40 : 58, height: editing ? 40 : 58)
@@ -41,6 +41,12 @@ struct ChatStart: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 .rise(appeared, after: 0.05)
+                // A opinião vem antes dos atalhos: é o que o app tem a dizer agora.
+                if !hasDraft, let note = start.reading?.top {
+                    ReadingNote(note: note) { send(note.question) }
+                        .rise(appeared, after: 0.08)
+                        .transition(.mist)
+                }
                 if !hasDraft {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize >= .xxLarge ? 1 : 2), spacing: 10) {
                         tile("Explorar pratos", "fork.knife", primary: true) { explore(start) }
@@ -63,11 +69,13 @@ struct ChatStart: View {
                         }.font(.footnote.weight(.medium)).foregroundStyle(.muted).frame(minHeight: 44)
                     }.accessibilityLabel("Hoje, Ver resumo, \(record.spoken(.calories))")
                         .transition(.mist)
-                    if start.finished, let summary = start.suggestion { Text(summary).font(.callout) }
+                    if start.reading?.top == nil, start.finished, let summary = start.suggestion {
+                        Text(summary).font(.callout)
+                    }
                 }
                 if !hasDraft {
                     VStack(spacing: 0) {
-                        if !start.finished, let question = start.suggestion {
+                        if !start.finished, start.reading?.top == nil, let question = start.suggestion {
                             row(question, "sparkles") { send(question) }
                         }
                         row("Contar o que comi", "plus.circle") { write("Comi ") }
@@ -137,6 +145,66 @@ struct ChatStart: View {
     }
 }
 
+/// O que o app notou do dia, com o número, e a pergunta que a pessoa faria ao ler. Um toque e a Conversa responde.
+private struct ReadingNote: View {
+    let note: DayReading.Note
+    let ask: () -> Void
+
+    var body: some View {
+        Button(action: ask) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: symbol).font(.callout.weight(.semibold)).foregroundStyle(tint)
+                        .frame(width: 22)
+                    Text(.init(note.text)).font(.callout).foregroundStyle(.ink)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                    Text(note.question).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote)
+                }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
+                .padding(.leading, 32)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white, in: .rect(cornerRadius: 22))
+            .overlay(alignment: .leading) {
+                Capsule().fill(tint).frame(width: 4).padding(.vertical, 16)
+            }
+            .contentShape(.rect(cornerRadius: 22))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(note.plainText)
+        .accessibilityHint(note.question)
+    }
+
+    private var tint: Color {
+        if note.tone == .good { return .leaf }
+        return switch note.measure {
+        case .water: .deepWater
+        case .protein: .protein
+        case .carbs: .carbs
+        case .fat: .fat
+        case .calories, .vitamins: .tomato
+        }
+    }
+
+    private var symbol: String {
+        if note.tone == .good { return "checkmark.circle.fill" }
+        return switch note.measure {
+        case .water: "drop.fill"
+        case .protein: "fish.fill"
+        case .carbs: "carrot.fill"
+        case .fat: "drop.halffull"
+        case .calories, .vitamins: "flame.fill"
+        }
+    }
+}
+
 private struct MealExplorer: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -194,10 +262,11 @@ private struct Aura: View {
 }
 
 private extension View {
-    /// Entra subindo de leve, um pouco depois do anterior.
+    /// Entra subindo de leve, um pouco depois do anterior. Curto: a Conversa cresce do pedido já mostrando o que tem,
+    /// e tudo assenta junto com ela, sem um cartão vazio esperando o conteúdo.
     func rise(_ appeared: Bool, after delay: Double) -> some View {
-        opacity(appeared ? 1 : 0)
-            .offset(y: appeared ? 0 : 14)
-            .animation(.spring(duration: 0.5, bounce: 0.2).delay(delay), value: appeared)
+        opacity(appeared ? 1 : 0.6)
+            .offset(y: appeared ? 0 : 10)
+            .animation(.spring(duration: 0.36, bounce: 0.12).delay(delay * 0.5), value: appeared)
     }
 }

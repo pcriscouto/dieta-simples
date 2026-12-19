@@ -152,7 +152,7 @@ private struct DayCell: View {
     @ViewBuilder private func inside(_ record: DayRecord, _ share: Double) -> some View {
         switch measure {
         case .water:
-            Circle().fill(.white)
+            Circle().fill(Color.card)
                 .overlay(alignment: .bottom) { Color.water.frame(height: 36 * share) }
                 .clipShape(.circle)
                 .frame(width: 36, height: 36)
@@ -189,7 +189,7 @@ private struct DayPanel: View {
         .padding(.top, 18)
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(.white, in: .rect(topLeadingRadius: 32, topTrailingRadius: 32))
+        .background(Color.card, in: .rect(topLeadingRadius: 32, topTrailingRadius: 32))
     }
 
     private var title: some View {

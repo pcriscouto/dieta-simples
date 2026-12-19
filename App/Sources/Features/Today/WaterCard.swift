@@ -119,7 +119,7 @@ struct WaterCard: View {
                 .offset(x: isShifted ? -Wave.length : 0)
                 .animation(.easeOut(duration: 2), value: isShifted)
         }
-        .background(.white)
+        .background(Color.card)
         .onChange(of: amount) { if !reduceMotion { isShifted.toggle() } }
     }
 }
@@ -202,13 +202,15 @@ struct WaterPill: View {
             GeometryReader { proxy in
                 let level = min(Double(amount) / Double(max(goal, 1)), 1)
                 ZStack(alignment: .leading) {
-                    Color.white
+                    Color.card
                     Color.water.frame(width: proxy.size.width * level)
                 }
                 .animation(.spring(duration: 0.8, bounce: 0.3), value: amount)
             }
         }
         .clipShape(.capsule)
+        .overlay { Capsule().strokeBorder(Color.line.opacity(0.8), lineWidth: 0.75) }
+        .shadow(color: .shade.opacity(0.06), radius: 6, y: 2)
         .padding(.trailing, -2)
         .fixedSize()
         .animation(.snappy, value: last)

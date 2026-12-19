@@ -36,7 +36,7 @@ struct CaloriesPanel: View {
 
     private var plate: some View {
         ZStack {
-            Circle().fill(.white).shadow(color: .ink.opacity(0.12), radius: 12, y: 6)
+            Circle().fill(Color.card).shadow(color: .ink.opacity(0.12), radius: 12, y: 6)
             Circle().inset(by: 9).stroke(Color.soft, lineWidth: 6)
             Circle().inset(by: 9)
                 .trim(from: 0, to: isFilled ? share(Double(day.kcalEaten), of: Double(day.kcalGoal)) : 0)

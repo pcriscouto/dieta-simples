@@ -393,6 +393,18 @@ final class MainPathsTests: XCTestCase {
         expect(app.staticTexts["Aqui vão três ideias."])
     }
 
+    /// No almoço, o ✦ pergunta antes a proteína, com as que a dieta já usa, e a escolhida vai junto ao ChatGPT.
+    @MainActor func testTheSparkleAsksTheProteinForLunch() {
+        let app = openConnected(answer: "Três almoços com frango.", hour: "12")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Pedir ideias ao ChatGPT"])
+
+        expect(app.staticTexts["Alguma proteína em mente?"])
+        XCTAssertFalse(app.buttons["Com camarão"].exists)
+        tap(app.buttons["Com frango"])
+        expect(app.staticTexts["Três almoços com frango."])
+    }
+
     @MainActor func testChoosingTheDishAndThePlanOfADay() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
@@ -659,7 +671,10 @@ final class MainPathsTests: XCTestCase {
 
         // Aceitar, desfazer e servir só hoje.
         tap(app.buttons["Usar no cardápio"])
+        // O prato novo não tem foto: ela sai dali mesmo.
+        expect(app.buttons["Criar a foto"])
         tap(app.buttons["Desfazer"])
+        XCTAssertFalse(app.buttons["Criar a foto"].exists)
         tap(app.buttons["Trocar só hoje"])
         expect(app.staticTexts["Só hoje"])
         tap(app.buttons["Hoje"])
@@ -704,7 +719,8 @@ final class MainPathsTests: XCTestCase {
         // "Explorar pratos" abre a refeição da vez.
         let lunch = app.buttons["Explorar pratos"]
         expect(lunch)
-        expect(button(app, "Qual opção de almoço tem mais proteína?"))
+        // Sem água marcada às 9h, a Conversa abre com o que o app notou.
+        expect(button(app, "Nenhuma água marcada hoje"))
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.lifetime = .keepAlways
         add(shot)
@@ -849,6 +865,7 @@ final class MainPathsTests: XCTestCase {
         }
         saveOption()
         expect(app.buttons["Desfazer: Abacate puro"])
+        expect(app.buttons["Criar a foto"])
         tap(app.buttons["Próximo prato"])
         expect(app.staticTexts["Coxinha"])
         saveOption()
@@ -1158,5 +1175,7 @@ final class MainPathsTests: XCTestCase {
         XCTAssertFalse(app.buttons["Montar a dieta nova"].exists)
         tap(app.buttons["Usar no cardápio"])
         expect(app.staticTexts["No cardápio"])
+        // Só sai um prato: não há foto a criar.
+        XCTAssertFalse(app.buttons["Criar a foto"].exists)
     }
 }

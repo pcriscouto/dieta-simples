@@ -7,6 +7,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(\.askChatGPT) private var askChatGPT
+    @Environment(\.chooseIdeas) private var chooseIdeas
     @Environment(AppModel.self) private var model
     @Environment(ChatGPTSession.self) private var chatGPT
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
@@ -33,6 +34,11 @@ struct TodayView: View {
     @State private var isShowingCalories = false
     @State private var places = PlatePlaces()
     @State private var landing: Landing?
+    /// As calorias do prato que pousou, voando até o anel.
+    @State private var grains: Grains?
+    /// O que o anel mostrava antes de marcar, até as calorias chegarem.
+    @State private var heldKcal: Int?
+    @State private var arrivals = 0
     /// Altura visível acima da água. O cartão da refeição ocupa o que sobra dela; se não couber, a tela rola.
     @State private var height = 600.0
     /// Num iPhone baixo, como o SE, tudo encolhe um pouco para os botões caberem sem rolar.
@@ -97,12 +103,14 @@ struct TodayView: View {
         .blur(radius: isShowingCalories ? 10 : 0)
         .accessibilityHidden(isShowingCalories)
         .overlay { if let landing { LandingPlate(landing: landing) { land(landing) }.id(landing.id) } }
+        .overlay { if let grains { CalorieGrains(grains: grains) { arrive(grains) }.id(grains.id) } }
         .coordinateSpace(.named(PlatePlaces.space))
         .overlay(alignment: .top) { if let overview = state.overview { calories(overview) } }
         .confirmUnmark($unmarking)
         .sheet(item: $sheet, onDismiss: settleReminders) { content(of: $0, state) }
         .onChange(of: model.today) {
             (picked, opened, sheet, undo, isShowingCalories) = (nil, nil, nil, nil, false)
+            (grains, heldKcal) = (nil, nil)
             stopAdding()
         }
         .onChange(of: model.minutes) { clock = model.minutes }
@@ -116,10 +124,13 @@ struct TodayView: View {
         // Voltar de outra aba é voltar para hoje.
         .onDisappear {
             (picked, opened, undo, landing, isShowingCalories, isOfferDue) = (nil, nil, nil, nil, false, false)
+            (grains, heldKcal) = (nil, nil)
             stopAdding()
         }
         .task(id: UndoTimer(undo: undo?.id, isPaused: sheet != nil)) { await expireUndo() }
         .task(id: isOfferDue) { await offerReminders() }
+        // Se o voo for interrompido, o anel não fica parado no número antigo.
+        .task(id: heldKcal) { await releaseRing() }
         // Só ao marcar: trocar de dia também muda a conta, mas não é uma conquista.
         .sensoryFeedback(trigger: Mark(day: state.day, count: state.overview.map { $0.eatenCount + $0.extras.count } ?? 0)) { old, new in
             old.day == new.day && new.count > old.count ? .success : nil
@@ -145,11 +156,12 @@ struct TodayView: View {
         } onCalories: {
             showCalories(true)
         }
-            .opacity(undo == nil ? 1 : 0)
-            .accessibilityHidden(undo != nil)
+            .covered(undo != nil, heldKcal: heldKcal, arrivals: arrivals, places: places)
             .overlay {
                 if let undo {
+                    // O anel fica à vista ao lado da barra: é nele que as calorias do prato chegam.
                     UndoBar(undo: undo, isTaken: isTaken(undo)) { take(undo) } onUndo: { revert(undo) } onDismiss: { self.undo = nil }
+                        .padding(.trailing, state.overview == nil ? 0 : 56)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
@@ -262,7 +274,13 @@ struct TodayView: View {
     /// Só hoje e antes de marcar: depois de comido, não há o que trocar.
     private func ideas(for entry: DayOverview.MealEntry, on day: CalendarDay) -> (() -> Void)? {
         guard let askChatGPT, day == model.today, !entry.isSettled else { return nil }
-        return { askChatGPT("Três ideias para \(entry.meal.name.lowercasedFirst.withArticle) de hoje, no lugar de \(entry.optionName.lowercasedFirst)") }
+        let request = "Três ideias para \(entry.meal.name.lowercasedFirst.withArticle) de hoje, no lugar de \(entry.optionName.lowercasedFirst)"
+        // No almoço e no jantar, a proteína vem antes: nada de prato com o que a pessoa não tem em casa.
+        if let chooseIdeas, ProteinChoice.asks(about: entry.meal), let diet = model.diet {
+            let proteins = ProteinChoice.families(for: entry.meal, in: diet)
+            if !proteins.isEmpty { return { chooseIdeas(request, proteins) } }
+        }
+        return { askChatGPT(request) }
     }
 
     private func card(
@@ -298,7 +316,7 @@ struct TodayView: View {
         .multilineTextAlignment(.center)
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white, in: .rect(cornerRadius: 32))
+        .background(Color.card, in: .rect(cornerRadius: 32))
     }
 
     @ViewBuilder private func content(of sheet: Sheet, _ state: TodayState) -> some View {
@@ -353,7 +371,7 @@ struct TodayView: View {
 
     private func toggle(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
         guard entry.isSettled else {
-            takeOff(entry)
+            takeOff(entry, on: day)
             settle(entry, "refeição", on: day) { $0.toggleMeal(entry, on: day, at: model.time(on: day)) }
             isOfferDue = model.diary.wantsReminders == nil
             return
@@ -446,14 +464,32 @@ struct TodayView: View {
     // MARK: Marcar e desfazer
 
     /// O prato do cartão voa até a faixa do dia. Sem foto na tela, não há o que voar.
-    private func takeOff(_ entry: DayOverview.MealEntry) {
+    private func takeOff(_ entry: DayOverview.MealEntry, on day: CalendarDay) {
         guard !reduceMotion, let from = places.inCard[entry.id], let to = places.inStrip[entry.id], from.width > 0 else { return }
         landing = Landing(meal: entry.id, dish: entry.dish, from: from, to: to)
+        // O anel espera as calorias: guarda o número de antes, e não o de um voo que ainda não chegou.
+        if places.ring != nil, heldKcal == nil { heldKcal = model.diary.overview(of: day)?.kcalEaten }
     }
 
     private func land(_ arrived: Landing) {
         guard landing == arrived else { return }
         withAnimation(.spring(duration: 0.35, bounce: 0.4)) { landing = nil }
+        // A faixa pode ter mudado de ordem enquanto o prato voava: os grãos saem de onde ele está agora.
+        if heldKcal != nil, let ring = places.ring { grains = Grains(from: places.inStrip[arrived.meal] ?? arrived.to, to: ring) }
+    }
+
+    /// O último grão entrou: o anel anda e dá um pulo.
+    private func arrive(_ arrived: Grains) {
+        guard grains == arrived else { return }
+        grains = nil
+        arrivals += 1
+        withAnimation(.spring(duration: 0.8)) { heldKcal = nil }
+    }
+
+    private func releaseRing() async {
+        guard heldKcal != nil, (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
+        grains = nil
+        withAnimation(.spring(duration: 0.8)) { heldKcal = nil }
     }
 
     /// Registra a refeição, passa para a próxima e deixa voltar atrás.

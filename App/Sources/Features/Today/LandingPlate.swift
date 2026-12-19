@@ -6,6 +6,8 @@ final class PlatePlaces {
     nonisolated static let space = "hoje"
     var inCard: [DayOverview.MealEntry.ID: CGRect] = [:]
     var inStrip: [DayOverview.MealEntry.ID: CGRect] = [:]
+    /// O anel das calorias, no cabeçalho.
+    var ring: CGRect?
 }
 
 /// Um prato recém-marcado, a caminho do lugar dele na faixa do dia.

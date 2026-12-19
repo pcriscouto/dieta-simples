@@ -118,6 +118,7 @@ struct DishGallery: View {
                                 edits[index] = nil
                             }.frame(minHeight: 44).accessibilityLabel("Desfazer: \(proposal.dish.name)")
                         }
+                        PhotoOffer(dishes: [proposal.dish])
                     } else if !proposal.actions.isEmpty {
                         Button("Comparar com o meu prato") { comparing = Comparison(proposal: proposal) }
                             .display(.headline).buttonStyle(.pill(.filled, height: 50))

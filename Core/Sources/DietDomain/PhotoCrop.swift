@@ -13,6 +13,15 @@ public struct PhotoCrop: Equatable, Sendable {
 
     public init() {}
 
+    /// O quadrado que mostra inteiro o que foi achado na imagem, com uma folga em volta, sem sair dela.
+    /// - Parameter found: em pixels da imagem, como o prato que a visão achou.
+    public init(fitting found: CGRect, in size: CGSize, margin: Double = 1.06) {
+        let shortest = min(size.width, size.height)
+        guard shortest > 0, found.width > 0, found.height > 0 else { return }
+        setZoom(shortest / min(max(found.width, found.height) * margin, shortest), in: size)
+        setCenter(CGPoint(x: found.midX / size.width, y: found.midY / size.height), in: size)
+    }
+
     public func rect(in size: CGSize) -> CGRect {
         let side = side(in: size)
         return CGRect(

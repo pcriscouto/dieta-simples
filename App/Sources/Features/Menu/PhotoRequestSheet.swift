@@ -13,6 +13,8 @@ struct PhotoRequestSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.supportsImagePlayground) private var hasImagePlayground
     let dishes: [MealOption]
+    /// Vindo da Conversa, logo depois de o prato entrar: já começa a criar, sem pedir mais um toque.
+    var startsAtOnce = false
 
     /// O último pedido copiado. Fica guardado porque a imagem pode voltar depois de o app ser fechado.
     @AppStorage("pratosDoPedidoDeFotos") private var requested = ""
@@ -86,6 +88,13 @@ struct PhotoRequestSheet: View {
             if creating.count == 1 { refused.formUnion(creating.map(\.slug)) }
         }
         .task(id: isDescribing) { if isDescribing { await describe() } }
+        .task {
+            // Os testes param antes do Image Playground.
+            guard startsAtOnce, hasImagePlayground, !Launch.isTest, !request.studio.isEmpty else { return }
+            // A folha termina de subir antes de a do iOS abrir por cima.
+            try? await Task.sleep(for: .milliseconds(450))
+            create(request.studio)
+        }
         .fullScreenCover(isPresented: Binding { review != nil } set: { if !$0 { review = nil } }) {
             // Com todos os pratos prontos, não há mais o que pedir.
             if missing.isEmpty { dismiss() }

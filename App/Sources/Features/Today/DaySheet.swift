@@ -78,7 +78,7 @@ private struct PlanCard: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
-            .background(.white, in: .rect(cornerRadius: 26))
+            .background(Color.card, in: .rect(cornerRadius: 26))
             .overlay { if isOn { RoundedRectangle(cornerRadius: 26).strokeBorder(Color.leaf, lineWidth: 2.5) } }
             .contentShape(.rect)
         }

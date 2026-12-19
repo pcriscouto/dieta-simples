@@ -24,6 +24,13 @@ struct TodayHeader: View {
     let onPlan: () -> Void
     /// Abre as calorias, com proteína, carboidrato e gordura.
     let onCalories: () -> Void
+    /// A barra de desfazer está por cima: só o anel fica à vista, para receber as calorias do prato.
+    var isCovered = false
+    /// As calorias de antes, enquanto as do prato marcado ainda estão a caminho.
+    var heldKcal: Int?
+    /// Muda a cada leva de calorias que chega: o anel dá um pulo.
+    var arrivals = 0
+    var places: PlatePlaces?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -35,15 +42,20 @@ struct TodayHeader: View {
             .contentShape(.rect)
             .onTapGesture(perform: onHistory)
             .accessibilityHidden(true)
+            .opacity(isCovered ? 0 : 1)
             HStack(alignment: .center, spacing: 8) {
-                Button(action: onHistory) {
-                    Text(name).font(.system(.largeTitle, design: .rounded, weight: .bold)).frame(minHeight: 48).contentShape(.rect)
+                Group {
+                    Button(action: onHistory) {
+                        Text(name).font(.system(.largeTitle, design: .rounded, weight: .bold)).frame(minHeight: 48).contentShape(.rect)
+                    }
+                    .accessibilityLabel(title)
+                    .accessibilityHint("Mostra o que você comeu em cada dia")
+                    if let plan = day?.plan, plans.count > 1 { switcher(plan) }
+                    Spacer(minLength: 0)
+                    WaterPill(amount: water.amount, goal: water.goal, onAdd: onDrink, onOpen: onWater)
                 }
-                .accessibilityLabel(title)
-                .accessibilityHint("Mostra o que você comeu em cada dia")
-                if let plan = day?.plan, plans.count > 1 { switcher(plan) }
-                Spacer(minLength: 0)
-                WaterPill(amount: water.amount, goal: water.goal, onAdd: onDrink, onOpen: onWater)
+                .opacity(isCovered ? 0 : 1)
+                .accessibilityHidden(isCovered)
                 if let day { calories(day) }
             }
         }
@@ -85,13 +97,14 @@ struct TodayHeader: View {
 
     /// O anel das calorias, com a porcentagem no meio.
     private func calories(_ day: DayOverview) -> some View {
-        let level = Double(day.kcalEaten) / Double(max(day.kcalGoal, 1))
+        let level = Double(heldKcal ?? day.kcalEaten) / Double(max(day.kcalGoal, 1))
         return Button(action: onCalories) {
             ZStack {
-                Circle().stroke(Color.soft, lineWidth: 3.5)
+                // A borda de terracota do prato da logo, enchendo com o que foi comido.
+                Circle().stroke(Color.clay.opacity(0.16), lineWidth: 3.5)
                 Circle()
                     .trim(from: 0, to: min(level, 1))
-                    .stroke(Color.leaf, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .stroke(Color.clay, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.spring(duration: 0.8), value: level)
                 Text("\(Int((level * 100).rounded()))%")
@@ -100,12 +113,27 @@ struct TodayHeader: View {
                     .minimumScaleFactor(0.6)
             }
             .frame(width: 44, height: 44)
-            .background(.white, in: .circle)
+            .paperCircle()
             .contentShape(.circle)
+            .keyframeAnimator(initialValue: 1.0, trigger: arrivals) { ring, scale in
+                ring.scaleEffect(scale)
+            } keyframes: { _ in
+                SpringKeyframe(1.14, duration: 0.12)
+                SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+            }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PlatePlaces.space)) } action: { places?.ring = $0 }
         .layoutPriority(1)
         .accessibilityLabel("Calorias, \(Format.number(day.kcalEaten)) de \(Format.number(day.kcalGoal)) kcal")
         .accessibilityHint("Mostra proteína, carboidrato e gordura")
+    }
+}
+
+extension TodayHeader {
+    func covered(_ isCovered: Bool, heldKcal: Int?, arrivals: Int, places: PlatePlaces) -> TodayHeader {
+        var header = self
+        (header.isCovered, header.heldKcal, header.arrivals, header.places) = (isCovered, heldKcal, arrivals, places)
+        return header
     }
 }
 

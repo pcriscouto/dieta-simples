@@ -39,10 +39,14 @@ struct TodayStateTests {
         let breakfast = try #require(start(9).meal)
         diary.toggleMeal(breakfast, on: today)
         #expect(start(9).record?.kcal == 410 && start(9).meal?.id == "lunch")
-        #expect(start(9).suggestion == "Qual opção de almoço tem mais proteína?")
+        // Sem água marcada, a Conversa abre pelo que o app notou.
+        #expect(start(9).suggestion == "Como chego na meta de água hoje?" && start(9).reading?.top?.measure == .water)
+        diary.addWater(1000, on: today)
+        #expect(start(9).reading?.top == nil && start(9).suggestion == "Qual opção de almoço tem mais proteína?")
         diary = started(finish)
+        diary.addWater(3500, on: today)
         #expect(start(21).finished && start(21).meal == nil)
-        #expect(start(21).suggestion == DayBalance(diary.record(of: today)).insight)
+        #expect(start(21).suggestion == start(21).reading?.top?.question && start(21).reading?.top?.tone == .good)
     }
 
     @Test func openingTracksTheMealWithoutRepeatingOnNewChats() throws {

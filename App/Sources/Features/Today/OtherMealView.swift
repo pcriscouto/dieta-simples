@@ -94,13 +94,13 @@ struct OtherMealView: View {
                 .padding(.vertical, 8)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(.white)
+            .background(Color.card)
             .foregroundStyle(.ink)
             .navigationTitle("O que você comeu?")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    if let adding { TimeLine(moment: adding.moment, minutes: adding.minutes, latest: adding.latest, onPick: onTime).padding(.horizontal, 20).background(.white) }
+                    if let adding { TimeLine(moment: adding.moment, minutes: adding.minutes, latest: adding.latest, onPick: onTime).padding(.horizontal, 20).background(Color.card) }
                     if chatGPT.isConnected { askBar } else { searchBar }
                 }
             }
@@ -157,7 +157,7 @@ struct OtherMealView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .background(.white)
+        .background(Color.card)
     }
 
     // MARK: Com o ChatGPT
@@ -207,7 +207,7 @@ struct OtherMealView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
-        .background(.white)
+        .background(Color.card)
     }
 
     private func thumbnail(_ image: UIImage) -> some View {
@@ -241,7 +241,7 @@ struct OtherMealView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .background(.white)
+        .background(Color.card)
     }
 
     /// O prato ouve no mesmo lugar em que depois calcula.
@@ -374,7 +374,7 @@ struct OtherMealView: View {
                     .multilineTextAlignment(.center)
                     .display(.title3)
                     .frame(width: 92, height: 44)
-                    .background(.white, in: .rect(cornerRadius: 14))
+                    .background(Color.card, in: .rect(cornerRadius: 14))
                     .onChange(of: kcal) { _, new in
                         let digits = String(new.filter { "0"..."9" ~= $0 }.prefix(4))
                         if digits != new { kcal = digits }
@@ -411,7 +411,7 @@ struct OtherMealView: View {
                 }
             }
             .padding(4)
-            .background(.white, in: .capsule)
+            .background(Color.card, in: .capsule)
         }
     }
 

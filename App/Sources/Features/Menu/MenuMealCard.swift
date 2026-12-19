@@ -69,7 +69,7 @@ struct MenuMealCard: View {
                             let option = meal.options[index]
                             VStack(spacing: 6) {
                                 Plate(dish: option, symbol: meal.symbol).frame(width: 68, height: 68)
-                                    .shadow(color: .ink.opacity(0.1), radius: 5, y: 3)
+                                    .shadow(color: .shade.opacity(0.14), radius: 5, y: 3)
                                 Text(option.name)
                                     .font(.caption)
                                     .foregroundStyle(.ink)
@@ -91,8 +91,7 @@ struct MenuMealCard: View {
         .padding(.trailing, 10)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: .rect(cornerRadius: 26))
-        .shadow(color: .ink.opacity(0.05), radius: 14, y: 6)
+        .paperCard(cornerRadius: 26, lift: 0.8)
     }
 
     private var label: String {

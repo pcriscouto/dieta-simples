@@ -135,7 +135,7 @@ struct DishSheet: View {
                         .foregroundStyle(isOn ? Color.leaf : .ink.opacity(0.8))
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background {
-                            if isOn { Capsule().fill(.white).shadow(color: .ink.opacity(0.12), radius: 4, y: 2) }
+                            if isOn { Capsule().fill(Color.card).shadow(color: .ink.opacity(0.12), radius: 4, y: 2) }
                         }
                         .contentShape(.capsule)
                 }

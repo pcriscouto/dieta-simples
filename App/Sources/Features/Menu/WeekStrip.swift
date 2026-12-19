@@ -16,7 +16,7 @@ struct WeekStrip: View {
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 6)
-            .background(.white.opacity(0.7), in: .rect(cornerRadius: 26))
+            .paperCard(cornerRadius: 26, lift: 0.6)
             if let summary = summary(records) {
                 Text(summary).font(.footnote.weight(.semibold)).foregroundStyle(.muted).padding(.leading, 6)
             }
@@ -32,7 +32,7 @@ struct WeekStrip: View {
             VStack(spacing: 8) {
                 GeometryReader { proxy in
                     ZStack(alignment: .bottom) {
-                        Capsule().fill(Color.ink.opacity(0.07))
+                        Capsule().fill(Color.soft)
                         Capsule()
                             .fill(color(share, isToday: isToday).gradient)
                             .frame(height: share > 0 ? max(proxy.size.height * min(share, 1), 10) : 0)

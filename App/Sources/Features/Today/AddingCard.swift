@@ -191,7 +191,7 @@ struct AddingCard: View {
 private struct EmptyPlate: View {
     var body: some View {
         GeometryReader { proxy in
-            Circle().fill(.white)
+            Circle().fill(Color.card)
                 .shadow(color: .ink.opacity(0.16), radius: 13, y: 8)
                 .overlay { Circle().inset(by: proxy.size.width * 0.14).stroke(Color.soft, lineWidth: 2) }
                 .overlay { Circle().inset(by: proxy.size.width * 0.145).fill(Color.ground.opacity(0.7)) }

@@ -99,6 +99,7 @@ struct RootView: View {
                 // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
                 TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: { openChat() })
                     .environment(\.askChatGPT, chatGPT.isConnected ? { text in openChat(.ask(text)) } : nil)
+                    .environment(\.chooseIdeas, chatGPT.isConnected ? { openChat(.choose(request: $0, proteins: $1)) } : nil)
             }
             screen(.menu, in: tabs) {
                 MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: { openChat() })
@@ -180,7 +181,6 @@ extension AppModel.Notice {
     }
 }
 
-/// O fundo de Hoje e do Plano: creme no alto, verde bem claro embaixo.
 /// O alto da tela, na cor do fundo: o que rola some por baixo do relógio em vez de passar por cima dele.
 struct TopFade: View {
     var body: some View {
@@ -198,6 +198,7 @@ struct TopFade: View {
     }
 }
 
+/// O fundo de Hoje e do Plano: papel creme no alto, com um sopro de sálvia embaixo.
 struct Meadow: View {
     var body: some View {
         LinearGradient(colors: [.morning, .meadow], startPoint: .top, endPoint: .bottom).ignoresSafeArea()

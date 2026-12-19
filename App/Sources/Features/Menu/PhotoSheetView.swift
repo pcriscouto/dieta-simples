@@ -7,6 +7,10 @@ struct PhotoSheetView: View {
     private struct Piece: Identifiable {
         let dish: MealOption
         var crop: PhotoCrop
+        /// Onde procurar o prato: a célula dele.
+        let cell: CGRect
+        /// A pessoa já ajustou: o app não mexe mais.
+        var isAdjusted = false
         var id: String { dish.slug }
     }
 
@@ -31,7 +35,7 @@ struct PhotoSheetView: View {
         _pieces = State(
             initialValue: dishes.enumerated().compactMap { index, dish in
                 guard let dish else { return nil }
-                return Piece(dish: dish, crop: grid.crop(of: index, in: image.size))
+                return Piece(dish: dish, crop: grid.crop(of: index, in: image.size), cell: grid.cell(of: index, in: image.size))
             })
     }
 
@@ -77,9 +81,11 @@ struct PhotoSheetView: View {
         .background(.ground)
         .fullScreenCover(item: $adjusting) { piece in
             PhotoFramingView(dish: piece.dish.name, image: image, crop: piece.crop) { crop in
-                if let index = pieces.firstIndex(where: { $0.id == piece.id }) { pieces[index].crop = crop }
+                if let index = pieces.firstIndex(where: { $0.id == piece.id }) { (pieces[index].crop, pieces[index].isAdjusted) = (crop, true) }
             }
         }
+        // O corte da grade aparece na hora; logo depois, cada círculo vai até o prato que o app achou na célula.
+        .task { await findPlates() }
         .photoProblem($problem)
     }
 
@@ -94,6 +100,15 @@ struct PhotoSheetView: View {
             Text(piece.dish.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
         }
         .contentShape(.rect)
+    }
+
+    private func findPlates() async {
+        for piece in pieces {
+            guard let crop = await PlateFinder.crop(in: image, area: piece.cell), !Task.isCancelled,
+                let index = pieces.firstIndex(where: { $0.id == piece.id }), !pieces[index].isAdjusted
+            else { continue }
+            withAnimation(.smooth(duration: 0.35)) { pieces[index].crop = crop }
+        }
     }
 
     private func use() {

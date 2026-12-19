@@ -87,6 +87,10 @@ struct ChatTests {
         #expect(text.contains("- \(last.meal.name): \(max(expected, 0)) kcal"))
         let all = ChatContext.instructions(diary, days: [today], minutes: 9 * 60, own: [], sharing: ChatSharing())
         #expect(all.contains("## Hoje, frente às metas"))
+        // O ritmo da água e o que o app notou vão com a conta pronta.
+        #expect(all.contains("## O que o app notou"))
+        #expect(all.contains("Água: 0 L de 3,5 L; pela hora, o esperado seria"))
+        #expect(all.contains("- Atenção: Nenhuma água marcada hoje."))
         #expect(!ChatContext.instructions(diary, days: [today], minutes: 9 * 60, own: [], sharing: ChatSharing(log: false)).contains("## Hoje, frente às metas"))
     }
 

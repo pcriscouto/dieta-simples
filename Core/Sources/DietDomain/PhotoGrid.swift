@@ -21,6 +21,12 @@ public struct PhotoGrid: Equatable, Sendable {
 
     public var cells: Int { columns * rows }
 
+    /// A célula inteira, em pixels da imagem.
+    public func cell(of index: Int, in size: CGSize) -> CGRect {
+        let width = size.width / Double(columns), height = size.height / Double(rows)
+        return CGRect(x: Double(index % columns) * width, y: Double(index / columns) * height, width: width, height: height)
+    }
+
     /// O recorte da célula, um pouco mais justo que ela para tirar a sobra de fundo.
     public func crop(of index: Int, in size: CGSize) -> PhotoCrop {
         guard cells > 1 else { return PhotoCrop() }

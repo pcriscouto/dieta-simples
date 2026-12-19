@@ -151,7 +151,7 @@ struct DayStrip: View {
             Plate(dish: last.dish, symbol: MealSymbol.at(last.minutes))
                 .frame(width: size * 0.4)
                 .padding(2)
-                .background(.white, in: .circle)
+                .background(Color.card, in: .circle)
                 .offset(x: 4, y: -2)
                 .transition(.scale.combined(with: .opacity))
         }
@@ -177,7 +177,7 @@ struct DayStrip: View {
             .background(background, in: .circle)
             .overlay { if isOutlined { Circle().strokeBorder(.leaf, lineWidth: 1.5) } }
             .padding(2)
-            .background(.white, in: .circle)
+            .background(Color.card, in: .circle)
             .shadow(color: .ink.opacity(0.12), radius: 2, y: 1)
             .transition(.scale.combined(with: .opacity))
     }

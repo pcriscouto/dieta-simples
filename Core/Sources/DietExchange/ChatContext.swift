@@ -40,6 +40,7 @@ public enum ChatContext {
         }
         if sharing.log, sharing.diet, let today = days.last, let overview = diary.overview(of: today) {
             parts.append("## Hoje, frente às metas\n\n" + goals(overview))
+            parts.append("## O que o app notou\n\n" + reading(diary, days: days, minutes: minutes, overview))
         }
         parts.append("## O que foi marcado\n\n" + (sharing.log ? log(diary, days) : "Sem acesso: \(hidden) Não use \"day\", \"days\" nem \"week\"."))
         if sharing.diet { parts.append("## Alimentos do app, cada um com a sua medida\n\n" + AnsweredDish.foodList(own: own)) }
@@ -88,6 +89,20 @@ public enum ChatContext {
             lines.append("- \(entry.meal.name): \(max(kcal, 0)) kcal; proteína \(need(goal.proteinG, rest.proteinG)), "
                 + "carboidrato \(need(goal.carbsG, rest.carbsG)), gordura \(need(goal.fatG, rest.fatG))")
         }
+        return lines.joined(separator: "\n")
+    }
+
+    /// O ritmo de hoje e o que se repete na semana, com a conta feita: é daqui que sai a opinião.
+    static func reading(_ diary: Diary, days: [CalendarDay], minutes: Int, _ overview: DayOverview) -> String {
+        let reading = DayReading(diary, recent: days, minutes: minutes)
+        var lines: [String] = []
+        let water = "Água: \(Format.liters(overview.waterMl)) de \(Format.liters(overview.plan.waterMl))"
+        lines.append(water + (reading.expectedWaterMl.map { "; pela hora, o esperado seria \(Format.liters($0))." } ?? "; o dia ainda não começou."))
+        if let kcal = reading.projectedKcal, let macros = reading.projectedMacros {
+            lines.append("Se seguir o que ainda está no plano, o dia fecha com \(kcal) de \(overview.kcalGoal) kcal e \(macros.text).")
+        }
+        lines.append(reading.notes.isEmpty ? "Nada fora do comum." : "Em ordem de importância:")
+        lines += reading.notes.map { "- \($0.tone == .good ? "Bom" : "Atenção"): \($0.plainText)" }
         return lines.joined(separator: "\n")
     }
 

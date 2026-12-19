@@ -119,6 +119,9 @@ struct AIRequestTests {
         #expect(PhotoPrompt.concepts(["eggs"]).contains(PhotoPrompt.style) && PhotoPrompt.style.count < 160)
         #expect(PhotoPrompt.concepts(["eggs"]).last == "eggs")
         #expect(PhotoPrompt.fallback(MealOption(name: "Iogurte com Canela", items: [])) == "Iogurte com cinnamon")
+        // O gerador não conhece o prato brasileiro: vai junto o que ele é.
+        #expect(PhotoPrompt.fallback(MealOption(name: "Escondidinho de carne moída", items: [])).contains("melted cheese crust"))
+        #expect(PhotoPrompt.fallback(MealOption(name: "Baião de dois", items: [])).contains("black-eyed beans"))
     }
 
     @Test func photoDescriptionsMustMatchTheDishes() {

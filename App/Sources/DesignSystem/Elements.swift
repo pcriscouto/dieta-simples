@@ -115,3 +115,24 @@ struct FittedSheet<Content: View>: View {
         .foregroundStyle(.ink)
     }
 }
+
+extension Color {
+    /// A sombra quente dos cartões: marrom de barro, nunca cinza.
+    static var shade: Color { Color(red: 0.36, green: 0.26, blue: 0.16) }
+}
+
+extension View {
+    /// O cartão de louça de Hoje e do Plano: creme, um traço fino na borda e uma sombra quente e baixa.
+    func paperCard(cornerRadius: CGFloat, lift: CGFloat = 1) -> some View {
+        background(Color.card, in: .rect(cornerRadius: cornerRadius))
+            .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.line.opacity(0.8), lineWidth: 0.75) }
+            .shadow(color: .shade.opacity(0.07 * lift), radius: 18 * lift, y: 8 * lift)
+    }
+
+    /// Os botões redondos dos títulos: creme, com o mesmo traço dos cartões.
+    func paperCircle() -> some View {
+        background(Color.card, in: .circle)
+            .overlay { Circle().strokeBorder(Color.line.opacity(0.8), lineWidth: 0.75) }
+            .shadow(color: .shade.opacity(0.06), radius: 6, y: 2)
+    }
+}
