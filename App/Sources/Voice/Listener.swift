@@ -35,9 +35,11 @@ final class Listener {
     private static let breath = Duration.milliseconds(500)
     /// Sem dizer nada, para de ouvir.
     private static let patience = Duration.seconds(10)
+    /// No ditado, o microfone esquecido ligado.
+    private static let forgotten = Duration.seconds(60)
 
     /// Ouve até a pessoa parar de falar ou tocar em "Pronto". Cancelar a tarefa desliga o microfone.
-    /// - Parameter dictating: no chat uma pausa longa encerra o ditado sem enviar.
+    /// - Parameter dictating: no chat a pausa não encerra: a pessoa para ou envia quando quiser.
     /// - Returns: o que foi dito; vazio se não houve fala.
     func listen(dictating: Bool = false) async throws -> String {
         // Quem cancelou e tocou de novo espera a escuta anterior se desfazer.
@@ -159,7 +161,8 @@ final class Listener {
             // Só palavras contam: com o volume, uma sala barulhenta nunca deixaria terminar.
             if text != last { (last, since) = (text, .now) }
             let quiet = since.duration(to: .now)
-            let limit = text.isEmpty ? Self.patience : (dictating || VoicePrompt.isUnfinished(text) ? Self.longPause : Self.pause)
+            // No ditado quem encerra é a pessoa, no ■ ou no ↑; só um silêncio muito longo desliga o microfone esquecido.
+            let limit = dictating ? Self.forgotten : text.isEmpty ? Self.patience : (VoicePrompt.isUnfinished(text) ? Self.longPause : Self.pause)
             if quiet > limit { return }
             remaining = text.isEmpty || quiet < Self.breath ? nil : 1 - (quiet - Self.breath) / (limit - Self.breath)
         }

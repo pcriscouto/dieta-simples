@@ -31,7 +31,7 @@ final class MainPathsTests: XCTestCase {
         let screen = app.windows.firstMatch.frame
         // O dock e o campo, com os botões deles, já estão à vista.
         let fixed: Set<String> = [
-            "Hoje", "Plano", "Peça ou conte", "Fechar a Conversa", "Falar com o ChatGPT", "Ditar", "Ditar mais", "Enviar", "Concluir",
+            "Hoje", "Plano", "Peça ou conte", "Fechar a Conversa", "Falar com o ChatGPT", "Ditar", "Ditar mais", "Enviar", "Parar e revisar",
             "Cancelar ditado", "Parar", "Anexar foto ou PDF", "Tirar o anexo", "Mensagem", "Gerenciar",
         ]
         guard !fixed.contains(element.label), element.elementType != .textView, element.elementType != .textField else { return }
@@ -373,7 +373,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Falar com o ChatGPT"])
         let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'maçã'")).firstMatch
         XCTAssertTrue(heard.waitForExistence(timeout: 30))
-        tap(app.buttons["Concluir"])
+        tap(app.buttons["Parar e revisar"])
         tap(app.buttons["Hoje"])
         tap(app.buttons["Plano"])
         tap(app.buttons["Peça ou conte"])
@@ -541,7 +541,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Ditar"])
         let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'tapioca com queijo'")).firstMatch
         XCTAssertTrue(heard.waitForExistence(timeout: 40))
-        tap(app.buttons["Concluir"])
+        tap(app.buttons["Parar e revisar"])
         expect(app.buttons["Enviar"])
         XCTAssertFalse(app.staticTexts["Você está indo bem. Falta pouco para a meta."].exists)
         tap(app.buttons["Enviar"])
@@ -903,15 +903,19 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Ditar"])
         expect(app.descendants(matching: .any)["Transcrevendo"].firstMatch)
         expect(app.staticTexts["Comi dois ovos e um pão francês"])
-        let conclude = app.buttons["Concluir"].frame
+        let send = app.buttons["Enviar"].frame
         let tab = app.buttons["Fechar a Conversa"].frame
         let live = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         live.lifetime = .keepAlways
         add(live)
-        expect(app.buttons["Enviar"])
+        // O silêncio não encerra: quem para é a pessoa, no ■.
+        sleep(7)
+        expect(app.buttons["Parar e revisar"])
         XCTAssertFalse(app.buttons["Comi: Ovos com pão francês"].exists)
-        expect(app.buttons["Enviar"])
-        XCTAssertEqual(app.buttons["Enviar"].frame.midY, conclude.midY, accuracy: 2)
+        tap(app.buttons["Parar e revisar"])
+        expect(app.buttons["Ditar mais"])
+        XCTAssertFalse(app.buttons["Comi: Ovos com pão francês"].exists)
+        XCTAssertEqual(app.buttons["Enviar"].frame.midX, send.midX, accuracy: 2)
         XCTAssertEqual(app.buttons["Fechar a Conversa"].frame.midY, tab.midY, accuracy: 2)
         let ready = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         ready.lifetime = .keepAlways
@@ -920,12 +924,23 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi: Ovos com pão francês"])
         tap(app.buttons["Ditar"])
         expect(app.staticTexts["Pode confirmar"])
+        tap(app.buttons["Parar e revisar"])
         expect(app.buttons["Enviar"])
         expect(app.buttons["Comi: Ovos com pão francês"])
         XCTAssertFalse(app.staticTexts["Em Hoje, 9h"].exists)
         let review = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         review.lifetime = .keepAlways
         add(review)
+    }
+
+    /// O ↑ da barra de gravação para de ouvir e envia de uma vez, sem revisar.
+    @MainActor func testSendingStraightFromTheRecordingBar() {
+        let app = openConnected(answer: "Recebi a mensagem.", speech: "Quanto falta hoje")
+        tap(app.buttons["Peça ou conte"])
+        tap(app.buttons["Ditar"])
+        expect(app.staticTexts["Quanto falta hoje"])
+        tap(app.buttons["Enviar"])
+        expect(app.staticTexts["Recebi a mensagem."])
     }
 
     @MainActor func testCancelAndAppendDictation() {
@@ -937,7 +952,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Cancelar ditado"])
         tap(app.buttons["Ditar mais"])
         expect(app.staticTexts["Comi dois ovos"])
-        tap(app.buttons["Concluir"])
+        tap(app.buttons["Parar e revisar"])
         expect(app.buttons["Enviar"])
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Comi dois ovos'")).firstMatch
         tap(field)

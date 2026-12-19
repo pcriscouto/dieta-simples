@@ -40,25 +40,48 @@ struct ChatComposer: View {
     /// O que muda a forma do campo. Tudo se move junto.
     private var shape: [Bool] { [isListening, isEmpty, isAnswering, attachment != nil] }
 
-    /// O campo é um objeto só: ouvir, revisar e esperar mudam o que ele faz, nunca o lugar das coisas nele.
+    /// O campo é um objeto só: o botão da vez fica sempre no mesmo canto. Ouvindo, ele vira a barra dos apps de ditado
+    /// mais conhecidos: o que foi ouvido em cima e, embaixo, cancelar, a voz, parar para revisar e enviar.
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let attachment { preview(attachment).disabled(isListening).transition(.mist) }
+            if let dictation, isListening {
+                transcript(dictation).padding(.horizontal, 14).padding(.top, 10).transition(.mist)
+            }
+            // O botão da vez fica fora do que muda: segurar para falar não pode perder o dedo quando a escuta começa.
             HStack(alignment: .bottom, spacing: 0) {
-                if canAttach { leading }
-                words.padding(.vertical, 11).padding(.leading, canAttach ? 2 : 14).padding(.trailing, 4)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                if let dictation, !isAnswering, isListening || !isEmpty { voice(dictation) }
+                if let dictation, isListening {
+                    HStack(spacing: 6) {
+                        cancel(dictation)
+                        if let listener = dictation.listener {
+                            VoiceWave(listener: listener).frame(maxWidth: .infinity).frame(height: 44).padding(.horizontal, 6)
+                        }
+                        stop(dictation)
+                    }
+                    .padding(.trailing, 6)
+                    .transition(.mist)
+                } else {
+                    if canAttach { attachMenu }
+                    field.padding(.vertical, 11).padding(.leading, canAttach ? 2 : 14).padding(.trailing, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .task(id: isWriting.wrappedValue) {
+                            // Ao apresentar o teclado, o iOS recria a seleção do campo multilinha.
+                            guard dictation?.reviewing == true, isWriting.wrappedValue else { return }
+                            await Task.yield()
+                            guard !Task.isCancelled, isWriting.wrappedValue else { return }
+                            if case .selection(let range) = selection?.indices,
+                               !range.isEmpty || range.lowerBound != text.startIndex { return }
+                            selection = TextSelection(insertionPoint: text.endIndex)
+                        }
+                    if let dictation, !isAnswering, !isEmpty { more(dictation) }
+                }
                 main
             }
         }
         .padding(5)
         .background {
-            ZStack {
-                if let listener = dictation?.listener { VoiceGlow(listener: listener).transition(.opacity) }
-                RoundedRectangle(cornerRadius: 27).fill(.white)
-                    .shadow(color: .ink.opacity(0.07), radius: 14, y: 5)
-            }
+            RoundedRectangle(cornerRadius: 27).fill(.white)
+                .shadow(color: .ink.opacity(0.07), radius: 14, y: 5)
         }
         .animation(reduceMotion ? nil : .flow, value: shape)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: isListening)
@@ -121,26 +144,6 @@ struct ChatComposer: View {
         isWriting.wrappedValue = false
     }
 
-    /// O texto ditado ocupa exatamente o lugar do campo: ao concluir, as palavras não se mexem.
-    private var words: some View {
-        ZStack(alignment: .topLeading) {
-            field.opacity(isListening ? 0 : 1)
-                .animation(nil, value: isListening)
-                .disabled(isListening).accessibilityHidden(isListening)
-                .frame(maxHeight: isListening ? line : nil, alignment: .top)
-                .task(id: isWriting.wrappedValue) {
-                    // Ao apresentar o teclado, o iOS recria a seleção do campo multilinha.
-                    guard dictation?.reviewing == true, isWriting.wrappedValue else { return }
-                    await Task.yield()
-                    guard !Task.isCancelled, isWriting.wrappedValue else { return }
-                    if case .selection(let range) = selection?.indices,
-                       !range.isEmpty || range.lowerBound != text.startIndex { return }
-                    selection = TextSelection(insertionPoint: text.endIndex)
-                }
-            if let dictation, isListening { transcript(dictation).transition(.identity) }
-        }
-    }
-
     private func transcript(_ session: ChatDictation) -> some View {
         let heard = session.preview
         let isReady = session.listener?.state == .listening
@@ -167,46 +170,48 @@ struct ChatComposer: View {
         .animation(reduceMotion ? nil : .flow, value: transcriptHeight)
     }
 
-    /// O "+" gira e vira o "x" que cancela o ditado.
-    private var leading: some View {
-        ZStack {
-            if let dictation, isListening {
-                Button { dictation.cancel() } label: { Color.clear.frame(width: 44, height: 44).contentShape(.rect) }
-                    .accessibilityLabel("Cancelar ditado")
-            } else {
-                attachMenu
-            }
-            Image(systemName: "plus").font(.title3.weight(.medium))
-                .foregroundStyle(isListening ? Color.muted : .ink)
-                .rotationEffect(.degrees(isListening ? 135 : 0))
-                .allowsHitTesting(false).accessibilityHidden(true)
+    /// Joga fora o que foi ouvido; o que já estava escrito fica.
+    private func cancel(_ dictation: ChatDictation) -> some View {
+        Button { dictation.cancel() } label: {
+            Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(.ink)
+                .frame(width: 44, height: 44).background(Color.soft, in: .circle).contentShape(.circle)
         }
+        .buttonStyle(Press())
+        .accessibilityLabel("Cancelar ditado")
     }
 
-    /// Entre o texto e o botão: as ondas da voz ou o microfone para ditar mais.
-    private func voice(_ dictation: ChatDictation) -> some View {
-        ZStack {
-            if let listener = dictation.listener {
-                VoiceBars(listener: listener).transition(.mist)
-            } else {
-                Button { begin(dictation) } label: {
-                    Image(systemName: "mic").font(.title3).foregroundStyle(.leaf).frame(width: 40, height: 44).contentShape(.rect)
-                }
-                .buttonStyle(.plain).accessibilityLabel("Ditar mais").transition(.mist)
-            }
+    /// Para de ouvir e deixa o texto no campo, para revisar antes de enviar.
+    private func stop(_ dictation: ChatDictation) -> some View {
+        Button { dictation.finish() } label: {
+            Image(systemName: "stop.fill").font(.footnote).foregroundStyle(.ink)
+                .frame(width: 44, height: 44).background(Color.soft, in: .circle).contentShape(.circle)
         }
-        .frame(width: 40, height: 44)
+        .buttonStyle(Press())
+        .disabled(dictation.listener?.state != .listening || dictation.finishing || hold.isOn)
+        .accessibilityLabel("Parar e revisar")
+    }
+
+    /// Com texto no campo, o microfone para ditar mais.
+    private func more(_ dictation: ChatDictation) -> some View {
+        Button { begin(dictation) } label: {
+            Image(systemName: "mic").font(.title3).foregroundStyle(.leaf).frame(width: 40, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel("Ditar mais")
         .transition(.scale(scale: 0.4, anchor: .trailing).combined(with: .opacity))
     }
 
-    /// O botão da vez, sempre no mesmo ponto: ditar, concluir, enviar, parar.
+    /// O botão da vez, sempre no mesmo ponto: ditar, enviar, parar.
     private var main: some View {
         let (symbol, label): (String, String) =
-            if isListening { ("checkmark", "Concluir") } else if isAnswering { ("stop.fill", "Parar") } else if isEmpty, dictation != nil {
+            if isListening { ("arrow.up", "Enviar") } else if isAnswering { ("stop.fill", "Parar") } else if isEmpty, dictation != nil {
                 ("mic.fill", "Ditar")
             } else { ("arrow.up", "Enviar") }
         return Button {
-            if let dictation, isListening { dictation.finish() } else if isAnswering { onStop() } else if isEmpty, let dictation {
+            if let dictation, isListening {
+                // O texto vai assim que a fala terminar de virar texto.
+                hold.sendsWhenDone = true
+                dictation.finish()
+            } else if isAnswering { onStop() } else if isEmpty, let dictation {
                 begin(dictation)
             } else { onSend() }
         } label: {
@@ -268,7 +273,8 @@ struct ChatComposer: View {
             Button("Escolher das fotos", systemImage: "photo") { isPicking = true }
             Button("Escolher um PDF", systemImage: "doc.text") { isPickingPDF = true }
         } label: {
-            Color.clear.frame(width: 44, height: 44).contentShape(.rect)
+            Image(systemName: "plus").font(.title3.weight(.medium)).foregroundStyle(.ink)
+                .frame(width: 44, height: 44).contentShape(.rect)
         }
         .accessibilityLabel("Anexar foto ou PDF")
     }

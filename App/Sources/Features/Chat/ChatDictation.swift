@@ -70,57 +70,37 @@ final class ChatDictation {
     }
 }
 
-extension Listener {
-    /// A força da voz para a tela, de 0 a 1. Apaga-se devagar no silêncio que vai encerrar o ditado.
-    fileprivate var presence: Double {
-        guard state == .listening else { return 0 }
-        return (0.3 + level * 0.7) * (0.25 + 0.75 * (remaining ?? 1))
-    }
-}
-
-/// A luz em volta do campo enquanto ele ouve: as cores da comida, mais vivas com a voz.
-struct VoiceGlow: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// A voz em pontos que correm da direita para a esquerda, como nos apps de ditado mais conhecidos: no silêncio, pontinhos;
+/// com a voz, traços. Os pontos claros são o espaço que a fala ainda vai ocupar.
+struct VoiceWave: View {
     let listener: Listener
+    @State private var samples: [Double] = []
 
-    private static let colors: [Color] = [.saffron, .tomato, .beet, .saffron, .avocado, .leaf, .avocado, .saffron]
+    /// Três pontos de traço e três de espaço.
+    private static let dot: CGFloat = 3
 
     var body: some View {
-        let voice = listener.presence
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-            let light = AngularGradient(colors: Self.colors, center: .center, angle: .degrees(time * 80))
-            ZStack {
-                RoundedRectangle(cornerRadius: 34).fill(light).padding(-5 - voice * 5)
-                    .blur(radius: 14).opacity(voice * 0.75)
-                RoundedRectangle(cornerRadius: 29).fill(light).padding(-2)
-                    .blur(radius: 0.8).opacity(0.25 + voice * 0.65)
-            }
-        }
-        .animation(.spring(duration: 0.35), value: voice)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A voz em cinco traços, no lugar do microfone.
-struct VoiceBars: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let listener: Listener
-
-    var body: some View {
-        let voice = listener.presence
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-            HStack(spacing: 3) {
-                ForEach(0..<5, id: \.self) { bar in
-                    let sway = reduceMotion ? 0.6 : 0.55 + 0.45 * sin(time * 7 + Double(bar) * 1.7)
-                    Capsule().frame(width: 3, height: 4 + voice * sway * [12, 18, 22, 18, 12][bar])
+        GeometryReader { proxy in
+            let count = max(Int((proxy.size.width + Self.dot) / (Self.dot * 2)), 1)
+            let recent = Array(samples.suffix(count))
+            let empty = count - recent.count
+            HStack(spacing: Self.dot) {
+                ForEach(0..<count, id: \.self) { index in
+                    let level = index < empty ? 0 : recent[index - empty]
+                    Capsule().fill(index < empty ? Color.muted.opacity(0.3) : Color.ink.opacity(0.75))
+                        .frame(width: Self.dot, height: Self.dot + min(level * 1.5, 1) * (proxy.size.height * 0.62 - Self.dot))
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
-        .foregroundStyle(.leaf)
-        .animation(.spring(duration: 0.25), value: voice)
+        .task {
+            while !Task.isCancelled {
+                samples.append(listener.state == .listening ? listener.level : 0)
+                if samples.count > 160 { samples.removeFirst(samples.count - 160) }
+                try? await Task.sleep(for: .milliseconds(70))
+            }
+        }
+        .animation(.linear(duration: 0.07), value: samples.count)
         .accessibilityElement()
         .accessibilityLabel(listener.state == .listening ? "Transcrevendo" : "Preparando")
     }
