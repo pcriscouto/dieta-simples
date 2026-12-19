@@ -241,7 +241,8 @@ struct TodayView: View {
 
     /// Um dia sem nenhuma marca: num toque, foi como o plano.
     private func followPlan(on day: CalendarDay) -> some View {
-        Button {
+        // A pílula vira o ✓ e só então o dia se marca.
+        MorphingPill(kind: .filled, height: 44) {
             withAnimation(.spring(duration: 0.45)) {
                 var followed: Diary.Followed?
                 model.edit("seguiu o plano") { diary, _ in followed = diary.followPlan(on: day) }
@@ -253,7 +254,6 @@ struct TodayView: View {
         } label: {
             Label("Segui o plano", systemImage: "checkmark").font(.subheadline.weight(.semibold))
         }
-        .buttonStyle(.pill(.filled, height: 44))
     }
 
     private func pager(_ state: TodayState, _ overview: DayOverview) -> some View {

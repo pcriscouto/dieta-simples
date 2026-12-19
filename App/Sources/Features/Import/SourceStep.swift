@@ -144,12 +144,14 @@ struct DietTextSheet: View {
                 .focused($isWriting)
                 .padding(16)
                 .background(Color.ground, in: .rect(cornerRadius: 22))
-            Button(action) {
+            // A pílula vira o círculo que gira, e a espera continua na leitura.
+            MorphingPill(kind: .filled, ending: .spinner) {
                 dismiss()
                 onSend(text)
+            } label: {
+                Text(action)
             }
             .display(.title3)
-            .buttonStyle(.pill(.filled))
             .disabled(isEmpty)
             .opacity(isEmpty ? 0.4 : 1)
         }
