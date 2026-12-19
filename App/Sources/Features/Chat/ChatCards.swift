@@ -105,7 +105,7 @@ struct EatenCard: View {
                 HStack(spacing: 14) {
                     Plate(dish: idea.dish, symbol: MealSymbol.at(idea.minutes)).frame(width: 60)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(idea.dish.name).display(.headline)
+                        Text(idea.dish.name).dish(.title3)
                         kcal(idea).font(.subheadline).foregroundStyle(.muted)
                         Text(idea.dish.summary.uppercasedFirst).font(.subheadline).foregroundStyle(.muted)
                     }
@@ -205,9 +205,9 @@ struct ChangeCard: View {
             Text("\(change.before.name), \(group.plans.joinedInPortuguese)").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf)
             if let dish = change.dish {
                 HStack(spacing: 14) {
-                    Plate(dish: dish.new).frame(width: 52)
+                    Plate(dish: dish.new).frame(width: 64)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(dish.new.name).display(.headline)
+                        Text(dish.new.name).dish(.title3)
                         Text("\(Format.number(dish.new.kcal)) kcal, \(dish.new.macros.text)").font(.subheadline).foregroundStyle(.muted)
                     }
                 }
@@ -290,9 +290,9 @@ struct OptionsCard: View {
     private func row(_ idea: OptionIdea) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                Plate(dish: idea.dish).frame(width: 52)
+                Plate(dish: idea.dish).frame(width: 64)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(idea.dish.name).display(.headline)
+                    Text(idea.dish.name).dish(.title3)
                     Text("\(Format.number(idea.dish.kcal)) kcal, \(idea.dish.macros.text)").font(.subheadline).foregroundStyle(.muted)
                 }
             }

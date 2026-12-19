@@ -76,7 +76,7 @@ struct MealEditorView: View {
                 .padding(20)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.ground)
+            .background { Meadow() }
             .foregroundStyle(.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -239,28 +239,29 @@ struct MealEditorView: View {
         .background(.white, in: .rect(cornerRadius: 22))
     }
 
+    /// Os pratos em grade, como no Plano: o toque abre o prato, a estrela escolhe o que Hoje mostra primeiro e o × tira.
     private var dishes: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Pratos").display(.title3).accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12, alignment: .top)], spacing: 16) {
                 ForEach(draft.dishes) { dish in
-                    HStack(spacing: 4) {
-                        NavigationLink(value: dish.id) { DishLine(dish: dish, isPreferred: draft.dishes.count > 1 && draft.isPreferred(dish)) }
-                            .buttonStyle(.plain)
-                        if draft.dishes.count > 1 { preference(dish) }
-                    }
-                    Hairline()
+                    DishTile(dish: dish, isPreferred: draft.dishes.count > 1 && draft.isPreferred(dish))
+                        .overlay(alignment: .topLeading) { if draft.dishes.count > 1 { preference(dish) } }
+                        .overlay(alignment: .topTrailing) { if draft.dishes.count > 1 { removal(dish) } }
                 }
                 Button { sheet = .pick } label: {
-                    Label("Adicionar prato", systemImage: "plus")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.leaf)
-                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                        .contentShape(.rect)
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.leaf)
+                            .frame(width: 84, height: 84)
+                            .overlay { Circle().strokeBorder(Color.leaf.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
+                        Text("Adicionar prato").font(.subheadline.weight(.semibold)).foregroundStyle(.leaf).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 16)
+            .padding(16)
             .background(.white, in: .rect(cornerRadius: 22))
             Text(state.balance).font(.subheadline).foregroundStyle(.muted)
         }
@@ -271,14 +272,34 @@ struct MealEditorView: View {
         let isOn = draft.isPreferred(dish)
         return Button { withAnimation(.snappy) { state.draft.prefer(dish.id) } } label: {
             Image(systemName: isOn ? "star.fill" : "star")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(isOn ? Color.leaf : .muted)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(isOn ? .white : Color.muted)
+                .frame(width: 28, height: 28)
+                .background(isOn ? Color.leaf : .white, in: .circle)
+                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .offset(x: -6, y: -10)
         .accessibilityLabel(isOn ? "Padrão" : "Usar \(dish.title) como padrão")
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func removal(_ dish: DishDraft) -> some View {
+        Button { withAnimation(.snappy) { state.draft.dishes.removeAll { $0.id == dish.id } } } label: {
+            Image(systemName: "xmark")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.muted)
+                .frame(width: 28, height: 28)
+                .background(.white, in: .circle)
+                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .offset(x: 6, y: -10)
+        .accessibilityLabel("Tirar \(dish.title)")
     }
 
     // MARK: Contas
@@ -330,26 +351,28 @@ extension PhotoLibrary {
     }
 }
 
-private struct DishLine: View {
+/// Um prato da refeição: a foto, o nome e as calorias. Abre o prato.
+private struct DishTile: View {
     let dish: DishDraft
     var isPreferred = false
 
     var body: some View {
-        HStack(spacing: 14) {
-            // Sem salvar, a foto ainda é a do nome antigo.
-            Plate(dish: dish.original ?? MealOption(name: dish.title, items: [])).frame(width: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dish.title).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                if isPreferred { Text("Padrão").font(.caption.weight(.bold)).foregroundStyle(.leaf) }
-                Text(dish.option.map { "\(Format.number($0.kcal)) kcal" } ?? "Falta adicionar os alimentos")
-                    .font(.subheadline)
+        NavigationLink(value: dish.id) {
+            VStack(spacing: 6) {
+                // Sem salvar, a foto ainda é a do nome antigo.
+                Plate(dish: dish.original ?? MealOption(name: dish.title, items: [])).frame(width: 84, height: 84)
+                    .overlay { if isPreferred { Circle().strokeBorder(Color.leaf, lineWidth: 2.5).padding(-4) } }
+                Text(dish.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).lineLimit(3)
+                Text(dish.option.map { "\(Format.number($0.kcal)) kcal" } ?? "Sem alimentos")
+                    .font(.caption)
                     .foregroundStyle(.muted)
             }
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.muted)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+            .contentShape(.rect)
         }
-        .padding(.vertical, 10)
-        .contentShape(.rect)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(isPreferred ? "Padrão" : "")
     }
 }

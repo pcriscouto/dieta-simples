@@ -79,7 +79,7 @@ struct DishGallery: View {
                     Text("\(proposal.meal.name) · \(index + 1) de \(ideas.count)")
                         .font(.subheadline.bold()).foregroundStyle(.leaf)
                     carousel
-                    Text(proposal.dish.name).display(.title2).multilineTextAlignment(.center)
+                    Text(proposal.dish.name).dish(.title).multilineTextAlignment(.center)
                     HStack(spacing: 0) {
                         ForEach([Measure.calories, .protein, .carbs], id: \.self) { measure in
                             if measure != .calories { Divider().frame(height: 32) }

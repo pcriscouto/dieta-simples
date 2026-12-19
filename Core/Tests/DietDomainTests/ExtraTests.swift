@@ -75,7 +75,7 @@ struct ExtraTests {
         diary.save(Extra(food("Iogurte"), at: 12 * 60 + 50), on: today)
         diary.save(Extra(food("Maçã"), at: 10 * 60), on: today)
         let record = diary.record(of: today)
-        #expect(record.entries.map(\.mealName) == ["10:00", "Almoço", "Almoço, 12:50"])
+        #expect(record.entries.map(\.mealName) == ["10h", "Almoço", "Almoço, 12h50"])
         #expect(record.kcal == diary.overview(of: today)?.kcalEaten)
         diary.use(.example, today: today)
         #expect(diary.record(of: today) == record)

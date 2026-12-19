@@ -21,6 +21,8 @@ struct MealCard: View {
     var onSkip: () -> Void = {}
     /// Outro prato da dieta para esta refeição, só hoje.
     var onChoose: (Int) -> Void = { _ in }
+    /// Pede ao ChatGPT outras ideias para esta refeição. `nil` sem ele, ou fora de hoje.
+    var onIdeas: (() -> Void)?
     let onVitamins: () -> Void
     @State private var openRow: Extra.ID?
     @State private var showsItems = false
@@ -78,6 +80,20 @@ struct MealCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(moment)
+        .padding(.trailing, onIdeas == nil ? 0 : 40)
+        .overlay(alignment: .topTrailing) {
+            if let onIdeas {
+                Button(action: onIdeas) {
+                    Image(systemName: "sparkles").font(.body.weight(.semibold)).foregroundStyle(.leaf)
+                        .frame(width: 36, height: 36).background(.leaf.opacity(0.1), in: .circle)
+                        .frame(width: 44, height: 44).contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .offset(x: 8, y: -12)
+                .accessibilityLabel("Pedir ideias ao ChatGPT")
+                .accessibilityHint("Abre a Conversa com três ideias para \(entry.meal.name.lowercasedFirst)")
+            }
+        }
     }
 
     private var status: String? {

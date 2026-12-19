@@ -8,12 +8,14 @@ enum AppTab: String {
     case chat = "Conversa"
 
     var label: some View {
-        Label { Text(rawValue) } icon: {
-            switch self {
-            case .today: Image(.prato)
-            case .menu: Image(systemName: "calendar")
-            case .chat: Image(systemName: "bubble")
-            }
+        Label { Text(rawValue) } icon: { icon }
+    }
+
+    @ViewBuilder var icon: some View {
+        switch self {
+        case .today: Image(.prato)
+        case .menu: Image(systemName: "calendar")
+        case .chat: Image(systemName: "bubble")
         }
     }
 }

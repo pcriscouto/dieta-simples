@@ -96,7 +96,7 @@ private struct Writer {
             supplement["schedules"] = (supplement["schedules"] as? [JSON] ?? []).enumerated().map { turn, schedule in
                 let id = DietBuilder.vitaminID(plan: plan.id, supplement: index, schedule: turn)
                 guard case .time(let minutes) = plan.vitamins.first(where: { $0.id == id })?.moment else { return schedule }
-                return schedule.merging(["time": Format.time(minutes)]) { $1 }
+                return schedule.merging(["time": Format.hhmm(minutes)]) { $1 }
             }
             return supplement
         }
@@ -105,7 +105,7 @@ private struct Writer {
     private mutating func json(of meal: Meal, from before: Meal?, _ body: JSON?) -> JSON {
         var json = body ?? ["key": meal.id, "type": meal.type.rawValue, "days": "daily"]
         if meal.name != before?.name { json["name"] = meal.name }
-        json["time"] = Format.time(meal.minutes)
+        json["time"] = Format.hhmm(meal.minutes)
         let own = before.map { Array(zip($0.options, body?["options"] as? [Any] ?? [])) } ?? []
         var options = meal.options.map { dish in
             own.first { $0.0 == dish }?.1 ?? self.options.first { $0.dish == dish }?.body ?? self.json(of: dish)

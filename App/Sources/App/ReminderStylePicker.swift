@@ -46,7 +46,7 @@ private struct LockScreenSketch: View {
     var body: some View {
         VStack(spacing: 0) {
             Capsule().fill(Color.ink).frame(width: 26, height: 8).padding(.top, 7)
-            Text("12:30").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(Color.leaf)
+            Text("12h30").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(Color.leaf)
                 .padding(.top, 5)
             Spacer(minLength: 0)
             switch style {

@@ -1,21 +1,64 @@
 import SwiftUI
 
-/// "Peça ou conte", sobre o menu de abas: a Conversa a um toque de qualquer aba, já pronta para escrever ou para ouvir.
-struct AskBar: View {
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    let onOpen: (Conversation.Opening) -> Void
+extension EnvironmentValues {
+    /// Leva um pedido pronto para a Conversa e abre a aba. `nil` sem o ChatGPT conectado.
+    @Entry var askChatGPT: ((String) -> Void)?
+}
+
+/// O pé do app: as abas numa pílula e, ao lado, "Peça ou conte", que abre a Conversa pronta para escrever ou já ouvindo.
+/// Na Conversa e sem o ChatGPT, ficam só as abas.
+struct Dock: View {
+    let tabs: [AppTab]
+    @Binding var selection: AppTab
+    /// `nil` quando o pedido não cabe aqui.
+    let onOpen: ((Conversation.Opening) -> Void)?
+    @Namespace private var glass
 
     var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                HStack(spacing: 0) {
+                    ForEach(tabs, id: \.self) { tab in button(tab) }
+                }
+                .padding(5)
+                .glassEffect(.regular.tint(.white.opacity(0.6)), in: .capsule)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Abas")
+                if let onOpen { ask(onOpen) }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func button(_ tab: AppTab) -> some View {
+        let isOn = selection == tab
+        return Button { selection = tab } label: {
+            VStack(spacing: 2) {
+                tab.icon.font(.system(size: 19, weight: .medium)).frame(height: 24)
+                Text(tab.rawValue).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(isOn ? Color.leaf : .ink)
+            .frame(width: tabs.count > 2 && onOpen != nil ? 56 : 64, height: 52)
+            .background { if isOn { Capsule().fill(Color.leaf.opacity(0.12)) } }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.rawValue)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func ask(_ onOpen: @escaping (Conversation.Opening) -> Void) -> some View {
         HStack(spacing: 4) {
             Button { onOpen(.write) } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Image(systemName: "sparkles").foregroundStyle(.leaf)
-                    // Recolhido ao lado das abas, o espaço é curto: fica só o símbolo e o microfone.
-                    if placement != .inline { Text("Peça ou conte").foregroundStyle(.muted) }
+                    Text("Peça ou conte").foregroundStyle(.muted).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .font(.body.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(.leading, 16)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .padding(.leading, 14)
                 .contentShape(.rect)
             }
             .accessibilityLabel("Peça ou conte")
@@ -23,24 +66,16 @@ struct AskBar: View {
             Button { onOpen(.talk) } label: {
                 Image(systemName: "mic.fill")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.leaf)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(Color.leaf, in: .circle)
+                    .contentShape(.circle)
             }
             .accessibilityLabel("Falar com o ChatGPT")
             .padding(.trailing, 6)
         }
         .buttonStyle(.plain)
-    }
-}
-
-extension View {
-    /// Só a partir do iOS 26.1 o acessório some sem deixar uma cápsula vazia.
-    @ViewBuilder func askBar(isEnabled: Bool, onOpen: @escaping (Conversation.Opening) -> Void) -> some View {
-        if #available(iOS 26.1, *) {
-            tabViewBottomAccessory(isEnabled: isEnabled) { AskBar(onOpen: onOpen) }
-        } else {
-            self
-        }
+        .frame(height: 62)
+        .glassEffect(.regular.tint(.white.opacity(0.85)), in: .capsule)
     }
 }

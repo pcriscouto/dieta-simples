@@ -22,7 +22,7 @@ public enum ChatContext {
         _ diary: Diary, days: [CalendarDay], minutes: Int, own: [FoodPortion], sharing: ChatSharing
     ) -> String {
         var parts: [String] = []
-        if let today = days.last { parts.append("Agora: \(today.weekday.name.lowercased()), \(today.key), \(Format.time(minutes)).") }
+        if let today = days.last { parts.append("Agora: \(today.weekday.name.lowercased()), \(today.key), \(Format.hhmm(minutes)).") }
         let hidden = "a pessoa preferiu não mostrar. Se precisar, diga que dá para liberar na conta do ChatGPT, dentro do app."
         if let diet = diary.diet, sharing.diet {
             if let today = days.last, let plan = diary.overview(of: today)?.plan { parts.append("Cardápio de hoje: \(plan.name), plan \"\(plan.id)\".") }
@@ -52,7 +52,7 @@ public enum ChatContext {
                 "  - \(dish.name)\(index == meal.preferredIndex ? " (o de sempre)" : ""), \(dish.kcal) kcal, "
                     + "\(dish.macros.text): \(dish.items.map { "\($0.amount.text) de \($0.name)" }.joined(separator: "; "))"
             }
-            return "- \(meal.name), \(Format.time(meal.minutes)), meal \"\(meal.id)\"\n" + options.joined(separator: "\n")
+            return "- \(meal.name), \(Format.hhmm(meal.minutes)), meal \"\(meal.id)\"\n" + options.joined(separator: "\n")
         }
         return "### \(plan.name), plan \"\(plan.id)\"\n\nDias: \(Format.days(days)). Meta: \(goal) kcal, \(macros); \(Format.liters(plan.waterMl)) de água.\n\n"
             + meals.joined(separator: "\n")
@@ -61,7 +61,7 @@ public enum ChatContext {
     private static func vitamin(_ vitamin: Vitamin) -> String {
         let moment =
             switch vitamin.moment {
-            case .time(let minutes): Format.time(minutes)
+            case .time(let minutes): Format.hhmm(minutes)
             case .meal(let type): "com: \(type.title.lowercasedFirst)"
             }
         return "\(vitamin.name), \(vitamin.dose), \(moment)"
@@ -86,7 +86,7 @@ public enum ChatContext {
                 return "\(entry.meal.name): \(what)"
             }
             let extras = overview.extras.isEmpty ? "" : "; fora do plano: " + overview.extras.sorted { $0.minutes < $1.minutes }
-                .map { "\($0.dish.name) às \(Format.time($0.minutes)), \($0.kcal) kcal" }.joined(separator: ", ")
+                .map { "\($0.dish.name) às \(Format.hhmm($0.minutes)), \($0.kcal) kcal" }.joined(separator: ", ")
             return "- \(day.key), \(day.weekday.name.lowercased()), \(overview.plan.name): \(overview.kcalEaten) de \(overview.kcalGoal) kcal, "
                 + "\(overview.macrosEaten.text)\(overview.macrosEaten.isComplete ? "" : " (falta saber de \(overview.macrosEaten.unknown.map(\.lowercasedFirst).joinedInPortuguese))"), "
                 + "\(Format.liters(overview.waterMl)) de \(Format.liters(overview.plan.waterMl)) de água. \(meals.joined(separator: "; "))\(extras)"

@@ -73,7 +73,7 @@ struct ReminderTests {
         }
         let all = Reminder.upcoming(in: diary, days: [wednesday], now: 12 * 60)
         #expect(all.map(\.minutes) == [15 * 60 + 45, 19 * 60 + 15, 22 * 60])
-        #expect(all[0].time == 16 * 60 && all[0].body.hasPrefix("Às 16:00. "))
+        #expect(all[0].time == 16 * 60 && all[0].body.hasPrefix("Às 16h. "))
         diary.adjustReminders { $0.eveningCheck = false }
         #expect(Reminder.upcoming(in: diary, days: [wednesday], now: 20 * 60).isEmpty)
     }
@@ -94,7 +94,7 @@ struct ReminderTests {
         let plans = [(1, 12 * 60 + 30), (2, 12 * 60)].map { DayPlan(id: "\($0)", name: "Dia", meals: [meal($1)], vitamins: []) }
         let diet = Diet(plans: plans, week: [.monday: "1", .tuesday: "2"], source: "")
         #expect(diet.reminderChoices.map(\.id) == ["lunch"])
-        #expect(diet.reminderChoices.first?.times == "12:00 e 12:30")
+        #expect(diet.reminderChoices.first?.times == "12h e 12h30")
         #expect(!diet.hasLooseVitamins)
     }
 }

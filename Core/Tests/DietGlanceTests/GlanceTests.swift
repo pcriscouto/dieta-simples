@@ -61,7 +61,7 @@ struct GlanceTests {
     @Test func textsFollowTheClock() {
         let glance = glance(started())
         #expect(moment(glance, 12, 5).title == "Almoço em 25 min" && moment(glance, 12, 5).shortTitle == "Em 25 min")
-        #expect(moment(glance, 13).title == "Almoço, 12:30" && moment(glance, 13).detail == "Frango com arroz")
+        #expect(moment(glance, 13).title == "Almoço, 12h30" && moment(glance, 13).detail == "Frango com arroz")
         // Sem abrir o app, o dia vira sozinho e o resumo acaba depois de uma semana.
         #expect(moment(glance, 24).day.key == "2026-12-17" && moment(glance, 24).meal?.state == .open)
         #expect(Moment(glance, at: time(24 * 7), calendar: Self.gregorian) == nil)
@@ -85,7 +85,7 @@ struct GlanceTests {
             for meal in diary.overview(of: days[0])!.meals { diary.toggleMeal(meal, on: days[0]) }
         }
         let end = moment(glance(diary), 21)
-        #expect(end.meal == nil && end.title == "Refeições feitas" && end.detail == "Amanhã começa às 08:00")
+        #expect(end.meal == nil && end.title == "Refeições feitas" && end.detail == "Amanhã começa às 8h")
         let complete = started { diary in
             let overview = diary.overview(of: days[0])!
             for meal in overview.meals { diary.complete(meal: meal.id, vitamins: overview.vitamins.map(\.id), on: days[0]) }

@@ -6,6 +6,7 @@ import DietExchange
 import SwiftUI
 
 struct TodayView: View {
+    @Environment(\.askChatGPT) private var askChatGPT
     @Environment(AppModel.self) private var model
     @Environment(ChatGPTSession.self) private var chatGPT
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
@@ -249,12 +250,19 @@ struct TodayView: View {
         }
     }
 
+    /// Só hoje e antes de marcar: depois de comido, não há o que trocar.
+    private func ideas(for entry: DayOverview.MealEntry, on day: CalendarDay) -> (() -> Void)? {
+        guard let askChatGPT, day == model.today, !entry.isSettled else { return nil }
+        return { askChatGPT("Três ideias para \(entry.meal.name.lowercasedFirst.withArticle) de hoje, no lugar de \(entry.optionName.lowercasedFirst)") }
+    }
+
     private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay) -> some View {
         MealCard(
             entry: entry, isCompact: isCompact, places: places, isLanding: landing?.meal == entry.id, extras: extras,
             isForgotten: isForgotten, onToggle: { toggle(entry, on: day) },
             onChange: { sheet = .change(entry) }, onSkip: { skip(entry, on: day) },
             onChoose: { option in edit("trocou o prato") { $0.choose(option: option, for: entry, on: day) } },
+            onIdeas: ideas(for: entry, on: day),
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
                 if entry.pendingVitamins.isEmpty {

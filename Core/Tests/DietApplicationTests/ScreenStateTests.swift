@@ -150,7 +150,7 @@ struct TodayStateTests {
         diary.addWater(1000, on: today)
         #expect(state(diary).ending?.title == "Só falta uma")
         diary.toggleVitamin(vitamins[0], on: today)
-        #expect(state(diary).ending == .init(title: "Dia completo", message: "Amanhã é descanso. Começa às 08:00."))
+        #expect(state(diary).ending == .init(title: "Dia completo", message: "Amanhã é descanso. Começa às 8h."))
         // Voltar para uma refeição não apaga o fim do dia: ele é a página seguinte.
         #expect(state(diary, opened: "lunch").focus?.id == "lunch" && state(diary, opened: "lunch").ending != nil)
         diary.skipMeal("dinner", on: today)
@@ -245,7 +245,7 @@ struct MealEditorStateTests {
         #expect(state.canSave)
         state.draft.minutes = plan.meals[1].minutes
         #expect(!state.canSave)
-        #expect(state.timeNote == .taken("Café da manhã já está às 08:30. Escolha outro horário."))
+        #expect(state.timeNote == .taken("Café da manhã já está às 8h30. Escolha outro horário."))
         #expect(!editing(nil).canSave)
     }
 

@@ -86,7 +86,14 @@ public enum Format {
         return low == high ? liters(low) : "\(number(Double(low) / 1000)) a \(liters(high))"
     }
 
+    /// A hora como se fala e se escreve no dia a dia: "7h", "19h30", "7h05".
     public static func time(_ minutes: Int) -> String {
+        let rest = minutes % 60
+        return "\(minutes / 60)h" + (rest == 0 ? "" : rest < 10 ? "0\(rest)" : "\(rest)")
+    }
+
+    /// A hora dos arquivos e do que vai para o ChatGPT: "07:00", "19:30".
+    public static func hhmm(_ minutes: Int) -> String {
         let pad = { (n: Int) in n < 10 ? "0\(n)" : "\(n)" }
         return "\(pad(minutes / 60)):\(pad(minutes % 60))"
     }

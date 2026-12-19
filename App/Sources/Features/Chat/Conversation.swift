@@ -53,7 +53,7 @@ final class Conversation {
     var isWriting = false
 
     /// Como a Conversa deve abrir quando vem da barra "Peça ou conte".
-    enum Opening { case write, talk }
+    enum Opening: Equatable { case write, talk, ask(String) }
     /// Pedido de fora, atendido pela tela da Conversa ao aparecer.
     var opening: Opening?
     let dictation = ChatDictation()

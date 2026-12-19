@@ -71,29 +71,44 @@ struct RootView: View {
 
     private func openChat() { tab = .chat }
 
-    /// O menu é o do iOS, de vidro: o conteúdo rola por baixo, e ele se recolhe ao descer.
+    /// As abas do iOS, com a barra delas escondida: no lugar, o dock, com as abas e o pedido na mesma linha.
     private var screens: some View {
-        TabView(selection: selection) {
+        let isChatOn = chatGPT.isConnected || tab == .chat
+        return TabView(selection: selection) {
             Tab(value: AppTab.today) {
                 // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
                 TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: openChat).background { Meadow() }
+                    .environment(\.askChatGPT, chatGPT.isConnected ? { text in conversation.opening = .ask(text); tab = .chat } : nil)
+                    .safeAreaBar(edge: .bottom) { dock(isChatOn) }
+                    .toolbarVisibility(.hidden, for: .tabBar)
             } label: { AppTab.today.label }
             Tab(value: AppTab.menu) {
                 MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background { Meadow() }
+                    .safeAreaBar(edge: .bottom) { dock(isChatOn) }
+                    .toolbarVisibility(.hidden, for: .tabBar)
             } label: { AppTab.menu.label }
             // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
-            if chatGPT.isConnected || tab == .chat {
+            if isChatOn {
                 Tab(value: AppTab.chat) {
                     ChatView(conversation: conversation) { importing = Importing(reading: $0) }
-                    .toolbarVisibility(conversation.isWriting ? .hidden : .automatic, for: .tabBar)
+                        .safeAreaBar(edge: .bottom) { dock(isChatOn) }
+                        .toolbarVisibility(.hidden, for: .tabBar)
                 } label: { AppTab.chat.label }
             }
         }
-        // Na Conversa o campo fica apoiado nele: os dois não saem do lugar.
-        .tabBarMinimizeBehavior(tab == .chat ? .never : .onScrollDown)
-        .askBar(isEnabled: chatGPT.isConnected && tab != .chat) { opening in
-            conversation.opening = opening
-            tab = .chat
+    }
+
+    @ViewBuilder private func dock(_ isChatOn: Bool) -> some View {
+        // Escrevendo na Conversa, o teclado fica com o campo dela.
+        if !(tab == .chat && conversation.isWriting) {
+            Dock(
+                tabs: isChatOn ? [.today, .menu, .chat] : [.today, .menu], selection: selection,
+                onOpen: chatGPT.isConnected && tab != .chat ? { opening in
+                    conversation.opening = opening
+                    tab = .chat
+                } : nil
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

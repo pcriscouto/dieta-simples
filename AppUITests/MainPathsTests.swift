@@ -14,7 +14,36 @@ final class MainPathsTests: XCTestCase {
 
     @MainActor private func tap(_ button: XCUIElement, line: UInt = #line) {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "Não achei \(button)", line: line)
+        reveal(button)
         button.tap()
+    }
+
+    /// O dock e o campo da Conversa flutuam sobre o pé da tela, e o XCUITest não sabe disso: o que está atrás deles
+    /// sobe antes do toque.
+    @MainActor private func reveal(_ element: XCUIElement) {
+        let app = XCUIApplication()
+        let screen = app.windows.firstMatch.frame
+        // O dock e o campo, com os botões deles, já estão à vista.
+        let fixed: Set<String> = [
+            "Hoje", "Plano", "Conversa", "Peça ou conte", "Falar com o ChatGPT", "Ditar", "Ditar mais", "Enviar", "Concluir",
+            "Cancelar ditado", "Parar", "Anexar foto ou PDF", "Tirar o anexo", "Mensagem", "Gerenciar",
+        ]
+        guard !fixed.contains(element.label), element.elementType != .textView, element.elementType != .textField else { return }
+        func top() -> CGFloat? {
+            var tops: [CGFloat] = []
+            let tab = app.buttons["Hoje"]
+            if tab.exists, !tab.frame.isEmpty { tops.append(tab.frame.minY - 10) }
+            for field in [app.textViews.firstMatch, app.textFields.firstMatch] where field.exists && !field.frame.isEmpty {
+                tops.append(field.frame.minY - 12)
+            }
+            return tops.min()
+        }
+        for _ in 0..<4 {
+            let frame = element.frame
+            guard !frame.isEmpty, frame.height < screen.height / 2, let limit = top(), frame.maxY > limit, frame.midY < screen.maxY + 400 else { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+        }
     }
 
     /// O dia grande no alto de Hoje: a barra de desfazer o cobre por alguns segundos, e mesmo depois o XCUITest às vezes
@@ -55,7 +84,7 @@ final class MainPathsTests: XCTestCase {
         expect(header(app, "410 de 1.810"))
 
         // Comida às 9h, é às 9h que ela aparece.
-        tap(app.buttons["Café da manhã, 09:00, Ovos com pão"])
+        tap(app.buttons["Café da manhã, 9h, Ovos com pão"])
         tap(app.buttons["Desmarcar"])
         expect(header(app, "0 de 1.810"))
 
@@ -136,14 +165,14 @@ final class MainPathsTests: XCTestCase {
         // Às 9h, entre o café e o almoço, fica o "+".
         app.staticTexts["Ovos com pão"].swipeLeft()
         expect(app.staticTexts["O que você comeu?"])
-        XCTAssertTrue(app.buttons["Comi algo a mais, 09:00"].isSelected)
+        XCTAssertTrue(app.buttons["Comi algo a mais, 9h"].isSelected)
         app.staticTexts["O que você comeu?"].swipeLeft()
-        expect(app.staticTexts["Almoço, 12:30"])
-        XCTAssertTrue(app.buttons["Almoço, 12:30, Frango com arroz"].isSelected)
+        expect(app.staticTexts["Almoço, 12h30"])
+        XCTAssertTrue(app.buttons["Almoço, 12h30, Frango com arroz"].isSelected)
         tap(app.buttons["Comi, 610 kcal"])
         tap(app.buttons["Agora não"])
         // Marcar passa sozinho para a próxima.
-        expect(app.staticTexts["Lanche, 16:00"])
+        expect(app.staticTexts["Lanche, 16h"])
         app.staticTexts["Iogurte com aveia"].swipeRight()
         expect(app.buttons["Desmarcar"])
     }
@@ -230,7 +259,7 @@ final class MainPathsTests: XCTestCase {
         let app = open(["DIETA_HORA": "21"])
         tap(app.buttons["Experimentar com um exemplo"])
         // O que ficou para trás aparece na faixa.
-        XCTAssertEqual(button(app, "Almoço, 12:30").value as? String, "Sem marca")
+        XCTAssertEqual(button(app, "Almoço, 12h30").value as? String, "Sem marca")
         tap(button(app, "Comi, "))
         tap(app.buttons["Agora não"])
         for _ in 1...4 { tap(button(app, "Comi, ")) }
@@ -283,11 +312,11 @@ final class MainPathsTests: XCTestCase {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Plano"])
-        tap(button(app, "Pré-treino, 06:15"))
+        tap(button(app, "Pré-treino, 6h15"))
         tap(app.buttons["Editar refeição"])
         tap(app.buttons["15 minutos mais tarde"])
         tap(app.buttons["Salvar"])
-        expect(button(app, "Pré-treino, 06:30"))
+        expect(button(app, "Pré-treino, 6h30"))
     }
 
     /// Sem um dia do cardápio e com outro prato padrão: o cartão diz em poucas palavras.
@@ -295,12 +324,12 @@ final class MainPathsTests: XCTestCase {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Plano"])
-        tap(button(app, "Almoço, 12:30"))
+        tap(button(app, "Almoço, 12h30"))
         tap(app.buttons["Editar refeição"])
         tap(app.buttons["Sábado"])
         tap(app.buttons["Usar Carne com batata-doce como padrão"])
         tap(app.buttons["Salvar"])
-        expect(button(app, "Almoço, 12:30 · menos sáb, Carne com batata-doce"))
+        expect(button(app, "Almoço, 12h30 · menos sáb, Carne com batata-doce"))
     }
 
     /// As vitaminas da refeição mudam só no cardápio dela, e o salvar vira uma versão nova da dieta.
@@ -309,7 +338,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Plano"])
         XCTAssertFalse(app.buttons["Versões"].exists)
-        let before = button(app, "Almoço, 12:30")
+        let before = button(app, "Almoço, 12h30")
         expect(before)
         let listed = before.label.contains("Creatina")
         tap(before)
@@ -323,7 +352,7 @@ final class MainPathsTests: XCTestCase {
         tap(chip)
         expect(note)
         tap(app.buttons["Salvar"])
-        let lunch = button(app, "Almoço, 12:30")
+        let lunch = button(app, "Almoço, 12h30")
         expect(lunch)
         XCTAssertEqual(lunch.label.contains("Creatina"), !wasOn)
         tap(app.buttons["Mais opções"])
@@ -344,15 +373,25 @@ final class MainPathsTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     }
 
+    /// O ✦ do cartão leva o pedido pronto para a Conversa.
+    @MainActor func testTheSparkleAsksForIdeas() {
+        let app = openConnected(answer: "Aqui vão três ideias.")
+        tap(app.buttons["Hoje"])
+        tap(app.buttons["Pedir ideias ao ChatGPT"])
+
+        expect(app.staticTexts["Três ideias para o café da manhã de hoje, no lugar de ovos com pão"])
+        expect(app.staticTexts["Aqui vão três ideias."])
+    }
+
     @MainActor func testChoosingTheDishAndThePlanOfADay() {
         let app = open()
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Plano"])
-        tap(button(app, "Café da manhã, 08:30, Ovos com pão"))
+        tap(button(app, "Café da manhã, 8h30, Ovos com pão"))
         tap(button(app, "Mingau de aveia"))
         // Um toque fora fecha a folha.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        expect(button(app, "Café da manhã, 08:30, Mingau de aveia"))
+        expect(button(app, "Café da manhã, 8h30, Mingau de aveia"))
 
         tap(button(app, "Treino de manhã, "))
         tap(button(app, "Descanso"))
@@ -376,7 +415,7 @@ final class MainPathsTests: XCTestCase {
         tap(button(app, "Usar outra IA"))
         tap(app.buttons["Colar resposta"])
         // A conferência mostra o dia, refeição por refeição.
-        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "08:30, Café da manhã, Ovos mexidos")).firstMatch)
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "8h30, Café da manhã, Ovos mexidos")).firstMatch)
         tap(app.buttons["Usar esta dieta"])
         expect(app.staticTexts["Ovos mexidos"])
         expect(app.buttons["Comi, 140 kcal"])
@@ -412,9 +451,9 @@ final class MainPathsTests: XCTestCase {
     }
 
     @MainActor func testReadingTheDietWithChatGPT() {
-        let app = open(["DIETA_CHATGPT": diet(notes: "[\"O café estava sem horário. Usei 08:30.\"]")])
+        let app = open(["DIETA_CHATGPT": diet(notes: "[\"O café estava sem horário. Usei 8h30.\"]")])
         sendTextToChatGPT(app)
-        expect(app.staticTexts["O café estava sem horário. Usei 08:30."])
+        expect(app.staticTexts["O café estava sem horário. Usei 8h30."])
         tap(app.buttons["Pedir uma correção"])
         app.typeText("O café é às 8h30")
         tap(app.buttons["Corrigir com ChatGPT"])
@@ -520,7 +559,7 @@ final class MainPathsTests: XCTestCase {
     @MainActor func testEatingSomethingOutsideThePlan() {
         let app = open(["DIETA_HORA": "17"])
         tap(app.buttons["Experimentar com um exemplo"])
-        tap(app.buttons["Comi algo a mais, 17:00"])
+        tap(app.buttons["Comi algo a mais, 17h"])
         tap(app.buttons["Escrever"])
         expect(app.navigationBars["O que você comeu?"])
         tap(app.descendants(matching: .any)["O que você comeu"].firstMatch)
@@ -530,14 +569,14 @@ final class MainPathsTests: XCTestCase {
         app.typeText("250")
         tap(app.buttons["Comi, 250 kcal"])
         expect(header(app, "250 de 1.810"))
-        expect(app.staticTexts["17:00, você comeu"])
-        XCTAssertTrue(app.buttons["17:00, Pastel"].isSelected)
+        expect(app.staticTexts["17h, você comeu"])
+        XCTAssertTrue(app.buttons["17h, Pastel"].isSelected)
 
         tap(app.buttons["Aumentar Pastel"])
         expect(header(app, "500 de 1.810"))
         tap(app.buttons["Tirar do dia"])
         tap(app.buttons["Desfazer"])
-        expect(app.buttons["17:00, Pastel"])
+        expect(app.buttons["17h, Pastel"])
         expect(header(app, "500 de 1.810"))
     }
 
@@ -554,11 +593,11 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Fechar"])
         tap(app.buttons["Comi, 280 kcal"])
         expect(header(app, "890 de 1.810"))
-        tap(app.buttons["Coxinha, 13:00, 280 kcal"])
+        tap(app.buttons["Coxinha, 13h, 280 kcal"])
         expect(app.buttons["Tirar do dia"])
         tap(app.buttons["Desmarcar"])
         expect(header(app, "280 de 1.810"))
-        expect(app.buttons["13:00, Coxinha"])
+        expect(app.buttons["13h, Coxinha"])
     }
 
     @MainActor func testSpeakingAnExtra() {
@@ -577,7 +616,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Hoje"])
         tap(app.buttons["Comi, 610 kcal"])
         tap(app.buttons["Agora não"])
-        tap(app.buttons["Comi algo a mais, 13:00"])
+        tap(app.buttons["Comi algo a mais, 13h"])
         return app
     }
 
@@ -614,7 +653,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Trocar só hoje"])
         expect(app.staticTexts["Só hoje"])
         tap(app.buttons["Hoje"])
-        tap(button(app, "Almoço, 12:30, Abacate puro"))
+        tap(button(app, "Almoço, 12h30, Abacate puro"))
         expect(app.buttons["Comi, 160 kcal"])
 
         // A conversa continua lá, e o prato de sempre também.
@@ -622,7 +661,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Desfazer"])
         expect(app.buttons["Usar no cardápio"])
         tap(app.buttons["Hoje"])
-        expect(button(app, "Almoço, 12:30, Frango com arroz"))
+        expect(button(app, "Almoço, 12h30, Frango com arroz"))
     }
 
     @MainActor func testExploringFromChatAndMakingANewDefault() {
@@ -768,14 +807,14 @@ final class MainPathsTests: XCTestCase {
         app.typeText("um pastel e o almoço")
         tap(app.buttons["Enviar"])
         tap(app.buttons["Comi: Pastel"])
-        expect(app.staticTexts["Em Hoje, 16:30"])
+        expect(app.staticTexts["Em Hoje, 16h30"])
         tap(app.buttons["Comi: Frango com arroz"])
-        expect(app.staticTexts["Em Hoje, 12:30"])
+        expect(app.staticTexts["Em Hoje, 12h30"])
         tap(app.buttons["Desfazer: Frango com arroz"])
         expect(app.buttons["Comi: Frango com arroz"])
         tap(app.buttons["Hoje"])
         expect(header(app, "250 de 1.810"))
-        expect(app.buttons["16:30, Pastel"])
+        expect(app.buttons["16h30, Pastel"])
     }
 
     @MainActor func testAddingOptionsInTheConversationAndFollowingTheMacros() {
@@ -806,7 +845,7 @@ final class MainPathsTests: XCTestCase {
 
         // O prato de sempre continua, e o novo aparece ao lado dele.
         tap(app.buttons["Hoje"])
-        tap(button(app, "Almoço, 12:30, Frango com arroz"))
+        tap(button(app, "Almoço, 12h30, Frango com arroz"))
         // Depois de escrever na Conversa, o iOS deixa uma janela invisível do teclado: o toque passa por ela, mas o teste a vê por cima.
         expect(app.buttons["Outra coisa"])
         app.buttons["Outra coisa"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -871,7 +910,7 @@ final class MainPathsTests: XCTestCase {
         expect(app.staticTexts["Pode confirmar"])
         expect(app.buttons["Enviar"])
         expect(app.buttons["Comi: Ovos com pão francês"])
-        XCTAssertFalse(app.staticTexts["Em Hoje, 09:00"].exists)
+        XCTAssertFalse(app.staticTexts["Em Hoje, 9h"].exists)
         let review = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         review.lifetime = .keepAlways
         add(review)
@@ -1028,7 +1067,7 @@ final class MainPathsTests: XCTestCase {
         app.terminate()
         app.launch()
         // Com o café da manhã marcado, o app abre no almoço.
-        expect(app.staticTexts["Almoço, 12:30"])
+        expect(app.staticTexts["Almoço, 12h30"])
         openFoods()
         expect(button(app, "Biscoito de teste, 60 g, 240 kcal"))
     }

@@ -319,6 +319,9 @@ struct ChatView: View {
         conversation.opening = nil
         switch opening {
         case .write: isWriting = true
+        case .ask(let text):
+            guard !conversation.isAnswering else { return }
+            send(text)
         case .talk:
             guard conversation.draft.isEmpty, !conversation.isAnswering, !conversation.dictation.active else { isWriting = true; return }
             conversation.dictation.begin($conversation.draft, selection: nil)
