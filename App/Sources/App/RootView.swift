@@ -12,6 +12,11 @@ struct RootView: View {
     /// Aqui para continuar respondendo com outra aba aberta. Some quando o app fecha.
     @State private var conversation = Conversation()
     @State private var importing: Importing?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isChatOpen = false
+    @State private var isChatFull = false
+    /// A conferência aberta saiu da Conversa.
+    @State private var reviewed = false
 
     /// Trazer uma dieta, ou conferir a que a Conversa fez.
     private struct Importing: Identifiable {
@@ -33,7 +38,8 @@ struct RootView: View {
         .tint(.leaf)
         .foregroundStyle(.ink)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .fullScreenCover(item: $importing) { importing in
+        // Conferida a dieta que a Conversa fez, a Conversa volta, para seguir de onde parou.
+        .fullScreenCover(item: $importing, onDismiss: { if reviewed { reviewed = false; openChat() } }) { importing in
             ImportView(reading: importing.reading, creating: importing.start == .create, otherAI: importing.start == .otherAI) {
                 if importing.reading == nil { tab = .today } else { conversation.work.markUsed(model.diet) }
             }
@@ -45,7 +51,7 @@ struct RootView: View {
             let today = model.todayOverview?.meals.map(\.option) ?? []
             await model.photos.preload(today + (model.diet?.dishes ?? []))
         }
-        .onChange(of: reminders.openings) { tab = .today }
+        .onChange(of: reminders.openings) { tab = .today; closeChat() }
         .alert(
             model.notice?.title ?? "", isPresented: Binding { model.notice != nil } set: { if !$0 { model.notice = nil } },
             presenting: model.notice
@@ -69,47 +75,88 @@ struct RootView: View {
         }
     }
 
-    private func openChat() { tab = .chat }
-
-    /// As abas do iOS, com a barra delas escondida: no lugar, o dock, com as abas e o pedido na mesma linha.
-    private var screens: some View {
-        let isChatOn = chatGPT.isConnected || tab == .chat
-        return TabView(selection: selection) {
-            Tab(value: AppTab.today) {
-                // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
-                TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: openChat).background { Meadow() }
-                    .environment(\.askChatGPT, chatGPT.isConnected ? { text in conversation.opening = .ask(text); tab = .chat } : nil)
-                    .safeAreaBar(edge: .bottom) { dock(isChatOn) }
-                    .toolbarVisibility(.hidden, for: .tabBar)
-            } label: { AppTab.today.label }
-            Tab(value: AppTab.menu) {
-                MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: openChat).background { Meadow() }
-                    .safeAreaBar(edge: .bottom) { dock(isChatOn) }
-                    .toolbarVisibility(.hidden, for: .tabBar)
-            } label: { AppTab.menu.label }
-            // Se a sessão termina no meio da conversa, a aba fica para a pessoa entrar de novo.
-            if isChatOn {
-                Tab(value: AppTab.chat) {
-                    ChatView(conversation: conversation) { importing = Importing(reading: $0) }
-                        .safeAreaBar(edge: .bottom) { dock(isChatOn) }
-                        .toolbarVisibility(.hidden, for: .tabBar)
-                } label: { AppTab.chat.label }
-            }
+    /// A Conversa não é uma aba: o pedido do dock cresce até virar ela, por cima da tela em que a pessoa está.
+    private func openChat(_ opening: Conversation.Opening? = nil) {
+        if let opening { conversation.opening = opening }
+        let isFull = !conversation.isEmpty || opening == .write
+        withAnimation(Docking.opening(reduceMotion)) {
+            isChatFull = isFull
+            isChatOpen = true
         }
     }
 
-    @ViewBuilder private func dock(_ isChatOn: Bool) -> some View {
-        // Escrevendo na Conversa, o teclado fica com o campo dela.
-        if !(tab == .chat && conversation.isWriting) {
-            Dock(
-                tabs: isChatOn ? [.today, .menu, .chat] : [.today, .menu], selection: selection,
-                onOpen: chatGPT.isConnected && tab != .chat ? { opening in
-                    conversation.opening = opening
-                    tab = .chat
-                } : nil
-            )
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+    private func closeChat() {
+        withAnimation(Docking.closing(reduceMotion)) { isChatOpen = false }
+    }
+
+    /// As duas telas ficam vivas, uma sobre a outra: trocar de aba não perde a rolagem nem o que estava aberto,
+    /// e a tela nova chega deslizando um pouco do lado da aba, em vez de um corte seco.
+    /// O dock é um só, por cima das duas: a aba escolhida desliza dentro dele, e dele cresce a Conversa.
+    private var screens: some View {
+        let tabs: [AppTab] = [.today, .menu]
+        return ZStack {
+            screen(.today, in: tabs) {
+                // Um aviso aberto volta para hoje, mesmo que outro dia estivesse na tela.
+                TodayView(returns: returns).id(reminders.openings).dietWork(conversation.work, onOpen: { openChat() })
+                    .environment(\.askChatGPT, chatGPT.isConnected ? { text in openChat(.ask(text)) } : nil)
+            }
+            screen(.menu, in: tabs) {
+                MenuView { importing = Importing() }.dietWork(conversation.work, onOpen: { openChat() })
+            }
         }
+        // Entre uma tela e outra, aparece o mesmo prado, e não um clarão.
+        .background { Meadow() }
+        // O espaço do dock em cada tela: o que rola passa por baixo do vidro.
+        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: Docking.height) }
+        // O teclado da Conversa não empurra a tela de baixo; só a Conversa sobe com ele.
+        .ignoresSafeArea(.keyboard)
+        .accessibilityHidden(isChatOpen)
+        .overlay {
+            Dock(
+                tabs: tabs, selection: selection, isOpen: isChatOpen, isFull: $isChatFull,
+                isWriting: conversation.isWriting,
+                onOpen: chatGPT.isConnected || isChatOpen ? { openChat($0) } : nil, onClose: closeChat
+            ) {
+                ChatView(conversation: conversation) { reading in
+                    // A conferência ocupa a tela toda: primeiro a Conversa volta para o dock.
+                    closeChat()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        reviewed = true
+                        importing = Importing(reading: reading)
+                    }
+                } onClose: { closeChat() }
+            }
+        }
+        .onChange(of: conversation.isWriting) { _, writing in
+            if writing { withAnimation(Docking.opening(reduceMotion)) { isChatFull = true } }
+        }
+        .onChange(of: conversation.isEmpty) { _, empty in
+            if !empty { withAnimation(Docking.opening(reduceMotion)) { isChatFull = true } }
+        }
+    }
+
+    private func screen(_ which: AppTab, in tabs: [AppTab], @ViewBuilder content: () -> some View) -> some View {
+        let isOn = tab == which
+        // Do lado de onde a aba está no dock: à esquerda as de antes, à direita as de depois.
+        let side: CGFloat = (tabs.firstIndex(of: which) ?? 0) < (tabs.firstIndex(of: tab) ?? 0) ? -1 : 1
+        return content()
+            .opacity(isOn ? 1 : 0)
+            .offset(x: isOn || reduceMotion ? 0 : side * 28)
+            .scaleEffect(isOn || reduceMotion ? 1 : 0.985)
+            .blur(radius: isOn || reduceMotion ? 0 : 5)
+            .allowsHitTesting(isOn)
+            // A tela de trás não existe para o VoiceOver: vira um elemento vazio e escondido.
+            .accessibilityElement(children: isOn ? .contain : .ignore)
+            .accessibilityHidden(!isOn)
+            .zIndex(isOn ? 1 : 0)
+            .animation(transition(isOn), value: tab)
+    }
+
+    /// A que sai some depressa; a que chega vem logo atrás, sem as duas se sobreporem.
+    private func transition(_ arriving: Bool) -> Animation {
+        if reduceMotion { return .easeInOut(duration: 0.2) }
+        return arriving ? .smooth(duration: 0.4).delay(0.08) : .easeOut(duration: 0.16)
     }
 }
 

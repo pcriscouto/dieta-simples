@@ -11,6 +11,8 @@ struct ChatView: View {
     @Bindable var conversation: Conversation
     /// Conferir a dieta nova.
     let onReview: (DietReading) -> Void
+    /// A Conversa volta para o dock.
+    let onClose: () -> Void
     @State private var isShowingAccount = false
     @State private var position = ScrollPosition()
     /// Acompanha a resposta que chega, até a pessoa subir para ler o que veio antes.
@@ -135,6 +137,8 @@ struct ChatView: View {
                 circle("ellipsis")
             }
             .accessibilityLabel("Mais opções")
+            Button(action: onClose) { circle("xmark") }
+                .accessibilityLabel("Fechar a Conversa")
         }
     }
 
@@ -318,6 +322,7 @@ struct ChatView: View {
         guard let opening = conversation.opening, chatGPT.isConnected else { return }
         conversation.opening = nil
         switch opening {
+        // Quem tocou em "Peça ou conte" quer escrever: o campo já vem selecionado.
         case .write: isWriting = true
         case .ask(let text):
             guard !conversation.isAnswering else { return }

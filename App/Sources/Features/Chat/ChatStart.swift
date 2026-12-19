@@ -11,6 +11,8 @@ struct ChatStart: View {
     @State private var exploring: Meal?
     @State private var showDay = false
     @State private var creating = false
+    /// Tudo entra em sequência, subindo de leve, ao abrir a Conversa.
+    @State private var appeared = false
     let variation: Int
     let hasDraft: Bool
     let editing: Bool
@@ -24,16 +26,10 @@ struct ChatStart: View {
             let start = ConversationStart(model.diary, today: model.today, minutes: model.currentMinutes,
                                           sharesLog: sharesLog, sharesDiet: sharesDiet)
             VStack(spacing: editing ? 8 : hasDraft ? 26 : 16) {
-                Button { explore(start) } label: {
-                    DishOrbit(current: start.meal?.dish, dishes: sharesDiet ? model.diet?.dishes ?? [] : [],
-                              listener: listener, link: link)
-                        .scaleEffect(editing ? 0.70 : hasDraft ? 1.14 : 1)
-                        .frame(height: editing ? 114 : 158)
-                }
-                .buttonStyle(OrbitStyle())
-                .accessibilityLabel(start.meal.map { "\($0.meal.name), \($0.dish.name), Ver opções" } ?? "Explorar o cardápio")
-                .disabled(!sharesDiet || hasDraft)
-                .accessibilityHidden(hasDraft)
+                Aura(listener: listener, link: link)
+                    .frame(width: editing ? 40 : 58, height: editing ? 40 : 58)
+                    .frame(height: editing ? 48 : 76)
+                    .rise(appeared, after: 0)
                 let opening = start.opening(variation: variation)
                 VStack(spacing: 1) {
                     Text(opening.title).display(.title)
@@ -44,6 +40,7 @@ struct ChatStart: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
+                .rise(appeared, after: 0.05)
                 if !hasDraft {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize >= .xxLarge ? 1 : 2), spacing: 10) {
                         tile("Explorar pratos", "fork.knife", primary: true) { explore(start) }
@@ -55,6 +52,7 @@ struct ChatStart: View {
                             tile("Ver meus resultados", "chart.bar") { showDay = true }
                         }
                     }
+                    .rise(appeared, after: 0.1)
                     .transition(AsymmetricTransition(insertion: Mist(rise: 28, scale: 0.92), removal: Mist(scale: 0.92).animation(.easeOut(duration: 0.18))))
                 }
                 if !hasDraft, let record = start.record {
@@ -82,9 +80,11 @@ struct ChatStart: View {
                             row("Como foi minha semana?", "calendar") { send("Como foi minha semana?") }
                         }
                     }.padding(.horizontal, 16).background(.white, in: .rect(cornerRadius: 22))
+                        .rise(appeared, after: 0.16)
                         .transition(AsymmetricTransition(insertion: Mist(rise: 40, scale: 0.92), removal: Mist(scale: 0.92).animation(.easeOut(duration: 0.18))))
                 }
             }
+            .onAppear { appeared = true }
             .sheet(item: $exploring) { meal in
                 MealExplorer(selected: meal.id) { question in
                     exploring = nil
@@ -168,48 +168,36 @@ private struct MealExplorer: View {
     }
 }
 
-/// Continua como ilustração quando o campo ocupa o foco.
-private struct OrbitStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.85 : 1)
-    }
-}
-
-private struct DishOrbit: View {
+/// O ChatGPT presente sem ocupar a tela: as cores da comida girando devagar dentro de um círculo, com um brilho em volta
+/// que respira e pulsa com a voz. É dela que nasce o ponto que pensa.
+private struct Aura: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var floating = false
-    let current: MealOption?
-    let dishes: [MealOption]
+    @State private var breathing = false
     let listener: Listener?
     let link: Namespace.ID
 
     var body: some View {
-        let others = (dishes + Diet.example.dishes).filter { $0 != current }
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            ZStack {
-                ForEach([-12, 14], id: \.self) { angle in
-                    Ellipse().stroke(angle < 0 ? Color.leaf.opacity(0.12) : .white, lineWidth: 1.3)
-                        .frame(width: width * 1.3, height: 110).rotationEffect(.degrees(Double(angle)))
-                }
-                .mask(LinearGradient(colors: [.clear, .black, .black, .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: width * 1.1, height: 320))
-                ForEach(0..<3, id: \.self) { index in
-                    let main = index == 0
-                    let dish = main ? current ?? others[0] : others[index]
-                    DishArt(dish: dish)
-                        .modifier(Morph(link: main ? link : nil))
-                        .modifier(VoicePulse(listener: listener, waves: main))
-                        .frame(width: main ? min(148, width * 0.44) : min(80, width * 0.22))
-                        .offset(x: width * [0, -0.37, 0.36][index], y: [0, 28, -26][index] + (floating && !main ? -6 : 0))
-                }
-                Image(systemName: "sparkles").foregroundStyle(.leaf).offset(x: -width * 0.24, y: -52)
-                Image(systemName: "sparkle").foregroundStyle(.orange).offset(x: width * 0.26, y: 48)
-            }.frame(width: width, height: 158)
-        }
-        .frame(height: 158)
-        .onChange(of: reduceMotion, initial: true) {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { floating = !reduceMotion }
-        }
+        Swirl(speed: 0.8)
+            .padding(5)
+            .background(.white, in: .circle)
+            .background {
+                Swirl(speed: 0.5).blur(radius: 18).opacity(breathing ? 0.55 : 0.3).scaleEffect(breathing ? 1.9 : 1.5)
+            }
+            .shadow(color: .ink.opacity(0.12), radius: 8, y: 4)
+            .modifier(Morph(link: link))
+            .modifier(VoicePulse(listener: listener, waves: true))
+            .accessibilityHidden(true)
+            .onChange(of: reduceMotion, initial: true) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { breathing = !reduceMotion }
+            }
+    }
+}
+
+private extension View {
+    /// Entra subindo de leve, um pouco depois do anterior.
+    func rise(_ appeared: Bool, after delay: Double) -> some View {
+        opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 14)
+            .animation(.spring(duration: 0.5, bounce: 0.2).delay(delay), value: appeared)
     }
 }

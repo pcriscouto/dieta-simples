@@ -14,6 +14,12 @@ final class MainPathsTests: XCTestCase {
 
     @MainActor private func tap(_ button: XCUIElement, line: UInt = #line) {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "Não achei \(button)", line: line)
+        // As abas ficam embaixo da folha da Conversa: primeiro ela desce.
+        let close = XCUIApplication().buttons["Fechar a Conversa"]
+        if ["Hoje", "Plano"].contains(button.label), close.exists {
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 10), line: line)
+        }
         reveal(button)
         button.tap()
     }
@@ -25,7 +31,7 @@ final class MainPathsTests: XCTestCase {
         let screen = app.windows.firstMatch.frame
         // O dock e o campo, com os botões deles, já estão à vista.
         let fixed: Set<String> = [
-            "Hoje", "Plano", "Conversa", "Peça ou conte", "Falar com o ChatGPT", "Ditar", "Ditar mais", "Enviar", "Concluir",
+            "Hoje", "Plano", "Peça ou conte", "Fechar a Conversa", "Falar com o ChatGPT", "Ditar", "Ditar mais", "Enviar", "Concluir",
             "Cancelar ditado", "Parar", "Anexar foto ou PDF", "Tirar o anexo", "Mensagem", "Gerenciar",
         ]
         guard !fixed.contains(element.label), element.elementType != .textView, element.elementType != .textField else { return }
@@ -361,7 +367,7 @@ final class MainPathsTests: XCTestCase {
         expect(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Versão 1, Desde o começo'")).firstMatch)
     }
 
-    /// De qualquer aba, a barra abre a Conversa pronta para escrever ou já ouvindo.
+    /// De qualquer aba, o pedido cresce até virar a Conversa, pronta para escrever ou já ouvindo.
     @MainActor func testTheAskBarOpensTheConversation() {
         let app = openConnected(answer: "Anotado.", speech: "Comi uma maçã")
         tap(app.buttons["Falar com o ChatGPT"])
@@ -369,7 +375,10 @@ final class MainPathsTests: XCTestCase {
         XCTAssertTrue(heard.waitForExistence(timeout: 30))
         tap(app.buttons["Concluir"])
         tap(app.buttons["Hoje"])
+        tap(app.buttons["Plano"])
         tap(app.buttons["Peça ou conte"])
+        expect(app.buttons["Fechar a Conversa"])
+        // Quem tocou no pedido quer escrever: o campo já vem selecionado.
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     }
 
@@ -478,7 +487,7 @@ final class MainPathsTests: XCTestCase {
         let app = open(settings)
         tap(app.buttons["Experimentar com um exemplo"])
         tap(app.buttons["Plano"])
-        XCTAssertFalse(app.buttons["Conversa"].exists, "Sem login, não há Conversa")
+        XCTAssertFalse(app.buttons["Peça ou conte"].exists, "Sem login, não há Conversa")
         tap(app.buttons["Mais opções"])
         tap(app.buttons["Importar dieta"])
         tap(app.buttons["Continuar com ChatGPT"])
@@ -527,7 +536,7 @@ final class MainPathsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Comi, 280 kcal"].waitForExistence(timeout: 40))
         tap(app.buttons["Fechar"])
 
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(app.buttons["Ditar"])
         let heard = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'tapioca com queijo'")).firstMatch
         XCTAssertTrue(heard.waitForExistence(timeout: 40))
@@ -639,7 +648,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Hoje"])
         tap(app.buttons["Comi, 410 kcal"])
         tap(app.buttons["Agora não"])
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Como foi minha semana?"))
         expect(app.staticTexts["Seu café seguiu o plano."])
         expect(app.staticTexts["1 no plano, 6 sem marca"])
@@ -657,7 +666,7 @@ final class MainPathsTests: XCTestCase {
         expect(app.buttons["Comi, 160 kcal"])
 
         // A conversa continua lá, e o prato de sempre também.
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(app.buttons["Desfazer"])
         expect(app.buttons["Usar no cardápio"])
         tap(app.buttons["Hoje"])
@@ -666,7 +675,7 @@ final class MainPathsTests: XCTestCase {
 
     @MainActor func testExploringFromChatAndMakingANewDefault() {
         let app = openConnected(answer: "Resposta inesperada")
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(app.buttons["Criar uma dieta"])
         expect(app.buttons["Perder gordura"])
         tap(app.buttons["Fechar"])
@@ -690,8 +699,9 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Hoje"])
         tap(app.buttons["Comi, 410 kcal"])
         tap(app.buttons["Agora não"])
-        tap(app.buttons["Conversa"])
-        let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Frango com arroz' AND label CONTAINS 'Ver opções'")).firstMatch
+        tap(app.buttons["Peça ou conte"])
+        // "Explorar pratos" abre a refeição da vez.
+        let lunch = app.buttons["Explorar pratos"]
         expect(lunch)
         expect(button(app, "Qual opção de almoço tem mais proteína?"))
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -735,7 +745,7 @@ final class MainPathsTests: XCTestCase {
         tap(button(app, "Comi, "))
         tap(button(app, "Comi, "))
         tap(app.buttons["Voltar para hoje"])
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Como foi meu dia ontem?"))
         expect(app.staticTexts["Ontem"])
         XCTAssertEqual(app.buttons["Calorias"].value as? String, "1.770 kcal de 1.770 kcal")
@@ -771,7 +781,7 @@ final class MainPathsTests: XCTestCase {
         tap(app.buttons["Hoje"])
         tap(app.buttons["Comi, 410 kcal"])
         tap(app.buttons["Agora não"])
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Como foi minha semana?"))
         let calories = app.buttons["Calorias"]
         expect(calories)
@@ -802,7 +812,7 @@ final class MainPathsTests: XCTestCase {
              {"meal":"plan-1/3-almoco"}]}
             ```
             """, hour: "17")
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Contar o que comi"))
         app.typeText("um pastel e o almoço")
         tap(app.buttons["Enviar"])
@@ -826,7 +836,7 @@ final class MainPathsTests: XCTestCase {
              {"name":"Coxinha","items":[{"food":"Coxinha","quantity":100,"unit":"g","kcal":280,"proteinG":10}]}]}}
             ```
             """)
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Ter mais opções"))
         app.typeText("almoço")
         tap(app.buttons["Enviar"])
@@ -874,7 +884,7 @@ final class MainPathsTests: XCTestCase {
              {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
             ```
             """, speech: "Comi dois ovos e um pão francês")
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         expect(app.buttons["Ditar"])
         app.buttons["Ditar"].press(forDuration: 4)
         XCTAssertTrue(app.buttons["Comi: Ovos com pão francês"].waitForExistence(timeout: 30))
@@ -887,12 +897,12 @@ final class MainPathsTests: XCTestCase {
              {"food":"Pão francês","quantity":1,"unit":"unidade","kcal":140,"proteinG":4}]}}]}
             ```
             """, speech: "Comi dois ovos e um pão francês\n---\nPode confirmar")
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(app.buttons["Ditar"])
         expect(app.descendants(matching: .any)["Transcrevendo"].firstMatch)
         expect(app.staticTexts["Comi dois ovos e um pão francês"])
         let conclude = app.buttons["Concluir"].frame
-        let tab = app.buttons["Conversa"].frame
+        let tab = app.buttons["Fechar a Conversa"].frame
         let live = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         live.lifetime = .keepAlways
         add(live)
@@ -900,7 +910,7 @@ final class MainPathsTests: XCTestCase {
         XCTAssertFalse(app.buttons["Comi: Ovos com pão francês"].exists)
         expect(app.buttons["Enviar"])
         XCTAssertEqual(app.buttons["Enviar"].frame.midY, conclude.midY, accuracy: 2)
-        XCTAssertEqual(app.buttons["Conversa"].frame.midY, tab.midY, accuracy: 2)
+        XCTAssertEqual(app.buttons["Fechar a Conversa"].frame.midY, tab.midY, accuracy: 2)
         let ready = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         ready.lifetime = .keepAlways
         add(ready)
@@ -918,7 +928,7 @@ final class MainPathsTests: XCTestCase {
 
     @MainActor func testCancelAndAppendDictation() {
         let app = openConnected(answer: "Recebi a mensagem.", speech: "um pão\n---\ndois ovos")
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Contar o que comi"))
         tap(app.buttons["Ditar mais"])
         expect(app.staticTexts["Comi um pão"])
@@ -950,7 +960,7 @@ final class MainPathsTests: XCTestCase {
             ---
             \(whole)
             """)
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Trocar uma refeição"))
         app.typeText("o lanche")
         tap(app.buttons["Enviar"])
@@ -973,7 +983,7 @@ final class MainPathsTests: XCTestCase {
             ---
             \(diet())
             """)
-        tap(app.buttons["Conversa"])
+        tap(app.buttons["Peça ou conte"])
         tap(button(app, "Trocar uma refeição"))
         app.typeText("o lanche")
         tap(app.buttons["Enviar"])
@@ -1091,5 +1101,11 @@ final class MainPathsTests: XCTestCase {
         XCTAssertEqual(all.value as? String, "0")
         XCTAssertFalse(app.buttons["15 min antes"].exists)
     }
+
+
+
+
+
+
 
 }
