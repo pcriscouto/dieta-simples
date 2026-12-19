@@ -1108,4 +1108,16 @@ final class MainPathsTests: XCTestCase {
 
 
 
+
+    /// O canto da foto abre tudo sobre o prato; a porção refaz as contas.
+    @MainActor func testTheDishSheetShowsIngredientsAndPortions() {
+        let app = open()
+        tap(app.buttons["Experimentar com um exemplo"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ver ingredientes e nutrientes'")).firstMatch)
+        expect(app.staticTexts["INGREDIENTES"])
+        tap(app.buttons["1½ porção"])
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '614 kcal'")).firstMatch)
+        tap(app.buttons["Fechar"])
+        expect(app.buttons["Comi, 410 kcal"])
+    }
 }

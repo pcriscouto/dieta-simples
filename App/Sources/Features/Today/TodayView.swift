@@ -241,7 +241,8 @@ struct TodayView: View {
         case .meal(let entry):
             // Num dia que passou, toda refeição sem marca ficou para trás.
             card(entry, extras: extraActions(state), isForgotten: state.forgotten.contains(entry.id) || !state.isToday, on: state.day,
-                 timing: timing(of: entry, turn: state.turn, on: state.day))
+                 timing: timing(of: entry, turn: state.turn, on: state.day),
+                 goals: state.overview.map { DayGoals(kcal: $0.kcalGoal, macros: $0.macroGoals) })
         case .snack(let snack): SnackCard(snack: snack, isCompact: isCompact, actions: extraActions(state))
         case .adding(let adding):
             AddingCard(
@@ -264,7 +265,9 @@ struct TodayView: View {
         return { askChatGPT("Três ideias para \(entry.meal.name.lowercasedFirst.withArticle) de hoje, no lugar de \(entry.optionName.lowercasedFirst)") }
     }
 
-    private func card(_ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay, timing: String?) -> some View {
+    private func card(
+        _ entry: DayOverview.MealEntry, extras: ExtraActions, isForgotten: Bool, on day: CalendarDay, timing: String?, goals: DayGoals?
+    ) -> some View {
         MealCard(
             entry: entry, isCompact: isCompact, places: places, isLanding: landing?.meal == entry.id, extras: extras,
             isForgotten: isForgotten, onToggle: { toggle(entry, on: day) },
@@ -272,6 +275,7 @@ struct TodayView: View {
             onChoose: { option in edit("trocou o prato") { $0.choose(option: option, for: entry, on: day) } },
             timing: timing,
             onIdeas: ideas(for: entry, on: day),
+            goals: goals,
             onVitamins: {
                 let change = { edit("vitamina") { $0.toggleVitamins(of: entry, on: day) } }
                 if entry.pendingVitamins.isEmpty {

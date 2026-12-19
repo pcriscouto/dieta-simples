@@ -25,9 +25,11 @@ struct MealCard: View {
     var timing: String?
     /// Pede ao ChatGPT outras ideias para esta refeição. `nil` sem ele, ou fora de hoje.
     var onIdeas: (() -> Void)?
+    /// As metas do dia, para a folha do prato dizer quanto do dia ele ocupa.
+    var goals: DayGoals?
     let onVitamins: () -> Void
     @State private var openRow: Extra.ID?
-    @State private var showsItems = false
+    @State private var showsDish = false
     @Namespace private var ring
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -66,6 +68,9 @@ struct MealCard: View {
             actions.padding(.top, 6)
         }
         .modifier(TodayCard(isCompact: isCompact))
+        .sheet(isPresented: $showsDish) {
+            DishSheet(mealName: entry.meal.name, minutes: entry.meal.minutes, dish: entry.dish, symbol: entry.meal.symbol, goals: goals)
+        }
     }
 
     /// O prato cede lugar ao que vem embaixo dele: nome, macros, os outros pratos e as vitaminas cabem sem rolar.
@@ -115,6 +120,8 @@ struct MealCard: View {
             if showsPhoto {
                 plate
                     .frame(width: plateSize, height: plateSize)
+                    .contentShape(.circle)
+                    .onTapGesture { showsDish = true }
                     .overlay(alignment: .bottomLeading) { itemsButton }
             }
             Text(entry.dish.name)
@@ -126,10 +133,9 @@ struct MealCard: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             macros
-            if showsItems || !showsPhoto {
-                VStack(alignment: showsPhoto ? .center : .leading, spacing: 6) { DishLines(dish: entry.dish) }
-                    .frame(maxWidth: .infinity, alignment: showsPhoto ? .center : .leading)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+            if !showsPhoto {
+                VStack(alignment: .leading, spacing: 6) { DishLines(dish: entry.dish) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -144,10 +150,10 @@ struct MealCard: View {
             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .modifier(active: Served(phase: -1), identity: Served(phase: 0)), removal: .modifier(active: Served(phase: 1), identity: Served(phase: 0))))
     }
 
-    /// No canto do prato: o que vai nele, com as quantidades.
+    /// No canto do prato: tudo sobre ele, numa folha.
     private var itemsButton: some View {
-        Button { withAnimation(.snappy) { showsItems.toggle() } } label: {
-            Image(systemName: showsItems ? "xmark" : "list.bullet")
+        Button { showsDish = true } label: {
+            Image(systemName: "list.bullet")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(.leaf)
                 .frame(width: 36, height: 36)
@@ -157,7 +163,7 @@ struct MealCard: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(showsItems ? "Esconder ingredientes" : "Ver ingredientes")
+        .accessibilityLabel("Ver ingredientes e nutrientes de \(entry.dish.name)")
     }
 
     /// Calorias e os três macros, cada um na sua cor.
