@@ -11,6 +11,8 @@ struct TodayHeader: View {
     let name: String
     /// "sexta, 18 de dezembro", pequeno, em cima.
     let date: String
+    /// A chave do dia mostrado: ao mudar, o nome e a data viram como folhinha.
+    var dayKey = ""
     let water: (amount: Int, goal: Int)
     let onDrink: (Int) -> Void
     let onWater: () -> Void
@@ -36,7 +38,9 @@ struct TodayHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             // A data inteira em cima, pequena. Ela e o dia grande abrem o histórico; para o VoiceOver, só o botão do dia.
             HStack(spacing: 4) {
-                Text(typeSize.isAccessibilitySize ? shortTitle : date).font(.subheadline.weight(.semibold)).foregroundStyle(.muted)
+                DayFlip(day: dayKey, delay: 0.07) {
+                    Text(typeSize.isAccessibilitySize ? shortTitle : date).font(.subheadline.weight(.semibold)).foregroundStyle(.muted)
+                }
                 chevron
             }
             .contentShape(.rect)
@@ -46,13 +50,18 @@ struct TodayHeader: View {
             HStack(alignment: .center, spacing: 8) {
                 Group {
                     Button(action: onHistory) {
-                        Text(name).font(.system(.largeTitle, design: .rounded, weight: .bold)).frame(minHeight: 48).contentShape(.rect)
+                        DayFlip(day: dayKey) {
+                            Text(name).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        }
+                        .frame(minHeight: 48).contentShape(.rect)
                     }
                     .accessibilityLabel(title)
                     .accessibilityHint("Mostra o que você comeu em cada dia")
                     if let plan = day?.plan, plans.count > 1 { switcher(plan) }
                     Spacer(minLength: 0)
                     WaterPill(amount: water.amount, goal: water.goal, onAdd: onDrink, onOpen: onWater)
+                        // Outro dia, outra pílula: trocar de dia não é um gole, e a gota não cai.
+                        .id(dayKey)
                 }
                 .opacity(isCovered ? 0 : 1)
                 .accessibilityHidden(isCovered)

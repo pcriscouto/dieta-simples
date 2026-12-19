@@ -174,7 +174,7 @@ struct TodayView: View {
 
     private func header(_ state: TodayState) -> some View {
         TodayHeader(
-            title: state.title, shortTitle: state.shortTitle, name: dayName(state), date: longDate(state.day),
+            title: state.title, shortTitle: state.shortTitle, name: dayName(state), date: longDate(state.day), dayKey: state.day.key,
             water: (state.waterMl, state.waterGoalMl), onDrink: { drink($0, on: state.day) }, onWater: { sheet = .water },
             day: state.overview, plans: state.plans, isHidden: isShowingCalories
         ) {
