@@ -22,34 +22,43 @@ struct ReviewStep: View {
     /// `nil` quando não há um ChatGPT ligado para corrigir.
     let onCorrect: (() -> Void)?
     var backTitle = "Trazer outra"
+    /// Vinda direto da leitura: os cartões saem da caixa, um de cada vez.
+    var unboxes = false
     let onBack: () -> Void
+    @State private var isOpen = false
+    private var isShown: Bool { !unboxes || isOpen }
 
     var body: some View {
         ImportStep(title: "Confira e\ncomece.") {
-            if let problem { ProblemCard(problem: problem, onRetry: onRetry) }
-            if !news.isEmpty { NewsCard(news: news) }
-            if !diet.dishes.isEmpty { dishes }
-            if !notes.isEmpty { NotesCard(notes: notes) }
-            if let plan = diet.plans.first { DayPreview(plan: plan, days: diet.days(of: plan.id), isOnly: diet.plans.count == 1) }
+            if let problem { ProblemCard(problem: problem, onRetry: onRetry).unboxed(0, isOpen: isShown) }
+            if !news.isEmpty { NewsCard(news: news).unboxed(1, isOpen: isShown) }
+            if !diet.dishes.isEmpty { dishes.unboxed(2, isOpen: isShown) }
+            if !notes.isEmpty { NotesCard(notes: notes).unboxed(3, isOpen: isShown) }
+            if let plan = diet.plans.first { DayPreview(plan: plan, days: diet.days(of: plan.id), isOnly: diet.plans.count == 1).unboxed(4, isOpen: isShown) }
             VStack(spacing: 0) {
                 ForEach(diet.plans) { plan in
                     PlanSummary(plan: plan, days: diet.days(of: plan.id))
                 }
             }
+            .unboxed(5, isOpen: isShown)
             if !diet.daysWithoutPlan.isEmpty {
                 Text("Sem cardápio: \(Format.days(diet.daysWithoutPlan)). Dá para escolher depois.")
                     .font(.subheadline.weight(.semibold))
+                    .unboxed(6, isOpen: isShown)
             }
             HStack(spacing: 8) {
                 fact(Format.liters(diet.plans.map(\.waterMl)), "de água por dia", background: .water)
                 fact("\(diet.vitaminCount)", diet.vitaminCount == 1 ? "vitamina" : "vitaminas", background: .white)
             }
+            .unboxed(7, isOpen: isShown)
             Text("As calorias são estimativas. Confira a dieta com quem acompanha você.")
                 .font(.footnote)
                 .foregroundStyle(.muted)
+                .unboxed(8, isOpen: isShown)
         } actions: {
             if model.diary.wantsReminders == nil { remindersToggle }
             Button("Usar esta dieta", action: use).buttonStyle(.pill(.filled))
+                .unboxed(9, isOpen: isShown, rises: false)
             if let onCorrect {
                 Button("Pedir uma correção", action: onCorrect)
                     .font(.body.weight(.semibold))
@@ -59,6 +68,13 @@ struct ReviewStep: View {
                 .font(.callout.weight(.semibold))
                 .buttonStyle(.pill(.plain, height: 44))
         }
+        // Um instante depois de aparecer, para os cartões começarem dentro da caixa.
+        .task {
+            guard unboxes else { return }
+            try? await Task.sleep(for: .milliseconds(60))
+            isOpen = true
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: isOpen)
     }
 
     private var dishes: some View {
@@ -227,5 +243,42 @@ private struct DayPreview: View {
         let dish = Text(entry.option.name).font(.body.weight(.semibold))
         guard !vitamins.isEmpty else { return dish }
         return Text("\(dish)\(Text(" · \(vitamins.joinedInPortuguese)").font(.subheadline).foregroundStyle(.leaf))")
+    }
+}
+
+extension View {
+    /// Um cartão da conferência que sai da caixa: fechado, está mais baixo, menor, inclinado e apagado. Cada um sai um
+    /// instante depois do anterior.
+    func unboxed(_ order: Int, isOpen: Bool, rises: Bool = true) -> some View {
+        modifier(Unboxed(order: order, isOpen: isOpen, rises: rises))
+    }
+}
+
+private struct Unboxed: ViewModifier {
+    let order: Int
+    /// `false` antes da caixa abrir. Sem caixa, os cartões já começam no lugar.
+    let isOpen: Bool
+    let rises: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isBoxed: Bool?
+
+    func body(content: Content) -> some View {
+        // Só a primeira vez conta: fora da caixa, o cartão não volta para ela.
+        let boxed = isBoxed ?? !isOpen
+        let tilt = order.isMultiple(of: 2) ? -3.0 : 2.5
+        let moves = rises && !reduceMotion
+        content
+            .offset(y: boxed && moves ? 70 : 0)
+            .scaleEffect(boxed && moves ? 0.9 : 1)
+            .rotationEffect(.degrees(boxed && moves ? tilt : 0))
+            .opacity(boxed ? 0 : 1)
+            .onAppear { if isBoxed == nil { isBoxed = !isOpen } }
+            .onChange(of: isOpen) { _, open in
+                guard open, isBoxed == true else { return }
+                let delay = 0.12 + Double(order) * 0.07
+                withAnimation(reduceMotion ? .easeOut(duration: 0.25).delay(delay) : .spring(duration: 0.6, bounce: 0.35).delay(delay)) {
+                    isBoxed = false
+                }
+            }
     }
 }

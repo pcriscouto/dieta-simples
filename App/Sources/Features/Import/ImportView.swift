@@ -22,6 +22,8 @@ struct ImportView: View {
     @State private var isCorrecting = false
     /// Montar do zero pede o ChatGPT: sem ele, primeiro a entrada, depois as perguntas.
     @State private var isCreatingAfterLogin = false
+    /// A conferência que vem logo depois da leitura: os cartões saem da caixa.
+    @State private var isUnboxing = false
     /// Feita na Conversa: voltar leva para lá.
     private let isFromChat: Bool
     private let startsWithCreation: Bool
@@ -66,6 +68,7 @@ struct ImportView: View {
                 RequestStep(current: model.diet, failure: failure, onAnswer: { read($0) }, onRestore: restore)
             case .reading(let source):
                 ReadingStep(source: source) { reading in
+                    isUnboxing = true
                     go(.review(reading.diet, notes: reading.notes))
                 } onProblem: {
                     show($0)
@@ -124,6 +127,7 @@ struct ImportView: View {
             onUse: { if model.diet == nil { use(diet) } else { isReplacing = true } },
             onCorrect: chatGPT.isConnected ? { isCorrecting = true } : nil,
             backTitle: isFromChat ? "Voltar à conversa" : "Trazer outra",
+            unboxes: isUnboxing,
             onBack: {
                 if isFromChat { return dismiss() }
                 problem = nil
@@ -158,6 +162,7 @@ struct ImportView: View {
     private func ask(_ source: DietSource, correcting diet: (diet: Diet, notes: [String])? = nil) {
         self.source = source
         corrected = diet
+        isUnboxing = false
         problem = nil
         go(.reading(source))
     }
